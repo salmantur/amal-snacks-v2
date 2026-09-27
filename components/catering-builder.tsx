@@ -22,57 +22,11 @@ import {
   type CateringSideSelection,
   type CateringTier,
 } from "@/lib/catering"
-import { WHATSAPP_NUMBER } from "@/lib/data"
+import { generateCateringWhatsAppMessage, WHATSAPP_NUMBER } from "@/lib/data"
 
 type View = "step1" | "step2" | "step3" | "success"
 
 const STEP_LABELS = ["الباقة والأطباق", "تفاصيل المناسبة", "إتمام الطلب"]
-
-function generateCateringWhatsAppMessage(params: {
-  tierLabel: string
-  mainDishes: string[]
-  sides: string[]
-  sweet: string | null
-  sweetAddonPrice: number
-  tierPrice: number
-  total: number
-  customerName: string
-  customerPhone: string
-  eventDate: string
-  deliveryTime: string
-  deliveryArea: string
-  orderNumber: number
-  notes?: string
-}) {
-  const lines: string[] = [
-    "🍡 *طلب بوفيه / كاترينج جديد*",
-    `*رقم الطلب:* #${params.orderNumber}`,
-    `*الباقة:* ${params.tierLabel}`,
-    `*الاسم:* ${params.customerName}`,
-    `*رقم الجوال:* ${params.customerPhone}`,
-    `*تاريخ المناسبة:* ${params.eventDate}`,
-    `*وقت التوصيل:* ${params.deliveryTime}`,
-    `*منطقة التوصيل:* ${params.deliveryArea}`,
-    "",
-    `*السخانات (${params.mainDishes.length}):*`,
-    ...params.mainDishes.map((dish) => `• ${dish}`),
-    "",
-    `*مقبلات وسلطات (${params.sides.length}):*`,
-    ...params.sides.map((side) => `• ${side}`),
-  ]
-
-  if (params.sweet) {
-    lines.push("", `*الحلا:* ${params.sweet} (+${params.sweetAddonPrice} ريال)`)
-  }
-
-  if (params.notes?.trim()) {
-    lines.push("", `*ملاحظات إضافية:* ${params.notes.trim()}`)
-  }
-
-  lines.push("", `*الإجمالي:* ${params.total} ريال`)
-
-  return encodeURIComponent(lines.join("\n"))
-}
 
 function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
   return (
@@ -264,6 +218,9 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
       }
       setOrderNumber(data.orderNumber)
 
+      // Same as regular checkout: WhatsApp is the channel the order is actually
+      // fulfilled from, so hand the customer off there instead of only saving
+      // to the database (which staff may not be watching).
       const message = generateCateringWhatsAppMessage({
         tierLabel: tier.label,
         mainDishes: form.mainDishes,
@@ -539,13 +496,11 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
           <p className="text-sm text-muted-foreground">يتم تحويلك إلى واتساب لتأكيد تفاصيل الطلب والدفع.</p>
           {manualWhatsAppUrl && (
-            <a
+            
               href={manualWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors mt-2"
+              className="mt-2 flex h-12 items-center justify-center rounded-full bg-primary px-8 text-base font-bold text-primary-foreground hover:bg-primary/90"
             >
-              <span>فتح محادثة واتساب يدوياً</span>
+              فتح واتساب يدويًا
             </a>
           )}
           <Button

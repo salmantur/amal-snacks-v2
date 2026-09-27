@@ -496,11 +496,13 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
           <p className="text-sm text-muted-foreground">يتم تحويلك إلى واتساب لتأكيد تفاصيل الطلب والدفع.</p>
           {manualWhatsAppUrl && (
-            
+            <a
               href={manualWhatsAppUrl}
-              className="mt-2 flex h-12 items-center justify-center rounded-full bg-primary px-8 text-base font-bold text-primary-foreground hover:bg-primary/90"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors mt-2"
             >
-              فتح واتساب يدويًا
+              <span>فتح محادثة واتساب يدوياً</span>
             </a>
           )}
           <Button

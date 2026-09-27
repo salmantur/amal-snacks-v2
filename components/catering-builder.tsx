@@ -495,7 +495,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           <h2 className="text-2xl font-black text-foreground">تم استلام طلبك</h2>
           {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
           <p className="text-sm text-muted-foreground">يتم تحويلك إلى واتساب لتأكيد تفاصيل الطلب والدفع.</p>
-          {manualWhatsAppUrl && (
+           {manualWhatsAppUrl && (
             
               href={manualWhatsAppUrl}
               className="mt-2 flex h-12 items-center justify-center rounded-full bg-primary px-8 text-base font-bold text-primary-foreground hover:bg-primary/90"

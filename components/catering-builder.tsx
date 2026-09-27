@@ -22,6 +22,7 @@ import {
   type CateringSideSelection,
   type CateringTier,
 } from "@/lib/catering"
+import { generateCateringWhatsAppMessage, WHATSAPP_NUMBER } from "@/lib/data"
 
 type View = "step1" | "step2" | "step3" | "success"
 
@@ -156,6 +157,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [orderNumber, setOrderNumber] = useState<number | null>(null)
+  const [manualWhatsAppUrl, setManualWhatsAppUrl] = useState<string | null>(null)
 
   function toggleMainDish(name: string) {
     setForm((prev) => {
@@ -215,7 +217,30 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
         return
       }
       setOrderNumber(data.orderNumber)
+
+      // Same as regular checkout: WhatsApp is the channel the order is actually
+      // fulfilled from, so hand the customer off there instead of only saving
+      // to the database (which staff may not be watching).
+      const message = generateCateringWhatsAppMessage({
+        tierLabel: tier.label,
+        mainDishes: form.mainDishes,
+        sides: form.sideSelection.items ?? [],
+        sweet: form.sweet,
+        sweetAddonPrice,
+        tierPrice: tier.price,
+        total,
+        customerName: form.customerName,
+        customerPhone: form.customerPhone,
+        eventDate: form.eventDate,
+        deliveryTime: form.deliveryTime,
+        deliveryArea: form.deliveryArea,
+        orderNumber: data.orderNumber,
+        notes: form.notes,
+      })
+      const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`
+      setManualWhatsAppUrl(whatsappUrl)
       setView("success")
+      window.location.href = whatsappUrl
     } catch {
       setSubmitError("تعذر إرسال الطلب، تحقق من الاتصال وحاول مرة أخرى")
     } finally {
@@ -469,7 +494,15 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           </div>
           <h2 className="text-2xl font-black text-foreground">تم استلام طلبك</h2>
           {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
-          <p className="text-sm text-muted-foreground">سنتواصل معك عبر واتساب قريبًا لتأكيد تفاصيل الطلب والدفع.</p>
+          <p className="text-sm text-muted-foreground">يتم تحويلك إلى واتساب لتأكيد تفاصيل الطلب والدفع.</p>
+          {manualWhatsAppUrl && (
+            
+              href={manualWhatsAppUrl}
+              className="mt-2 flex h-12 items-center justify-center rounded-full bg-primary px-8 text-base font-bold text-primary-foreground hover:bg-primary/90"
+            >
+              فتح واتساب يدويًا
+            </a>
+          )}
           <Button
             type="button"
             onClick={() => router.push("/")}

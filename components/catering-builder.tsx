@@ -487,7 +487,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
         </div>
       )}
 
-            {view === "success" && (
+      {view === "success" && (
         <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15">
             <Check className="h-8 w-8 text-primary" />

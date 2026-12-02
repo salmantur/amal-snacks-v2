@@ -14,6 +14,7 @@ const projectRuleOverrides = {
 }
 
 const eslintConfig = [
+  { ignores: ["coverage/**", "playwright-report/**", "test-results/**", ".vercel/**"] },
   ...nextVitals,
   ...nextTypescript,
   projectRuleOverrides,

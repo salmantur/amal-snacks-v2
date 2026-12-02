@@ -1,11 +1,9 @@
 import { test, expect, type Page } from "@playwright/test"
+import { WHATSAPP_NUMBER } from "../lib/data"
 
 /**
- * The confirmation page is reached at the end of checkout via a `router.push`
- * carrying the order's details as query params (see app/checkout/page.tsx's
- * submit handler) - it renders entirely from `useSearchParams()` and doesn't
- * call Supabase itself, so it can be exercised directly without needing a
- * live backend or walking through the full menu-browsing -> checkout flow.
+ * This suite exercises the standalone confirmation screen and compatibility
+ * with links generated before checkout moved order details to session storage.
  *
  * wa.me is a real external domain this sandboxed environment has no route to,
  * so rather than letting `window.open()` actually try to navigate a popup
@@ -34,7 +32,7 @@ function confirmationUrl(params: Record<string, string>) {
 }
 
 const WHATSAPP_TEXT = "طلب جديد\nشاي × 2 = 30 SAR"
-const WA_LINK = `https://wa.me/966500000000?text=${encodeURIComponent(WHATSAPP_TEXT)}`
+const WA_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_TEXT)}`
 
 test.describe("Order confirmation page", () => {
   test("renders the order summary and auto-opens WhatsApp with the correct deep link", async ({ page }) => {
@@ -66,7 +64,7 @@ test.describe("Order confirmation page", () => {
     const opens = await getOpens(page)
     expect(opens).toHaveLength(1)
     const openedUrl = new URL(opens[0])
-    expect(openedUrl.origin + openedUrl.pathname).toBe("https://wa.me/966500000000")
+    expect(openedUrl.origin + openedUrl.pathname).toBe(`https://wa.me/${WHATSAPP_NUMBER}`)
     expect(openedUrl.searchParams.get("text")).toBe(WHATSAPP_TEXT)
 
     await expect(page.getByRole("button", { name: /فتح واتساب مرة أخرى/ })).toBeVisible()
@@ -129,5 +127,13 @@ test.describe("Order confirmation page", () => {
 
     const sendButton = page.getByRole("button", { name: "إرسال الطلب عبر واتساب" })
     await expect(sendButton).toBeDisabled()
+  })
+
+  test("keeps the handoff disabled for legacy links to other destinations", async ({ page }) => {
+    await installWindowOpenSpy(page)
+    await page.goto(confirmationUrl({ wa: "https://example.com/?text=order" }))
+
+    await expect(page.getByRole("button", { name: "إرسال الطلب عبر واتساب" })).toBeDisabled()
+    expect(await getOpens(page)).toEqual([])
   })
 })

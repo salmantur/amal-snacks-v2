@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@supabase/supabase-js"
+import { createClient } from "@/lib/supabase/server"
 import { normalizeTelegramConfig, sendTelegramMessage } from "@/lib/telegram"
 
 interface AppSettingsRow {
@@ -7,19 +7,21 @@ interface AppSettingsRow {
 }
 
 export async function POST() {
-  const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    return NextResponse.json({ ok: false, error: "Server is not configured." }, { status: 500 })
+  const supabase = await createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) {
+    return NextResponse.json({ ok: false, error: "Sign in to test Telegram alerts." }, { status: 401 })
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("app_settings")
     .select("value")
     .eq("key", "telegram_alerts")
     .maybeSingle<AppSettingsRow>()
+
+  if (error) {
+    return NextResponse.json({ ok: false, error: "Unable to load Telegram settings." }, { status: 500 })
+  }
 
   const config = normalizeTelegramConfig(data?.value)
   if (!config.enabled || !config.botToken || !config.chatId) {

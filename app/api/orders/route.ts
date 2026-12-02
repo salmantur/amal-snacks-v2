@@ -7,9 +7,11 @@ import { getSupabaseConfig } from "@/lib/supabase/config"
 import { formatNewOrderTelegramMessage, normalizeTelegramConfig, sendTelegramMessage } from "@/lib/telegram"
 import { generateDeliveryDaySlots } from "@/lib/checkout-schedule"
 import { normalizeOrderScheduleConfig } from "@/lib/order-schedule-config"
+import { readJsonBody } from "@/lib/json-request"
 
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 5
+const MAX_ORDER_BODY_BYTES = 512 * 1024
 
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>()
 
@@ -49,7 +51,6 @@ async function logFailedOrder(
           customerArea?: string
           orderType?: string
           items?: unknown
-          rawPayload?: unknown
     }
   ): Promise<void> {
     try {
@@ -61,7 +62,6 @@ async function logFailedOrder(
                   customer_area: entry.customerArea ?? null,
                   order_type: entry.orderType ?? null,
                   items: entry.items ?? null,
-                  raw_payload: entry.rawPayload ?? null,
           })
     } catch (error) {
           console.error("Failed to log failed order:", error)
@@ -144,7 +144,6 @@ export async function POST(req: Request) {
     // logFailedOrder - previously an error here vanished with no trace in
     // either the response or the failed_orders table.
     let supabaseRef: SupabaseClient | null = null
-    let rawBodyRef: unknown = null
 
     try {
           const { url, publishableKey } = getSupabaseConfig()
@@ -157,21 +156,23 @@ export async function POST(req: Request) {
                   return NextResponse.json({ error: "Too many requests" }, { status: 429 })
           }
 
-      const rawBody = await req.json()
-          rawBodyRef = rawBody
-          const parsed = orderPayloadSchema.safeParse(rawBody)
+      const body = await readJsonBody(req, MAX_ORDER_BODY_BYTES)
+      if (!body.ok) {
+        return NextResponse.json(
+          { error: body.status === 413 ? "Order payload too large" : "Invalid JSON body" },
+          { status: body.status }
+        )
+      }
+      const parsed = orderPayloadSchema.safeParse(body.data)
           if (!parsed.success) {
                   after(() =>
                     logFailedOrder(supabase, {
                               reason: "invalid_payload",
                               statusCode: 400,
-                              customerName: typeof rawBody?.customerName === "string" ? rawBody.customerName : undefined,
-                              customerPhone: typeof rawBody?.customerPhone === "string" ? rawBody.customerPhone : undefined,
-                              rawPayload: rawBody,
                     })
                   )
                   return NextResponse.json(
-                    { error: "Invalid order payload", details: parsed.error.flatten() },
+                    { error: "Invalid order payload", details: z.flattenError(parsed.error) },
                     { status: 400 }
                           )
           }
@@ -358,7 +359,6 @@ export async function POST(req: Request) {
               return NextResponse.json(
                 {
                             error: "Failed to save order",
-                            details: insertError?.message ?? null,
                 },
                 { status: 500 }
                       )
@@ -388,7 +388,7 @@ export async function POST(req: Request) {
                                     scheduledTime: payload.scheduledTime ?? null,
                                     area: payload.customerArea,
                         })
-                        void sendTelegramMessage(telegramConfig, telegramMessage)
+                        after(async () => { await sendTelegramMessage(telegramConfig, telegramMessage) })
               }
       } catch (telegramError) {
               console.error("Telegram notification failed", telegramError)
@@ -403,6 +403,7 @@ export async function POST(req: Request) {
               totalDiscount: discountResult.totalDiscount,
               codeApplied: discountResult.codeApplied,
               total,
+              items: normalizedItems,
       })
     } catch (error) {
           console.error("Unexpected /api/orders error", error)
@@ -419,14 +420,10 @@ export async function POST(req: Request) {
                             const { url, publishableKey } = getSupabaseConfig()
                             return createClient(url, publishableKey)
                     })()
-                  const body = (rawBodyRef ?? {}) as Record<string, unknown>
                   after(() =>
                     logFailedOrder(loggingClient, {
                               reason: `unexpected_error:${errorMessage}`,
                               statusCode: 500,
-                              customerName: typeof body.customerName === "string" ? body.customerName : undefined,
-                              customerPhone: typeof body.customerPhone === "string" ? body.customerPhone : undefined,
-                              rawPayload: rawBodyRef,
                     })
                   )
           } catch (loggingError) {
@@ -436,7 +433,6 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
                       error: "Unexpected server error",
-                      details: errorMessage,
             },
             { status: 500 }
                 )

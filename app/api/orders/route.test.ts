@@ -160,6 +160,7 @@ describe("POST /api/orders - server-side pricing", () => {
 
     expect(response.status).toBe(200)
     expect(json.subtotal).toBe(30) // 15 * 2, not 0.01 * 2
+    expect(json.items).toMatchObject([{ id: "tea", quantity: 2, price: 15 }])
     expect((capturedArgs as any).p_subtotal).toBe(30)
     expect((capturedArgs as any).p_items[0].price).toBe(15)
   })
@@ -426,7 +427,7 @@ describe("POST /api/orders - validation and failure handling", () => {
     const json = await response.json()
 
     expect(response.status).toBe(500)
-    expect(json.details).toBe("duplicate key")
+    expect(json).toEqual({ error: "Failed to save order" })
     expect((failedPayload as any).reason).toContain("db_insert_failed")
   })
 })

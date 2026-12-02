@@ -8,6 +8,10 @@ instrumentation-client.ts
 # Common ignores
 node_modules/
 .next/
+.vercel/
+.env
+.env.*
+!.env.example
 .env*.local
 .DS_Store
 tsconfig.tsbuildinfo

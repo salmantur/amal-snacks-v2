@@ -13,9 +13,12 @@ npm run dev      # start dev server
 npm run build    # production build
 npm run start    # run production build
 npm run lint     # eslint .
+npm test        # Vitest unit tests
+npx playwright install chromium
+npm run test:e2e # build and test checkout on desktop and simulated mobile
 ```
 
-There is no test suite in this repo (no test runner configured, no `*.test.*`/`*.spec.*` files).
+Playwright uses placeholder Supabase values and simulates order submission and WhatsApp handoff. Set `PLAYWRIGHT_CHROMIUM_PATH` to use an existing Chromium installation or `PLAYWRIGHT_PORT` to use a different test port.
 
 ## Architecture
 
@@ -93,11 +96,8 @@ Many `hooks/use-*-config.ts` files (`use-banner-config`, `use-best-sellers-confi
 
 ### Environment variables
 
-`.env.example` only lists `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `PRINTER_IP`. Also required by code but absent from `.env.example`:
-- `GEMINI_API_KEY` — required for `/api/menu/chat` to function at all.
-- `CHAT_API_SECRET` — optional; if unset, that endpoint's auth check is a no-op.
+Set `NEXT_PUBLIC_SUPABASE_URL` and a public Supabase key. `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` are both supported. `.env.example` also lists `PRINTER_IP`, `GEMINI_API_KEY` (needed only for `/api/menu/chat`), and `CHAT_API_SECRET` (optional protection for that endpoint).
 
 `scripts/print-daemon/` (the kitchen auto-print daemon, not part of the Vercel deploy) has its own separate `.env.example` — see its README.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` — alternate fallback key name accepted by `lib/supabase/config.ts`.
 
-`next.config.mjs` also hardcodes a specific Supabase project ref in `images.remotePatterns` (`eejlqdydoilbjpegxvbq.supabase.co`) — update this if the Supabase project ever changes.
+`next.config.mjs` allows public storage images from the configured HTTPS Supabase host and the original production host for existing image URLs.

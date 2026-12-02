@@ -16,7 +16,7 @@ export async function GET() {
       { error, data: null },
       {
         status: 500,
-        headers: { "Cache-Control": cacheControl },
+        headers: { "Cache-Control": "no-store" },
       }
     )
   }

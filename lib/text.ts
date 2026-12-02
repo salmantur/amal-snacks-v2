@@ -1,5 +1,11 @@
 import type { MenuItem } from "@/components/cart-provider"
 
+export function normalizeArabicDigits(value: string): string {
+  return value
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+}
+
 export function decodePossibleMojibake(value: string): string {
   if (!value) return value
   if (!/[ÃØÙÂâð]/.test(value)) return value

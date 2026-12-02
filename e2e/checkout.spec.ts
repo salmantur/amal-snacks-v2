@@ -1,0 +1,90 @@
+import { expect, test, type Page } from "@playwright/test"
+import { WHATSAPP_NUMBER } from "../lib/data"
+
+async function preparePickupCheckout(page: Page) {
+  await page.clock.setFixedTime(new Date("2026-12-02T09:00:00Z"))
+  await page.addInitScript(() => {
+    if (location.pathname !== "/checkout") return
+
+    localStorage.setItem("amal_cart_items", JSON.stringify([
+      { id: "tea", name: "شاي", description: "", image: "", category: "drinks", price: 10, quantity: 2, cartKey: "tea::" },
+    ]))
+    localStorage.setItem("amal_delivery_info", JSON.stringify({
+      name: "", phone: "", address: "", locationUrl: "", area: "", scheduledTime: "اليوم 2 ديسمبر - 3:00 م",
+    }))
+  })
+  await page.route(/^https:\/\/[^/]+\.supabase\.co\//, (route) => route.abort())
+  await page.route("**/api/orders", async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      orderType: "pickup",
+      customerPhone: "050 111 2222",
+      items: [{ id: "tea", quantity: 2 }],
+    })
+    await route.fulfill({ json: {
+      subtotal: 34,
+      deliveryFee: 0,
+      totalDiscount: 4,
+      codeApplied: "NEW",
+      total: 30,
+      items: [{ name: "شاي", quantity: 2, price: 17 }],
+    } })
+  })
+}
+
+async function reviewPickupOrder(page: Page) {
+  await page.goto("/checkout?type=pickup")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
+  await page.getByLabel("رقم الجوال").fill("٠٥٠١١١٢٢٢٢")
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+}
+
+test("checkout uses saved prices and keeps customer details out of the confirmation URL", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "orderHandoffs", { value: [] })
+    window.open = (url) => {
+      if (url) (window as unknown as { orderHandoffs: string[] }).orderHandoffs.push(String(url))
+      return null
+    }
+  })
+  await reviewPickupOrder(page)
+  await page.getByRole("button", { name: /إتمام الطلب عبر واتساب/ }).click()
+
+  await expect(page).toHaveURL(/\/confirmation\?order=[\da-f-]+$/)
+  await expect(page.getByText("عميل تجريبي", { exact: true })).toBeVisible()
+  const confirmationUrl = new URL(page.url())
+  expect([...confirmationUrl.searchParams.keys()]).toEqual(["order"])
+  const handoffs = () => page.evaluate(() => (window as unknown as { orderHandoffs: string[] }).orderHandoffs)
+  await expect.poll(handoffs).toHaveLength(1)
+  const [firstHandoff] = await handoffs()
+  const whatsapp = new URL(firstHandoff)
+  expect(whatsapp.origin + whatsapp.pathname).toBe(`https://wa.me/${WHATSAPP_NUMBER}`)
+  expect(whatsapp.searchParams.get("text")).toContain("شاي x 2 = 34 SAR")
+  expect(whatsapp.searchParams.get("text")).toContain("*الخصم (NEW):* -4 SAR")
+  expect(whatsapp.searchParams.get("text")).toContain("*الإجمالي:* 30 SAR")
+
+  await page.reload()
+  await expect(page.getByText("عميل تجريبي", { exact: true })).toBeVisible()
+})
+
+test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves the page open", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone)" })
+  })
+  await page.route("https://wa.me/**", (route) => route.fulfill({ status: 204 }))
+  await reviewPickupOrder(page)
+
+  const [handoff] = await Promise.all([
+    page.waitForRequest((request) => new URL(request.url()).hostname === "wa.me"),
+    page.getByRole("button", { name: /إتمام الطلب عبر واتساب/ }).click(),
+  ])
+  await expect(page.getByRole("heading", { name: "طلبك جاهز للإرسال" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveAttribute("href", handoff.url())
+})
+
+test("Telegram test rejects anonymous requests", async ({ request }) => {
+  const response = await request.post("/api/notifications/telegram/test")
+  expect(response.status()).toBe(401)
+})

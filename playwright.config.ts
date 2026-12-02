@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test"
 
-const PORT = 3100
+const PORT = process.env.PLAYWRIGHT_PORT || "3100"
 
 export default defineConfig({
   testDir: "./e2e",
@@ -17,8 +17,15 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         launchOptions: {
-          executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || "/opt/pw-browsers/chromium",
+          executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
         },
+      },
+    },
+    {
+      name: "mobile-chromium",
+      use: {
+        ...devices["Pixel 7"],
+        launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
       },
     },
   ],
@@ -29,9 +36,9 @@ export default defineConfig({
     // hydration finishes and silently do nothing (the click doesn't queue - it's
     // just lost). A prebuilt server hydrates near-instantly, so interactions are
     // deterministic.
-    command: `npm run build && npm run start -- --port ${PORT}`,
+    command: `npm run build && node ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 300_000,
     env: {
       // No live Supabase project is available in this environment. These are

@@ -16,29 +16,16 @@ import {
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { cn } from "@/lib/utils"
 import { decodePossibleMojibake } from "@/lib/text"
-
-function getWhatsAppData(rawWa: string) {
-  if (!rawWa) return { waNumberUrl: "", text: "" }
-
-  try {
-    const url = new URL(rawWa)
-    const textParam = url.searchParams.get("text") || ""
-    return {
-      waNumberUrl: `${url.origin}${url.pathname}`,
-      text: decodePossibleMojibake(textParam),
-    }
-  } catch {
-    return { waNumberUrl: "", text: "" }
-  }
-}
+import { buildCheckoutWhatsAppUrl, readCheckoutConfirmation, readLegacyWhatsAppMessage } from "@/lib/checkout-confirmation"
 
 function isLikelyIOSDevice() {
   if (typeof navigator === "undefined") return false
   return /iPad|iPhone|iPod/i.test(navigator.userAgent)
 }
 
-function ConfirmationContent() {
-  const searchParams = useSearchParams()
+function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof useSearchParams> }) {
+  const confirmationId = searchParams.get("order")
+  const [storedOrder, setStoredOrder] = useState<ReturnType<typeof readCheckoutConfirmation>>()
   const [copied, setCopied] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [showEditor, setShowEditor] = useState(false)
@@ -47,30 +34,31 @@ function ConfirmationContent() {
   // fire a second, redundant tab on top of it.
   const [whatsAppOpened, setWhatsAppOpened] = useState(() => searchParams.get("waOpened") === "1")
 
-  const name = decodePossibleMojibake(searchParams.get("name") || "")
-  const area = decodePossibleMojibake(searchParams.get("area") || "")
-  const totalValue = Number(searchParams.get("total") || 0)
-  const discountValue = Number(searchParams.get("discount") || 0)
-  const couponCode = decodePossibleMojibake(searchParams.get("code") || "")
-  const type = searchParams.get("type") || "delivery"
-  const time = decodePossibleMojibake(searchParams.get("time") || "غير محدد")
-  const rawWa = searchParams.get("wa") || ""
+  useEffect(() => {
+    if (!confirmationId) return
+    const order = readCheckoutConfirmation(confirmationId)
+    setStoredOrder(order)
+    setWhatsAppOpened(order?.whatsAppOpened ?? false)
+  }, [confirmationId])
+
+  const legacyParam = (key: string) => confirmationId ? "" : searchParams.get(key) || ""
+  const name = storedOrder?.name ?? decodePossibleMojibake(legacyParam("name"))
+  const area = storedOrder?.area ?? decodePossibleMojibake(legacyParam("area"))
+  const totalValue = storedOrder?.total ?? Number(legacyParam("total"))
+  const discountValue = storedOrder?.discount ?? Number(legacyParam("discount"))
+  const couponCode = storedOrder?.code ?? decodePossibleMojibake(legacyParam("code"))
+  const type = storedOrder?.type ?? legacyParam("type")
+  const time = decodePossibleMojibake((storedOrder?.time ?? legacyParam("time")) || "غير محدد")
   const isPickup = type === "pickup"
 
-  const { waNumberUrl, text: initialText } = useMemo(
-    () => getWhatsAppData(rawWa),
-    [rawWa],
-  )
+  const initialText = storedOrder?.message ?? readLegacyWhatsAppMessage(legacyParam("wa"))
   const [messageText, setMessageText] = useState(initialText)
 
   useEffect(() => {
     setMessageText(initialText)
   }, [initialText])
 
-  const finalWaUrl = useMemo(() => {
-    if (!waNumberUrl || !messageText.trim()) return ""
-    return `${waNumberUrl}?text=${encodeURIComponent(messageText)}`
-  }, [messageText, waNumberUrl])
+  const finalWaUrl = buildCheckoutWhatsAppUrl(initialText ? messageText : "")
 
   const showFeedback = (message: string) => {
     setFeedback(message)
@@ -327,7 +315,12 @@ function ConfirmationContent() {
 export default function ConfirmationPage() {
   return (
     <Suspense>
-      <ConfirmationContent />
+      <ConfirmationRoute />
     </Suspense>
   )
+}
+
+function ConfirmationRoute() {
+  const searchParams = useSearchParams()
+  return <ConfirmationContent key={searchParams.toString()} searchParams={searchParams} />
 }

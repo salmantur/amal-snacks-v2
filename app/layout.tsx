@@ -12,7 +12,7 @@ const tajawal = Tajawal({
   weight: ['400', '500', '700', '800'],
   variable: '--font-tajawal',
   display: 'swap',
-  preload: true,
+  preload: false,
 })
 
 const thmanyahSerifText = localFont({
@@ -45,7 +45,8 @@ const thmanyahSerifText = localFont({
   ],
   variable: '--font-thmanyah-serif-text',
   display: 'swap',
-  preload: true,
+  // Preloading this family eagerly fetches every weight, even on pages that use only one.
+  preload: false,
 })
 
 const thmanyahSans = localFont({
@@ -78,7 +79,7 @@ const thmanyahSans = localFont({
     ],
   variable: '--font-thmanyah-sans',
   display: 'swap',
-  preload: true,
+  preload: false,
 })
 
 export const metadata: Metadata = {

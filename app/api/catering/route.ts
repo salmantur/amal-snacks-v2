@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { z } from "zod"
 import { getSupabaseConfig } from "@/lib/supabase/config"
 import { formatNewOrderTelegramMessage, normalizeTelegramConfig, sendTelegramMessage } from "@/lib/telegram"
+import { readJsonBody } from "@/lib/json-request"
 import {
   getCateringTier,
   getSweetAddonPrice,
@@ -14,6 +15,7 @@ import {
 
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 5
+const MAX_CATERING_BODY_BYTES = 24 * 1024
 
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>()
 
@@ -61,10 +63,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 })
     }
 
-    const rawBody = await req.json()
-    const parsed = payloadSchema.safeParse(rawBody)
+    const body = await readJsonBody(req, MAX_CATERING_BODY_BYTES)
+    if (!body.ok) {
+      return NextResponse.json(
+        { error: body.status === 413 ? "Catering payload too large" : "Invalid JSON body" },
+        { status: body.status }
+      )
+    }
+    const parsed = payloadSchema.safeParse(body.data)
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid catering payload", details: parsed.error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: "Invalid catering payload", details: z.flattenError(parsed.error) }, { status: 400 })
     }
 
     const payload = parsed.data
@@ -138,7 +146,7 @@ export async function POST(req: Request) {
 
     if (insertError || !insertedOrder) {
       console.error("Failed to save catering order", insertError)
-      return NextResponse.json({ error: "Failed to save order", details: insertError?.message ?? null }, { status: 500 })
+      return NextResponse.json({ error: "Failed to save order" }, { status: 500 })
     }
 
     const { data: settingsRows } = await supabase
@@ -167,7 +175,7 @@ export async function POST(req: Request) {
           notes,
           area: payload.deliveryArea,
         })
-        void sendTelegramMessage(telegramConfig, message)
+        after(async () => { await sendTelegramMessage(telegramConfig, message) })
       }
     } catch (telegramError) {
       console.error("Catering Telegram notification failed", telegramError)
@@ -176,7 +184,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id: insertedOrder.id, orderNumber: insertedOrder.order_number, total })
   } catch (error) {
     console.error("Unexpected /api/catering error", error)
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: "Unexpected server error", details: errorMessage }, { status: 500 })
+    return NextResponse.json({ error: "Unexpected server error" }, { status: 500 })
   }
 }

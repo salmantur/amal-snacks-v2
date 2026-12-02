@@ -249,19 +249,29 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
             01 — التواصل
           </span>
           <div>
+            <label className="sr-only" htmlFor="checkout-name">الاسم الكامل</label>
             <input
+              id="checkout-name"
               type="text"
+              autoComplete="name"
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? "checkout-name-error" : undefined}
               value={deliveryInfo.name}
               onChange={(e) => onNameChange(e.target.value)}
               placeholder="الاسم الكامل"
               className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
               style={{ borderBottom: `1.5px solid ${nameError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
             />
-            {nameError ? <p className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{nameError}</p> : null}
+            {nameError ? <p id="checkout-name-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{nameError}</p> : null}
           </div>
           <div>
+            <label className="sr-only" htmlFor="checkout-phone">رقم الجوال</label>
             <input
+              id="checkout-phone"
               type="tel"
+              autoComplete="tel-national"
+              aria-invalid={Boolean(phoneError)}
+              aria-describedby={phoneError ? "checkout-phone-error" : undefined}
               value={deliveryInfo.phone}
               onChange={(e) => onPhoneChange(e.target.value)}
               placeholder="رقم الجوال"
@@ -269,7 +279,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
               className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
               style={{ borderBottom: `1.5px solid ${phoneError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
             />
-            {phoneError ? <p className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{phoneError}</p> : null}
+            {phoneError ? <p id="checkout-phone-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{phoneError}</p> : null}
           </div>
         </div>
 

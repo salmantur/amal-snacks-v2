@@ -176,6 +176,48 @@ export function generateWhatsAppMessage(
 // WhatsApp number for the business (Saudi format: 966 + number without leading 0)
 export const WHATSAPP_NUMBER = "966500645799"
 
+interface CateringWhatsAppOrder {
+  tierLabel: string
+  mainDishes: string[]
+  sides: string[]
+  sweet: string | null
+  sweetAddonPrice: number
+  tierPrice: number
+  total: number
+  customerName: string
+  customerPhone: string
+  eventDate: string
+  deliveryTime: string
+  deliveryArea: string
+  orderNumber: number
+  notes: string
+}
+
+export function generateCateringWhatsAppMessage(order: CateringWhatsAppOrder): string {
+  const lines = [
+    "*طلب كاتيرينج من أمل سناك*",
+    "",
+    `*رقم الطلب:* #${order.orderNumber}`,
+    `*الاسم:* ${order.customerName.trim() || "بدون اسم"}`,
+    `*الهاتف:* ${order.customerPhone.trim() || "بدون رقم"}`,
+    `*تاريخ المناسبة:* ${order.eventDate}`,
+    `*وقت التوصيل:* ${order.deliveryTime}`,
+    `*منطقة التوصيل:* ${order.deliveryArea}`,
+    "",
+    `*الباقة:* ${order.tierLabel} — ${order.tierPrice} SAR`,
+    `*السخانات:* ${order.mainDishes.join("، ")}`,
+    `*المقبلات والسلطات:* ${order.sides.join("، ")}`,
+  ]
+
+  if (order.sweet) lines.push(`*إضافة حلا:* ${order.sweet} — ${order.sweetAddonPrice} SAR`)
+  lines.push(`*الإجمالي:* ${order.total} SAR`)
+
+  const notes = order.notes.trim()
+  if (notes) lines.push(`*ملاحظات:* ${notes}`)
+
+  return encodeURIComponent(lines.join("\n"))
+}
+
 // WhatsApp message for pickup orders
 export function generatePickupWhatsAppMessage(
   items: { name: string; quantity: number; price: number; selectedIngredients?: string[] }[],

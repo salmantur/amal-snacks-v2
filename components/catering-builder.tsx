@@ -482,19 +482,19 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             onClick={handleSubmit}
             className="mt-6 h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
           >
-            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "إرسال الطلب"}
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "إتمام الطلب عبر واتساب"}
           </Button>
         </div>
       )}
 
-            {view === "success" && (
+      {view === "success" && (
         <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15">
             <Check className="h-8 w-8 text-primary" />
           </div>
-          <h2 className="text-2xl font-black text-foreground">تم استلام طلبك</h2>
+          <h2 className="text-2xl font-black text-foreground">طلبك جاهز للإرسال</h2>
           {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
-          <p className="text-sm text-muted-foreground">يتم تحويلك إلى واتساب لتأكيد تفاصيل الطلب والدفع.</p>
+          <p className="text-sm text-muted-foreground">اضغط إرسال في واتساب لتأكيد تفاصيل الطلب والدفع.</p>
           {manualWhatsAppUrl && (
             <a
               href={manualWhatsAppUrl}

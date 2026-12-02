@@ -16,10 +16,13 @@ import { useDeliveryAreas } from "@/hooks/use-delivery-areas";
 import { useDiscountConfig } from "@/hooks/use-discount-config";
 import { useOrderScheduleConfig } from "@/hooks/use-order-schedule-config";
 import { resolveDiscount } from "@/lib/discounts";
+import { rememberCheckoutConfirmation } from "@/lib/checkout-confirmation";
+import { normalizeArabicDigits } from "@/lib/text";
 import {
   generateWhatsAppMessage,
   generatePickupWhatsAppMessage,
   WHATSAPP_NUMBER,
+  type WhatsAppDiscountInfo,
 } from "@/lib/data";
 import {
   generateDeliveryDaySlots,
@@ -38,13 +41,22 @@ type CheckoutErrors = {
 type OrderMode = "pickup" | "delivery";
 type CouponStatusTone = "success" | "error" | "info";
 type CheckoutIssueTone = "warning" | "error";
+type CheckoutMessageItems = Parameters<typeof generateWhatsAppMessage>[0];
+type SavedOrder = {
+  subtotal?: number;
+  deliveryFee?: number;
+  total?: number;
+  totalDiscount?: number;
+  codeApplied?: string | null;
+  items?: CheckoutMessageItems;
+};
 
 const PREFERRED_ORDER_TYPE_KEY = "amal_preferred_order_type";
 const CHECKOUT_EVENTS_KEY = "amal_checkout_events";
 const DELIVERY_BUFFER_MINUTES = 120;
 
 function normalizeSaudiPhoneDigits(value: string): string {
-  let digits = value.replace(/\D/g, "");
+  let digits = normalizeArabicDigits(value).replace(/\D/g, "");
 
   if (digits.startsWith("00966")) digits = `0${digits.slice(5)}`;
   if (digits.startsWith("966")) digits = `0${digits.slice(3)}`;
@@ -262,7 +274,7 @@ function normalizeMakingTimeMinutes(value: number): number {
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const orderTypeParam = searchParams.get("type");
-  const orderType = (orderTypeParam as OrderMode) || "delivery";
+  const orderType = orderTypeParam === "pickup" ? "pickup" : "delivery";
   const isPickup = orderType === "pickup";
   const theme = {
     main: "min-h-screen bg-background pb-24 text-foreground",
@@ -300,6 +312,7 @@ function CheckoutContent() {
   const [manualWhatsAppUrl, setManualWhatsAppUrl] = useState<string | null>(
     null,
   );
+  const [savedMobileWhatsAppUrl, setSavedMobileWhatsAppUrl] = useState<string | null>(null);
   const [checkoutIssue, setCheckoutIssue] = useState<{
     tone: CheckoutIssueTone;
     message: string;
@@ -331,14 +344,17 @@ function CheckoutContent() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if (orderTypeParam === "pickup" || orderTypeParam === "delivery") {
-      window.localStorage.setItem(PREFERRED_ORDER_TYPE_KEY, orderType);
+    let storedOrderType: string | null;
+    try {
+      if (orderTypeParam === "pickup" || orderTypeParam === "delivery") {
+        window.localStorage.setItem(PREFERRED_ORDER_TYPE_KEY, orderType);
+        return;
+      }
+
+      storedOrderType = window.localStorage.getItem(PREFERRED_ORDER_TYPE_KEY);
+    } catch {
       return;
     }
-
-    const storedOrderType = window.localStorage.getItem(
-      PREFERRED_ORDER_TYPE_KEY,
-    );
     if (storedOrderType !== "pickup" && storedOrderType !== "delivery") return;
 
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -472,12 +488,12 @@ function CheckoutContent() {
     showActionFeedback,
   ]);
 
-  const clearCoupon = useCallback(() => {
+  const clearCoupon = () => {
     setAppliedCouponCode(null);
     setCouponInput("");
     setCouponStatus(null);
     setCouponStatusTone(null);
-  }, []);
+  };
 
   const maxMakingTime = items.reduce(
     (max, item) =>
@@ -749,15 +765,37 @@ function CheckoutContent() {
       amount: discountResult.totalDiscount,
       code: activeCouponCode,
     };
-    const message = isPickup
-      ? generatePickupWhatsAppMessage(cartItems, totalPrice, deliveryInfo, whatsAppDiscount)
-      : generateWhatsAppMessage(
-          cartItems,
-          totalPrice,
-          deliveryInfo,
-          deliveryFee,
-          whatsAppDiscount,
-        );
+    const buildHandoff = (
+      messageItems: CheckoutMessageItems,
+      subtotal: number,
+      fee: number,
+      discount: WhatsAppDiscountInfo,
+    ) => {
+      const encoded = isPickup
+        ? generatePickupWhatsAppMessage(messageItems, subtotal, deliveryInfo, discount)
+        : generateWhatsAppMessage(messageItems, subtotal, deliveryInfo, fee, discount);
+      return { message: decodeURIComponent(encoded), url: `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}` };
+    };
+
+    const getSavedHandoff = (order: SavedOrder) => {
+      const discount = {
+        total: order.total ?? grandTotal,
+        amount: order.totalDiscount ?? whatsAppDiscount.amount,
+        code: order.codeApplied === undefined ? activeCouponCode : order.codeApplied,
+      };
+      return {
+        ...buildHandoff(order.items ?? cartItems, order.subtotal ?? totalPrice, order.deliveryFee ?? deliveryFee, discount),
+        discount,
+      };
+    };
+
+    const rememberPreferredOrderType = () => {
+      try {
+        window.localStorage.setItem(PREFERRED_ORDER_TYPE_KEY, orderType);
+      } catch {
+        // The preference is optional, so a storage error must not interrupt checkout.
+      }
+    };
 
     const orderPayload = {
       customerName: deliveryInfo.name,
@@ -773,7 +811,7 @@ function CheckoutContent() {
       scheduledTime: deliveryInfo.scheduledTime,
       couponCode: activeCouponCode,
     };
-    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+    const { url: whatsappUrl } = buildHandoff(cartItems, totalPrice, deliveryFee, whatsAppDiscount);
 
     if (isLikelyIOSDevice()) {
       setIsSubmitting(true);
@@ -797,28 +835,18 @@ function CheckoutContent() {
         });
 
         if (!orderResponse.ok) throw new Error("save failed");
-        const orderData: {
-          total?: number;
-          totalDiscount?: number;
-          codeApplied?: string | null;
-        } = await orderResponse.json();
+        const orderData: SavedOrder = await orderResponse.json();
         window.clearTimeout(iosTimeoutId);
 
-        const confirmedTotal =
-          typeof orderData.total === "number" ? orderData.total : grandTotal;
-        const confirmedDiscount =
-          typeof orderData.totalDiscount === "number"
-            ? orderData.totalDiscount
-            : discountResult.totalDiscount;
+        const savedHandoff = getSavedHandoff(orderData);
+        setSavedMobileWhatsAppUrl(savedHandoff.url);
 
         clearCart();
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem(PREFERRED_ORDER_TYPE_KEY, orderType);
-        }
+        rememberPreferredOrderType();
         trackCheckoutEvent("checkout_saved", {
           orderType,
-          total: confirmedTotal,
-          discount: confirmedDiscount,
+          total: savedHandoff.discount.total,
+          discount: savedHandoff.discount.amount,
         });
         // Go straight to WhatsApp instead of routing through /confirmation first: Safari
         // only reliably treats window.location.href as a same-app navigation - opening
@@ -826,7 +854,7 @@ function CheckoutContent() {
         // liable to be silently blocked once a route change has happened in between and
         // the click's user-activation is gone. This mirrors the failure branch below,
         // which already used this exact approach because it's the one proven to work.
-        window.location.href = whatsappUrl;
+        window.location.href = savedHandoff.url;
       } catch (error) {
         window.clearTimeout(iosTimeoutId);
         // Order save failed or timed out — still send the customer to WhatsApp,
@@ -880,59 +908,48 @@ function CheckoutContent() {
       });
 
       if (!orderResponse.ok) throw new Error("save failed");
-      const orderData: {
-        total?: number;
-        totalDiscount?: number;
-        codeApplied?: string | null;
-      } = await orderResponse.json();
+      const orderData: SavedOrder = await orderResponse.json();
       window.clearTimeout(timeoutId);
-      const confirmedTotal =
-        typeof orderData.total === "number" ? orderData.total : grandTotal;
-      const confirmedDiscount =
-        typeof orderData.totalDiscount === "number"
-          ? orderData.totalDiscount
-          : discountResult.totalDiscount;
+      const savedHandoff = getSavedHandoff(orderData);
 
       clearCart();
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(PREFERRED_ORDER_TYPE_KEY, orderType);
-      }
+      rememberPreferredOrderType();
 
+      let whatsappActuallyOpened = false;
       if (whatsappWindow && !whatsappWindow.closed) {
-        renderWhatsAppHandoffWindow(whatsappWindow, "opening", whatsappUrl);
+        renderWhatsAppHandoffWindow(whatsappWindow, "opening", savedHandoff.url);
         // Wait out the same 250ms so the "opening" state is visible before redirecting, but
         // await it (rather than fire-and-forget) so we can re-check whether the popup is
         // still open *after* the redirect attempt - if the customer closed it during this
         // window, waOpened must reflect that so the confirmation page still offers a retry.
         await new Promise((resolve) => window.setTimeout(resolve, 250));
-        try {
-          whatsappWindow.opener = null;
-          whatsappWindow.location.replace(whatsappUrl);
-        } catch {
-          // Async continuation (past the awaited delay) - a browser popup blocker may
-          // silently drop this without a user gesture; the closed-check below covers it.
-          window.open(whatsappUrl, "_blank");
+        if (!whatsappWindow.closed) {
+          try {
+            whatsappWindow.opener = null;
+            whatsappWindow.location.replace(savedHandoff.url);
+            whatsappActuallyOpened = true;
+          } catch {
+            // The confirmation page can retry the handoff and provides a manual link.
+          }
         }
       }
-      const whatsappActuallyOpened = Boolean(whatsappWindow && !whatsappWindow.closed);
-      const params = new URLSearchParams({
+      const confirmationId = rememberCheckoutConfirmation({
         name: deliveryInfo.name,
         area: isPickup ? "" : selectedArea?.name || "",
-        total: String(confirmedTotal),
-        discount: String(confirmedDiscount),
-        code: orderData.codeApplied ?? activeCouponCode ?? "",
+        total: savedHandoff.discount.total,
+        discount: savedHandoff.discount.amount,
+        code: savedHandoff.discount.code ?? "",
         type: isPickup ? "pickup" : "delivery",
         time: deliveryInfo.scheduledTime ?? "",
-        wa: whatsappUrl,
-        waOpened: whatsappActuallyOpened ? "1" : "0",
+        message: savedHandoff.message,
+        whatsAppOpened: whatsappActuallyOpened,
       });
-      const confirmationUrl = `/confirmation?${params.toString()}`;
       trackCheckoutEvent("checkout_saved", {
         orderType,
-        total: confirmedTotal,
-        discount: confirmedDiscount,
+        total: savedHandoff.discount.total,
+        discount: savedHandoff.discount.amount,
       });
-      router.push(confirmationUrl);
+      router.push(`/confirmation?order=${confirmationId}`);
     } catch (error) {
       window.clearTimeout(timeoutId);
       if (whatsappWindow && !whatsappWindow.closed) {
@@ -960,6 +977,18 @@ function CheckoutContent() {
   };
 
   if (items.length === 0) {
+    if (savedMobileWhatsAppUrl) {
+      return (
+        <main className={cn(theme.main, "flex flex-col items-center justify-center gap-4 p-6 text-center")} dir="rtl">
+          <h1 className="text-2xl font-bold">طلبك جاهز للإرسال</h1>
+          <p className="text-muted-foreground">اضغط إرسال في واتساب لإتمام الطلب.</p>
+          <Button asChild className="rounded-full px-8">
+            <a href={savedMobileWhatsAppUrl}>فتح واتساب يدويًا</a>
+          </Button>
+          <Link href="/" className="underline">العودة للقائمة</Link>
+        </main>
+      );
+    }
     return (
       <main
         className={cn(

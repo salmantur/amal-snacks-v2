@@ -1,24 +1,22 @@
 import { createClient } from "@supabase/supabase-js"
 import type { MenuItem } from "@/components/cart-provider"
+import { getSupabaseConfig } from "@/lib/supabase/config"
 
 export async function fetchMenuItems(): Promise<{ data: MenuItem[]; error: string | null }> {
   try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
+    const { url, publishableKey } = getSupabaseConfig()
+    const supabase = createClient(url, publishableKey)
 
     const { data, error } = await supabase.from("menu").select("*")
 
     if (error) {
-      return { error: `${error.code}: ${error.message}`, data: [] }
+      console.error("Unable to load menu from Supabase", { code: error.code })
+      return { error: "Unable to load menu", data: [] }
     }
 
     if (!data) {
       return { error: "No items found in menu table", data: [] }
     }
-
-    const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
 
     const items: MenuItem[] = data.map((item: Record<string, unknown>) => {
       let imageValue = String(item.image || item.img || item.image_url || item.photo || item.picture || "")
@@ -28,7 +26,7 @@ export async function fetchMenuItems(): Promise<{ data: MenuItem[]; error: strin
       }
 
       if (imageValue && !imageValue.startsWith("http")) {
-        imageValue = `${SUPABASE_URL}/storage/v1/object/public/Menu/${imageValue}`
+        imageValue = `${url}/storage/v1/object/public/Menu/${imageValue}`
       }
 
       let ingredients: string[] = []
@@ -61,9 +59,7 @@ export async function fetchMenuItems(): Promise<{ data: MenuItem[]; error: strin
 
     return { data: items, error: null }
   } catch (err) {
-    return {
-      error: err instanceof Error ? err.message : "Unknown server error",
-      data: [],
-    }
+    console.error("Unable to load menu", err instanceof Error ? err.name : "Unknown error")
+    return { error: "Unable to load menu", data: [] }
   }
 }

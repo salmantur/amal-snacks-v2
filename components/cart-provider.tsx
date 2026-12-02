@@ -110,8 +110,7 @@ function isValidDeliveryInfo(value: unknown): value is DeliveryInfo {
 
 function isStorageStale(): boolean {
   if (typeof window === "undefined") return false
-  const raw = localStorage.getItem(CART_UPDATED_AT_KEY)
-  const updatedAt = raw ? Number(raw) : NaN
+  const updatedAt = loadFromStorage<number>(CART_UPDATED_AT_KEY, NaN)
   if (!Number.isFinite(updatedAt)) return false
   return Date.now() - updatedAt > CART_TTL_MS
 }

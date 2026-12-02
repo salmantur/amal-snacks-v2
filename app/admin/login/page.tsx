@@ -41,11 +41,15 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
+            <label htmlFor="staff-email" className="block text-sm font-medium text-foreground mb-1.5">
               البريد الإلكتروني
             </label>
             <input
+              id="staff-email"
+              name="email"
               type="email"
+              autoComplete="username"
+              autoCapitalize="none"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -55,11 +59,14 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
+            <label htmlFor="staff-password" className="block text-sm font-medium text-foreground mb-1.5">
               كلمة المرور
             </label>
             <input
+              id="staff-password"
+              name="password"
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -69,7 +76,7 @@ export default function AdminLoginPage() {
           </div>
 
           {error && (
-            <p className="text-sm text-red-500 text-center bg-red-50 py-2 px-4 rounded-xl">
+            <p role="alert" className="text-sm text-red-700 text-center bg-red-50 py-2 px-4 rounded-xl">
               {error}
             </p>
           )}

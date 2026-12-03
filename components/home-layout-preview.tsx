@@ -289,6 +289,21 @@ function EditorialCateringLanding({
   )
 }
 
+function hasRequiredSingleOption(item: MenuItem) {
+  return item.limit === 1 && item.ingredients?.some((option) => option.trim() && !getTrayAddonPrice(option))
+}
+
+function opensItemOptions(item: MenuItem) {
+  return isTraySizeVariantItem(item) || hasRequiredSingleOption(item) || item.ingredients?.some(getTrayAddonPrice)
+}
+
+const SOLD_OUT_LABEL = "نفدت الكمية"
+
+function getItemActionLabel(item: MenuItem) {
+  if (item.inStock === false) return `${SOLD_OUT_LABEL}: ${item.name}`
+  return opensItemOptions(item) ? `اختر الخيارات: ${item.name}` : `إضافة ${item.name}`
+}
+
 // "2a" reference card: image with an overlaid quick-add circle, name and price below.
 // No description - kept deliberately minimal, same layout for every grid on the home page
 // (search results, category browsing, and the best-sellers landing view).
@@ -303,6 +318,8 @@ const EditorialProductCard = memo(function EditorialProductCard({
   onOpen: (item: MenuItem) => void
   onQuickAdd: (item: MenuItem, e: MouseEvent) => void
 }) {
+  const isSoldOut = item.inStock === false
+  const showOptions = opensItemOptions(item)
   return (
     <div
       onClick={() => onOpen(item)}
@@ -313,15 +330,19 @@ const EditorialProductCard = memo(function EditorialProductCard({
         <button
           type="button"
           onClick={(e) => onQuickAdd(item, e)}
-          aria-label={`إضافة ${item.name}`}
-          className="absolute left-2.5 top-2.5 flex h-11 w-11 items-center justify-center rounded-full border-none text-[15px] font-semibold leading-none backdrop-blur-md transition-transform active:scale-90"
+          aria-label={getItemActionLabel(item)}
+          disabled={isSoldOut}
+          className={cn(
+            "absolute left-2.5 top-2.5 flex min-h-11 items-center justify-center rounded-full border-none font-semibold leading-none backdrop-blur-md transition-transform enabled:active:scale-90 disabled:cursor-default",
+            isSoldOut || showOptions ? "max-w-[calc(100%-1.25rem)] px-3 text-xs" : "w-11 text-[15px]"
+          )}
           style={{
             background: isFlashed ? EDITORIAL_INK : "rgba(255,255,255,0.85)",
             color: isFlashed ? "#fff" : EDITORIAL_INK,
             boxShadow: "0 4px 10px rgba(0,0,0,0.12)",
           }}
         >
-          {isFlashed ? "✓" : "+"}
+          {isSoldOut ? SOLD_OUT_LABEL : showOptions ? "اختر الخيارات" : isFlashed ? "✓" : "+"}
         </button>
       </div>
       <div className="pt-4 text-right">
@@ -350,6 +371,8 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
   onOpen: (item: MenuItem) => void
   onQuickAdd: (item: MenuItem, e: MouseEvent) => void
 }) {
+  const isSoldOut = item.inStock === false
+  const showOptions = opensItemOptions(item)
   return (
     <div onClick={() => onOpen(item)} className="flex w-full cursor-pointer flex-col gap-3.5">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]" style={{ boxShadow: "0 16px 32px -20px rgba(20,15,10,0.32)" }}>
@@ -373,11 +396,12 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
         <button
           type="button"
           onClick={(e) => onQuickAdd(item, e)}
-          aria-label={`إضافة ${item.name}`}
-          className="mt-1 flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors active:scale-[0.97]"
-          style={{ background: isFlashed ? EDITORIAL_INK : EDITORIAL_ACCENT }}
+          aria-label={getItemActionLabel(item)}
+          disabled={isSoldOut}
+          className="mt-1 flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors enabled:active:scale-[0.97] disabled:cursor-default"
+          style={{ background: isSoldOut ? EDITORIAL_MUTED : isFlashed ? EDITORIAL_INK : EDITORIAL_ACCENT }}
         >
-          {isFlashed ? "أُضيف ✓" : "أضف للطلب"}
+          {isSoldOut ? SOLD_OUT_LABEL : showOptions ? "اختر الخيارات" : isFlashed ? "أُضيف ✓" : "أضف للطلب"}
         </button>
       </div>
     </div>
@@ -698,6 +722,8 @@ function EditorialPreview() {
   const drawerBasePrice = selectedVariant?.price ?? selectedProduct?.price ?? 0
   const drawerUnitPrice = drawerBasePrice + getSelectedTrayAddonTotal(selectedProduct?.ingredients ?? [], drawerIngredients)
   const drawerDescription = selectedProduct?.description
+  const drawerOutOfStock = (menuItems.find((item) => item.id === selectedProduct?.id)?.inStock ?? selectedProduct?.inStock) === false
+  const drawerNeedsOption = selectedProduct && hasRequiredSingleOption(selectedProduct) && !selectedVariant
 
   const openProduct = useCallback(
     (item: MenuItem) => {
@@ -712,7 +738,7 @@ function EditorialPreview() {
       setSelectedProduct(item)
       setDrawerQty(1)
       const firstOption = item.ingredients?.[0]
-      setDrawerIngredients(item.limit === 1 && firstOption && !getTrayAddonPrice(firstOption) ? [firstOption] : [])
+      setDrawerIngredients(item.ingredients?.length === 1 && firstOption && hasRequiredSingleOption(item) ? [firstOption] : [])
       setDrawerOpen(true)
     },
     [router]
@@ -762,7 +788,8 @@ function EditorialPreview() {
   const quickAdd = useCallback(
     (item: MenuItem, e: MouseEvent) => {
       e.stopPropagation()
-      if (isTraySizeVariantItem(item) || item.ingredients?.some(getTrayAddonPrice)) {
+      if (item.inStock === false) return
+      if (opensItemOptions(item)) {
         openProduct(item)
         return
       }
@@ -794,7 +821,7 @@ function EditorialPreview() {
   }
 
   const addFromDrawer = () => {
-    if (!selectedProduct) return
+    if (!selectedProduct || drawerOutOfStock || drawerNeedsOption) return
     const selectedLabels = drawerIngredients.map((raw) => parseVariantOption(raw, selectedProduct.price).label).filter(Boolean)
     const itemToAdd = { ...selectedProduct, price: drawerUnitPrice }
     launchFlyToCart(itemToAdd.image, drawerImageRef.current)
@@ -1127,7 +1154,7 @@ function EditorialPreview() {
               </div>
 
               {(drawerHasSingleVariant ? drawerVariantOptions : drawerMultiOptions).length > 0 ? (
-                <fieldset className="grid gap-2 px-5 pt-4">
+                <fieldset disabled={drawerOutOfStock} className="grid gap-2 px-5 pt-4">
                   <legend className="px-5 pt-3 text-sm font-extrabold">خيارات الطلب</legend>
                   {(drawerHasSingleVariant ? drawerVariantOptions : drawerMultiOptions).map((option) => {
                     const isSelected = drawerIngredients.includes(option.raw)
@@ -1168,6 +1195,7 @@ function EditorialPreview() {
                 <button
                   type="button"
                   onClick={() => setDrawerQty((q) => q + 1)}
+                  disabled={drawerOutOfStock}
                   aria-label="زيادة"
                   className="border-none bg-transparent text-[18px] font-black leading-none"
                   style={{ color: EDITORIAL_INK }}
@@ -1178,6 +1206,7 @@ function EditorialPreview() {
                 <button
                   type="button"
                   onClick={() => setDrawerQty((q) => Math.max(1, q - 1))}
+                  disabled={drawerOutOfStock}
                   aria-label="تقليل"
                   className="border-none bg-transparent text-[18px] font-black leading-none"
                   style={{ color: EDITORIAL_INK }}
@@ -1188,10 +1217,13 @@ function EditorialPreview() {
               <button
                 type="button"
                 onClick={addFromDrawer}
-                className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-full border-none text-[15px] font-extrabold text-white"
-                style={{ background: EDITORIAL_INK }}
+                disabled={drawerOutOfStock || Boolean(drawerNeedsOption)}
+                className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-full border-none text-[15px] font-extrabold text-white disabled:cursor-default"
+                style={{ background: drawerOutOfStock || drawerNeedsOption ? EDITORIAL_MUTED : EDITORIAL_INK }}
               >
-                أضف إلى السلة · <PriceWithRiyalLogo value={drawerTotal} />
+                {drawerOutOfStock ? SOLD_OUT_LABEL : drawerNeedsOption ? "اختر أحد الخيارات" : (
+                  <>أضف إلى السلة · <PriceWithRiyalLogo value={drawerTotal} /></>
+                )}
               </button>
             </div>
           </div>

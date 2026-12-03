@@ -1,5 +1,6 @@
 "use client"
 
+import { rememberMenuPosition, restoreMenuPosition } from "@/lib/menu-return"
 import Image from "next/image"
 import dynamic from "next/dynamic"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
@@ -545,22 +546,33 @@ function FlyingCartImage({
   )
 }
 
+function updateMenuUrl(category: string | null, query: string) {
+  const url = new URL(window.location.href)
+  if (category && category !== EDITORIAL_BEST_ID) url.searchParams.set("category", category)
+  else url.searchParams.delete("category")
+  if (query) url.searchParams.set("q", query)
+  else url.searchParams.delete("q")
+  window.history.replaceState(null, "", url)
+}
+
 function EditorialPreview() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const isCateringMode = pathname === "/catering"
   const { menuItems, isLoading, error } = useMenu()
-  const { categories } = useCategories()
+  const { categories, loading: loadingCategories } = useCategories()
   const { orderIds: bestSellerOrder } = useBestSellersConfig()
   const { config: cateringCardColors } = useCateringCardConfig()
   const { config: cateringPhotosConfig } = useCateringPhotosConfig()
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
 
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    () => searchParams.get("category") || EDITORIAL_BEST_ID
-  )
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "")
+  useEffect(() => {
+    const restoreSearch = () => setSearchQuery(new URLSearchParams(location.search).get("q") ?? "")
+    window.addEventListener("popstate", restoreSearch)
+    return () => window.removeEventListener("popstate", restoreSearch)
+  }, [])
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -593,9 +605,14 @@ function EditorialPreview() {
     [categories]
   )
 
+  const requestedCategory = searchParams.get("category")
+  const selectedCategory = uiCategories.find((category) => category.id === requestedCategory)?.id ?? EDITORIAL_BEST_ID
+
   useEffect(() => {
-    if (!uiCategories.some((c) => c.id === selectedCategory)) setSelectedCategory(EDITORIAL_BEST_ID)
-  }, [uiCategories, selectedCategory])
+    if (isLoading || loadingCategories || isCateringMode) return
+    const frame = requestAnimationFrame(restoreMenuPosition)
+    return () => cancelAnimationFrame(frame)
+  }, [isLoading, loadingCategories, isCateringMode])
 
   // "/" and "/catering" are separate routes (see selectCategory below), so switching
   // between them is a real navigation - without prefetching, every tap re-fetches that
@@ -617,11 +634,11 @@ function EditorialPreview() {
         return
       }
       if (isCateringMode) {
-        router.push(`/?category=${id}`)
+        router.push(`/?category=${encodeURIComponent(id)}`)
         return
       }
-      setSelectedCategory(id)
       setSearchQuery("")
+      updateMenuUrl(id, "")
       setMenuOpen(false)
     },
     [isCateringMode, router]
@@ -633,12 +650,19 @@ function EditorialPreview() {
   // wasn't touched.
   useEffect(() => {
     const activeId = isCateringMode ? EDITORIAL_CATERING_ID : selectedCategory
-    categoryPillRefs.current.get(activeId)?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    })
+    const pill = categoryPillRefs.current.get(activeId)
+    const strip = pill?.parentElement
+    if (strip && pill) {
+      const bounds = strip.getBoundingClientRect()
+      const button = pill.getBoundingClientRect()
+      strip.scrollBy({ left: button.left + button.width / 2 - bounds.left - bounds.width / 2, behavior: "smooth" })
+    }
   }, [selectedCategory, isCateringMode])
+
+  function changeSearch(value: string) {
+    setSearchQuery(value)
+    updateMenuUrl(requestedCategory, value)
+  }
 
   const isSearching = !isCateringMode && searchQuery.trim().length > 0
   const searchResults = useMemo(
@@ -691,6 +715,7 @@ function EditorialPreview() {
       // their own full page (the TrayPicker layout with its 7-of-N item grid) instead of the
       // bottom-sheet drawer used for everything else.
       if (isTraySizeVariantItem(item)) {
+        rememberMenuPosition()
         router.push(`/product/${item.id}`)
         return
       }
@@ -759,6 +784,7 @@ function EditorialPreview() {
 
   const checkoutFromAddedPopup = useCallback(() => {
     closeAddedPopup()
+    rememberMenuPosition()
     router.push("/checkout")
   }, [closeAddedPopup, router])
 
@@ -796,9 +822,9 @@ function EditorialPreview() {
     // component - animate-fade-in on the fresh mount smooths that swap (and the
     // skeleton -> content swap on first load) instead of the content popping in instantly.
     <div className="min-h-screen animate-fade-in" dir="rtl" style={{ background: EDITORIAL_SURFACE }}>
-      <div className="mx-auto flex min-h-screen max-w-[430px] flex-col" style={{ background: EDITORIAL_SURFACE }}>
+      <div className="mx-auto flex min-h-screen max-w-[430px] flex-col md:max-w-5xl" style={{ background: EDITORIAL_SURFACE }}>
         <div
-          className="fixed inset-x-0 top-0 z-40 mx-auto flex max-w-[430px] items-center justify-between px-5 pb-2.5 pt-[18px]"
+          className="fixed inset-x-0 top-0 z-40 mx-auto flex max-w-[430px] md:max-w-5xl items-center justify-between px-5 pb-2.5 pt-[18px]"
           style={{ background: EDITORIAL_SURFACE }}
         >
           <button
@@ -857,7 +883,7 @@ function EditorialPreview() {
         ))}
 
         {addedPopup ? (
-          <div className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[430px]" style={{ top: 78 }}>
+          <div className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[430px] md:max-w-5xl" style={{ top: 78 }}>
             <EditorialAddedPopup1a
               key={addedPopup.key}
               item={addedPopup.item}
@@ -906,13 +932,14 @@ function EditorialPreview() {
 
           {!isCateringMode && (
             <div
-              className="relative mx-5 mb-5 flex items-center pb-2.5"
+              className="relative mx-5 mb-5 flex items-center pb-2.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-4"
               style={{ borderBottom: `1.5px solid ${EDITORIAL_INK}` }}
             >
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => changeSearch(e.target.value)}
+                aria-label="البحث في القائمة"
                 placeholder="ابحث عن وجبتك المفضلة"
                 className="flex-1 border-none bg-transparent p-0 text-[15px] outline-none"
                 style={{ color: EDITORIAL_INK }}
@@ -920,7 +947,7 @@ function EditorialPreview() {
               {isSearching ? (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => changeSearch("")}
                   aria-label="مسح البحث"
                   className="border-none bg-transparent p-0 text-[16px] font-bold leading-none"
                   style={{ color: EDITORIAL_MUTED_FAINTER }}
@@ -944,7 +971,7 @@ function EditorialPreview() {
                   لا توجد نتائج مطابقة لبحثك
                 </div>
               ) : null}
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 px-5 pb-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5 px-5 pb-3">
                 {gridItems.map((item) => (
                   <EditorialProductCard
                     key={item.id}
@@ -1013,7 +1040,7 @@ function EditorialPreview() {
                   </h2>
 
                   {isLoading ? (
-                    <div className={isBestCategory ? "flex flex-col gap-8" : "grid grid-cols-2 gap-3.5"}>
+                    <div className={isBestCategory ? "grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3" : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5"}>
                       {(isBestCategory ? [1, 2, 3] : [1, 2, 3, 4]).map((i) => (
                         <div
                           key={i}
@@ -1027,7 +1054,7 @@ function EditorialPreview() {
                       لا توجد أصناف في هذا القسم حاليًا
                     </div>
                   ) : isBestCategory ? (
-                    <div className="flex flex-col gap-8">
+                    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
                       {gridItems.map((item) => (
                         <EditorialBestSellerCardP1
                           key={item.id}
@@ -1039,7 +1066,7 @@ function EditorialPreview() {
                       ))}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-x-3.5 gap-y-5">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5">
                       {gridItems.map((item) => (
                         <EditorialProductCard
                           key={item.id}
@@ -1289,7 +1316,7 @@ function EditorialPreview() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => router.push("/checkout")}
+                  onClick={checkoutFromAddedPopup}
                   className="h-[50px] w-full rounded-full border-none text-[15px] font-extrabold text-white"
                   style={{ background: EDITORIAL_INK }}
                 >
@@ -1351,7 +1378,7 @@ function EditorialPreview() {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false)
-                    router.push("/checkout")
+                    checkoutFromAddedPopup()
                   }}
                   className="h-[50px] w-full rounded-full border-none text-[15px] font-extrabold text-white"
                   style={{ background: EDITORIAL_INK }}

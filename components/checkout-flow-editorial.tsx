@@ -1,5 +1,6 @@
 "use client"
 
+import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import type { CartItem, DeliveryInfo } from "@/components/cart-provider"
@@ -384,16 +385,59 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
   )
 }
 
+function OrderSummary({ isPickup, items, totalPrice, deliveryFee, totalDiscount, grandTotal, isFinalTotalReady }: DeliveryFlowEditorialProps) {
+  return (
+    <div className="flex flex-col gap-3.5 rounded-[18px] p-5" style={{ border: `1.5px solid ${DF_BORDER}` }}>
+      <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_ACCENT }}>
+        الطلب ({items.length})
+      </span>
+      {items.map((it) => (
+        <div key={it.cartKey} className="flex items-center justify-between">
+          <span className="text-[14px] font-bold" style={{ color: DF_INK }}>
+            <PriceWithRiyalLogo value={it.price * it.quantity} />
+          </span>
+          <span className="text-[14px]" style={{ color: "oklch(40% 0.01 270)" }}>
+            {it.name} {it.quantity > 1 ? `× ${it.quantity}` : ""}
+          </span>
+        </div>
+      ))}
+      <div className="my-0.5 h-px" style={{ background: DF_DIVIDER }} />
+      {!isPickup && deliveryFee > 0 ? (
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] font-bold" style={{ color: "oklch(40% 0.01 270)" }}>
+            <PriceWithRiyalLogo value={deliveryFee} />
+          </span>
+          <span className="text-[13px]" style={{ color: "oklch(52% 0.012 270)" }}>
+            رسوم التوصيل
+          </span>
+        </div>
+      ) : null}
+      {totalDiscount > 0 ? (
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] font-bold" style={{ color: "oklch(55% 0.14 150)" }}>
+            − <PriceWithRiyalLogo value={totalDiscount} />
+          </span>
+          <span className="text-[13px]" style={{ color: "oklch(52% 0.012 270)" }}>
+            الخصم
+          </span>
+        </div>
+      ) : null}
+      <div className="flex items-center justify-between">
+        <span className="font-serif-text text-[18px] font-black" style={{ color: DF_INK }}>
+          {isFinalTotalReady ? <PriceWithRiyalLogo value={grandTotal} /> : <PriceWithRiyalLogo value={totalPrice} />}
+        </span>
+        <span className="text-[14px] font-bold" style={{ color: DF_INK }}>
+          {isFinalTotalReady ? "الإجمالي" : "المجموع قبل التوصيل"}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }) {
   const {
     isPickup,
     deliveryInfo,
-    items,
-    totalPrice,
-    deliveryFee,
-    totalDiscount,
-    grandTotal,
-    isFinalTotalReady,
     couponInput,
     onCouponInputChange,
     onApplyCoupon,
@@ -444,50 +488,7 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
           </span>
         </div>
 
-        <div className="flex flex-col gap-3.5 rounded-[18px] p-5" style={{ border: `1.5px solid ${DF_BORDER}` }}>
-          <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_ACCENT }}>
-            الطلب ({items.length})
-          </span>
-          {items.map((it) => (
-            <div key={it.cartKey} className="flex items-center justify-between">
-              <span className="text-[14px] font-bold" style={{ color: DF_INK }}>
-                <PriceWithRiyalLogo value={it.price * it.quantity} />
-              </span>
-              <span className="text-[14px]" style={{ color: "oklch(40% 0.01 270)" }}>
-                {it.name} {it.quantity > 1 ? `× ${it.quantity}` : ""}
-              </span>
-            </div>
-          ))}
-          <div className="my-0.5 h-px" style={{ background: DF_DIVIDER }} />
-          {!isPickup && deliveryFee > 0 ? (
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-bold" style={{ color: "oklch(40% 0.01 270)" }}>
-                <PriceWithRiyalLogo value={deliveryFee} />
-              </span>
-              <span className="text-[13px]" style={{ color: "oklch(52% 0.012 270)" }}>
-                رسوم التوصيل
-              </span>
-            </div>
-          ) : null}
-          {totalDiscount > 0 ? (
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] font-bold" style={{ color: "oklch(55% 0.14 150)" }}>
-                − <PriceWithRiyalLogo value={totalDiscount} />
-              </span>
-              <span className="text-[13px]" style={{ color: "oklch(52% 0.012 270)" }}>
-                الخصم
-              </span>
-            </div>
-          ) : null}
-          <div className="flex items-center justify-between">
-            <span className="font-serif-text text-[18px] font-black" style={{ color: DF_INK }}>
-              {isFinalTotalReady ? <PriceWithRiyalLogo value={grandTotal} /> : <PriceWithRiyalLogo value={totalPrice} />}
-            </span>
-            <span className="text-[14px] font-bold" style={{ color: DF_INK }}>
-              الإجمالي
-            </span>
-          </div>
-        </div>
+        <div className="md:hidden"><OrderSummary {...props} /></div>
 
         <div className="flex flex-col gap-2.5 rounded-[18px] p-5" style={{ border: `1.5px solid ${DF_BORDER}` }}>
           <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_ACCENT }}>
@@ -563,6 +564,7 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
         {manualWhatsAppUrl ? (
           <a
             href={manualWhatsAppUrl}
+            onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center rounded-[16px] px-4 py-3 text-[13px] font-bold no-underline"
@@ -627,14 +629,20 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
           {props.actionFeedback}
         </div>
       ) : null}
-      <div className="relative mx-auto min-h-screen max-w-[430px] overflow-hidden">
-        {phase === "fulfillment" ? (
-          <FulfillmentScreen isPickup={props.isPickup} onSelectFulfillment={handleSelectFulfillment} />
-        ) : props.step === 2 ? (
-          <DetailsScreen {...props} onBack={() => setPhase("fulfillment")} />
-        ) : (
-          <ReviewScreen {...props} onBack={props.onGoToDetails} />
-        )}
+      <div className="mx-auto max-w-[430px] md:grid md:max-w-4xl md:grid-cols-[3fr_2fr] md:gap-8 md:px-6">
+        <div className="relative min-h-screen overflow-hidden">
+          {phase === "fulfillment" ? (
+            <FulfillmentScreen isPickup={props.isPickup} onSelectFulfillment={handleSelectFulfillment} />
+          ) : props.step === 2 ? (
+            <DetailsScreen {...props} onBack={() => setPhase("fulfillment")} />
+          ) : (
+            <ReviewScreen {...props} onBack={props.onGoToDetails} />
+          )}
+        </div>
+
+        <aside aria-label="ملخص الطلب" className="hidden md:block md:max-h-dvh md:overflow-auto md:pt-20">
+          <OrderSummary {...props} />
+        </aside>
       </div>
 
       {/* Portaled to document.body: mounting TimePicker's dialog anywhere inside this tree

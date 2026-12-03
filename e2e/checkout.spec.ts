@@ -48,6 +48,14 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
       return null
     }
   })
+  const checkoutEvents: string[] = []
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith("/api/checkout-events/")) {
+      checkoutEvents.push(path.split("/").pop()!)
+      expect(request.postData()).toBeNull()
+    }
+  })
   await reviewPickupOrder(page)
   await page.getByRole("button", { name: /إتمام الطلب عبر واتساب/ }).click()
 
@@ -63,6 +71,10 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
   expect(whatsapp.searchParams.get("text")).toContain("شاي x 2 = 34 SAR")
   expect(whatsapp.searchParams.get("text")).toContain("*الخصم (NEW):* -4 SAR")
   expect(whatsapp.searchParams.get("text")).toContain("*الإجمالي:* 30 SAR")
+
+  expect(checkoutEvents).toEqual(["review_opened"])
+  await page.getByRole("button", { name: /واتساب/ }).last().click()
+  await expect.poll(() => checkoutEvents).toContain("whatsapp_manual_clicked")
 
   await page.reload()
   await expect(page.getByText("عميل تجريبي", { exact: true })).toBeVisible()

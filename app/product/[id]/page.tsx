@@ -1,10 +1,12 @@
 "use client"
 
+import { useMenuReturnHref } from "@/lib/menu-return"
 import { useParams, useRouter } from "next/navigation"
 import { useMenu } from "@/hooks/use-menu"
 import { TrayPicker } from "@/components/tray-picker"
 
 export default function ProductPage() {
+  const menuReturnHref = useMenuReturnHref()
   const router = useRouter()
   const params = useParams<{ id: string }>()
   const { menuItems, isLoading } = useMenu()
@@ -28,7 +30,7 @@ export default function ProductPage() {
         <p className="text-sm text-muted-foreground">{!item ? "لم يتم العثور على هذا المنتج." : "هذا المنتج لا يدعم صفحة العرض هذه حاليًا."}</p>
         <button
           type="button"
-          onClick={() => router.push("/")}
+          onClick={() => router.push(menuReturnHref)}
           className="rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background"
         >
           العودة للرئيسية
@@ -40,7 +42,7 @@ export default function ProductPage() {
   return (
     <div className="min-h-screen bg-background p-0 md:flex md:items-center md:justify-center md:p-9">
       <div className="mx-auto h-screen w-full overflow-hidden bg-[#f7f2ea] shadow-none md:h-[860px] md:max-w-[420px] md:rounded-[38px] md:shadow-[0_40px_80px_-30px_rgba(20,15,10,0.42)]">
-        <TrayPicker item={item} onBack={() => router.back()} onAdded={() => router.push("/")} />
+        <TrayPicker item={item} onBack={() => router.back()} onAdded={() => router.push(menuReturnHref)} />
       </div>
     </div>
   )

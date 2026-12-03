@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/client"
 import { categories } from "@/lib/data"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
+import { isTraySizeVariantItem } from "@/lib/tray-configurator"
+import { getTrayAddonPrice, parseTrayAddonAmount, replaceTrayAddon } from "@/lib/tray-addons"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 
 interface MenuItem {
@@ -58,6 +60,7 @@ export default function ItemsPage() {
   const [galleryUploading, setGalleryUploading] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [ingredientInput, setIngredientInput] = useState("")
+  const [trayFeeInput, setTrayFeeInput] = useState<string | null>(null)
   const [pkgLabelInput, setPkgLabelInput] = useState("")
   const [pkgQtyInput, setPkgQtyInput] = useState(1)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -192,6 +195,7 @@ export default function ItemsPage() {
     setIsNew(isNewItem)
     setError(null)
     setIngredientInput("")
+    setTrayFeeInput(null)
     setPkgLabelInput("")
     setPkgQtyInput(1)
     try {
@@ -263,6 +267,11 @@ export default function ItemsPage() {
     if (!modalItem.name?.trim()) { setError("الاسم مطلوب"); return }
     if (!modalItem.category) { setError("الفئة مطلوبة"); return }
     if (!modalItem.price || modalItem.price <= 0) { setError("السعر يجب أن يكون أكبر من صفر"); return }
+    const updatedTrayFee = showTrayFee && trayFeeInput !== null ? parseTrayAddonAmount(trayFeeInput) : null
+    if (showTrayFee && trayFeeInput !== null && updatedTrayFee === null) {
+      setError("أدخل رسوم صينية صحيحة بمنزلتين عشريتين كحد أقصى")
+      return
+    }
     setSaving(true)
     setError(null)
     const payload = {
@@ -272,7 +281,7 @@ export default function ItemsPage() {
       price: modalItem.price,
       image: getDisplayImage(modalItem.image || "") || "",
       category: modalItem.category,
-      ingredients: modalItem.ingredients || "",
+      ingredients: updatedTrayFee === null ? modalItem.ingredients || "" : replaceTrayAddon(tags, updatedTrayFee).join(", "),
       limit: modalItem.limit || 0,
       in_stock: modalItem.inStock !== false,
       making_time: modalItem.makingTime || 0,
@@ -339,6 +348,15 @@ export default function ItemsPage() {
   }
 
   const tags = (modalItem?.ingredients || "").split(",").map(t => t.trim()).filter(Boolean)
+  const category = modalItem?.category ?? ""
+  const trayAddons = tags.filter((option) => getTrayAddonPrice(option) > 0)
+  const showTrayFee = trayAddons.length <= 1 && (category === "stuffed_dates" || category === "trays") &&
+    !isTraySizeVariantItem({ category, limit: modalItem?.limit, ingredients: tags })
+  const savedTrayFee = trayAddons.length === 1 ? getTrayAddonPrice(trayAddons[0]) : null
+  const trayFeeValue = trayFeeInput ?? (savedTrayFee?.toString() ?? "")
+  const trayFeePreview = parseTrayAddonAmount(trayFeeValue)
+  const visibleOptions = tags.map((tag, index) => ({ tag, index }))
+    .filter(({ tag }) => !showTrayFee || !getTrayAddonPrice(tag))
   const modalMainImage = getDisplayImage(modalItem?.image || "")
 
   return (
@@ -837,17 +855,49 @@ export default function ItemsPage() {
                 <p className="text-xs text-admin-muted">يمكنك إضافة أكثر من صورة — ستظهر في معرض المنتج</p>
               </div>
 
+              {showTrayFee ? (
+                <div className="rounded-2xl border border-admin-border-soft p-4">
+                  <label htmlFor="admin-tray-fee" className="mb-1.5 block text-sm font-semibold">
+                    رسوم الصينية الاختيارية
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      id="admin-tray-fee"
+                      type="text"
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={trayFeeValue}
+                      onChange={(event) => { setTrayFeeInput(event.target.value); setError(null) }}
+                      placeholder="50"
+                      aria-describedby="admin-tray-fee-help"
+                      aria-invalid={trayFeePreview === null}
+                      className="min-h-12 w-28 rounded-xl bg-admin-bg px-3 text-center text-base focus-visible:outline focus-visible:outline-2"
+                    />
+                    <span className="text-sm text-admin-muted">ر.س</span>
+                  </div>
+                  <p id="admin-tray-fee-help" className="mt-2 text-xs text-admin-muted">
+                    اترك الحقل فارغًا لإزالة خيار الصينية.
+                  </p>
+                  {trayFeePreview !== null && trayFeePreview > 0 && (modalItem.price ?? 0) > 0 ? (
+                    <p className="mt-2 flex flex-wrap items-center gap-1 text-sm font-semibold" aria-live="polite">
+                      السعر مع الصينية
+                      <PriceWithRiyalLogo value={(modalItem.price ?? 0) + trayFeePreview} />
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
               {/* Options / Ingredients */}
               <div>
                 <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">الخيارات / المكونات</label>
-                {tags.length > 0 && (
+                {visibleOptions.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-3 p-3 bg-admin-bg rounded-2xl">
-                    {tags.map((tag, i) => (
-                      <span key={i} className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-full text-sm border border-admin-border-soft shadow-sm" dir="rtl">
+                    {visibleOptions.map(({ tag, index }) => (
+                      <span key={index} className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-full text-sm border border-admin-border-soft shadow-sm" dir="rtl">
                         {tag}
                         <button
                           onClick={() => {
-                            const newTags = tags.filter((_, idx) => idx !== i)
+                            const newTags = tags.filter((_, idx) => idx !== index)
                             setModalItem(p => p ? { ...p, ingredients: newTags.join(", ") } : p)
                           }}
                           className="w-5 h-5 rounded-full bg-admin-bg flex items-center justify-center active:bg-red-100 flex-shrink-0"

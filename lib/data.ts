@@ -32,7 +32,7 @@ export interface Order {
   customerPhone: string
   customerAddress: string
   orderType: "delivery" | "pickup"
-  items: { name: string; quantity: number; price: number }[]
+  items: { name: string; nameEn?: string; quantity: number; price: number; selectedIngredients?: string[] }[]
   total: number
   status: "pending" | "preparing" | "ready" | "delivered"
   notes: string

@@ -123,6 +123,13 @@ export interface WhatsAppDiscountInfo {
   code?: string | null
 }
 
+export function formatOrderSelections(selections: string[] = []): string {
+  return selections.map((selection) => {
+    const [arabic, english] = selection.split("||", 2)
+    return arabic.trim() || english?.trim() || ""
+  }).filter(Boolean).join("، ")
+}
+
 // WhatsApp message generator
 export function generateWhatsAppMessage(
   items: { name: string; quantity: number; price: number; selectedIngredients?: string[] }[],
@@ -157,8 +164,9 @@ export function generateWhatsAppMessage(
   message += `\n*الطلبات:*\n`
   items.forEach((item) => {
     message += `- ${item.name} x ${item.quantity} = ${item.price * item.quantity} SAR\n`
-    if (item.selectedIngredients && item.selectedIngredients.length > 0) {
-      message += `  (${item.selectedIngredients.join("، ")})\n`
+    const selections = formatOrderSelections(item.selectedIngredients)
+    if (selections) {
+      message += `  (${selections})\n`
     }
   })
 
@@ -240,8 +248,9 @@ export function generatePickupWhatsAppMessage(
   message += `\n*الطلبات:*\n`
   items.forEach((item) => {
     message += `- ${item.name} x ${item.quantity} = ${item.price * item.quantity} SAR\n`
-    if (item.selectedIngredients && item.selectedIngredients.length > 0) {
-      message += `  (${item.selectedIngredients.join("، ")})\n`
+    const selections = formatOrderSelections(item.selectedIngredients)
+    if (selections) {
+      message += `  (${selections})\n`
     }
   })
 

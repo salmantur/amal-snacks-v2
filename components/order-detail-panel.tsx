@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Printer, Download } from "lucide-react"
-import type { Order } from "@/lib/data"
+import { formatOrderSelections, type Order } from "@/lib/data"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { getTimeAgo } from "./order-card"
 
@@ -79,11 +79,15 @@ export function OrderDetailPanel({
 
         <div className="flex flex-col gap-2.5">
           <div className="text-[13px] font-extrabold text-admin-muted-2">تفاصيل الطلب</div>
-          {order.items.map((item, index) => (
-            <div key={index} className="flex justify-between border-b border-admin-border-soft pb-2 text-sm">
-              <span>{item.quantity}x {item.name}</span>
-            </div>
-          ))}
+          {order.items.map((item, index) => {
+            const selections = formatOrderSelections(item.selectedIngredients)
+            return (
+              <div key={index} className="border-b border-admin-border-soft pb-2 text-sm">
+                <p className="m-0">{item.quantity}x {item.name}</p>
+                {selections ? <p className="mb-0 mt-1 text-xs leading-relaxed text-admin-muted">{selections}</p> : null}
+              </div>
+            )
+          })}
           <div className="flex items-baseline justify-between pt-1.5">
             <span className="text-sm font-bold text-admin-muted">الإجمالي</span>
             <span className="font-admin-mono text-xl font-extrabold">{order.total} ر.س</span>

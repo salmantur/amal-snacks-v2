@@ -1,5 +1,6 @@
 "use client"
 
+import { formatOrderSelections } from "@/lib/data"
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
@@ -434,16 +435,20 @@ function OrderSummary({ isPickup, items, totalPrice, deliveryFee, totalDiscount,
       <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_ACCENT }}>
         الطلب ({items.length})
       </span>
-      {items.map((it) => (
-        <div key={it.cartKey} className="flex items-center justify-between">
-          <span className="text-[14px] font-bold" style={{ color: DF_INK }}>
-            <PriceWithRiyalLogo value={it.price * it.quantity} />
-          </span>
-          <span className="text-[14px]" style={{ color: "oklch(40% 0.01 270)" }}>
-            {it.name} {it.quantity > 1 ? `× ${it.quantity}` : ""}
-          </span>
-        </div>
-      ))}
+      {items.map((item) => {
+        const selections = formatOrderSelections(item.selectedIngredients)
+        return (
+          <div key={item.cartKey} className="flex items-start justify-between gap-3">
+            <span className="shrink-0 text-[14px] font-bold" style={{ color: DF_INK }}>
+              <PriceWithRiyalLogo value={item.price * item.quantity} />
+            </span>
+            <div className="min-w-0 text-[14px]" style={{ color: "oklch(40% 0.01 270)" }}>
+              <p className="m-0">{item.name} {item.quantity > 1 ? `× ${item.quantity}` : ""}</p>
+              {selections ? <p className="mb-0 mt-1 text-xs leading-relaxed">{selections}</p> : null}
+            </div>
+          </div>
+        )
+      })}
       <div className="my-0.5 h-px" style={{ background: DF_DIVIDER }} />
       {!isPickup && deliveryFee > 0 ? (
         <div className="flex items-center justify-between">

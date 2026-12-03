@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/server"
 import { buildOrderHistoryCsv, type ExportOrderRow } from "@/lib/order-history-csv"
 
+import { buildOrderHistorySummary } from "@/lib/order-history-summary"
+
 const PAGE_SIZE = 500
 const COLUMNS = "id,order_number,created_at,status,order_type,subtotal,delivery_fee,total,items"
 const PRIVATE_RESPONSE = { "Cache-Control": "private, no-store" }
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
@@ -36,6 +38,12 @@ export async function GET() {
 
   if (ids.size !== expected) {
     return new Response("تغيّر سجل الطلبات أثناء التحميل. حاول مرة أخرى.", { status: 503, headers: PRIVATE_RESPONSE })
+  }
+
+  if (new URL(request.url).searchParams.get("format") === "summary") {
+    return new Response(buildOrderHistorySummary(rows), {
+      headers: { ...PRIVATE_RESPONSE, "Content-Type": "text/plain; charset=utf-8" },
+    })
   }
 
   return new Response(buildOrderHistoryCsv(rows), {

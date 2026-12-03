@@ -6,6 +6,7 @@ import { GET } from "./route"
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }))
 
 describe("admin order history export", () => {
+  const exportRequest = new Request("https://example.test/admin/sales/export")
   const getUser = vi.fn()
   const from = vi.fn()
 
@@ -16,7 +17,7 @@ describe("admin order history export", () => {
 
   it("requires sign-in before touching the order table", async () => {
     getUser.mockResolvedValue({ data: { user: null } })
-    expect((await GET()).status).toBe(401)
+    expect((await GET(exportRequest)).status).toBe(401)
     expect(from).not.toHaveBeenCalled()
   })
 
@@ -35,7 +36,7 @@ describe("admin order history export", () => {
       range: vi.fn().mockImplementation((start, end) => ({ data: rows.slice(start, end + 1), count: rows.length })),
     }
     from.mockReturnValue(query)
-    const response = await GET()
+    const response = await GET(exportRequest)
     const body = await response.text()
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Disposition")).toContain("amal-order-history.csv")
@@ -46,6 +47,16 @@ describe("admin order history export", () => {
     expect(body).toContain('"1500","2026-12-03T10:00:00Z"')
     expect(body).toContain("طبق")
     expect(body).not.toContain("private")
+
+    const summaryRequest = new Request(exportRequest.url + "?format=summary")
+    const summaryResponse = await GET(summaryRequest)
+    expect(summaryResponse.headers.get("Content-Type")).toContain("text/plain")
+    expect(summaryResponse.headers.get("Cache-Control")).toBe("private, no-store")
+    const summary = await summaryResponse.text()
+    expect(summary).toContain("All saved orders: 501")
+    expect(summary).toContain('طبق "تجريبي": 501')
+    expect(summary).not.toContain("private")
+    expect(summary).not.toContain("1500")
   })
 
   it("returns an error rather than a partial download when the second query fails", async () => {
@@ -58,7 +69,7 @@ describe("admin order history export", () => {
         .mockResolvedValueOnce({ data: null, error: { message: "Unavailable" } }),
     }
     from.mockReturnValue(query)
-    const response = await GET()
+    const response = await GET(exportRequest)
     expect(response.status).toBe(503)
     expect(response.headers.get("Content-Disposition")).toBeNull()
   })

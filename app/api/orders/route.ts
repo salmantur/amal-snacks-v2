@@ -364,6 +364,8 @@ export async function POST(req: Request) {
                       )
       }
 
+      console.info("[checkout-event]", "order_saved")
+
       // Best-effort notification: never block order creation if Telegram fails.
       try {
               if (telegramConfig.enabled && telegramConfig.notifyOnNewOrder && telegramConfig.botToken && telegramConfig.chatId) {

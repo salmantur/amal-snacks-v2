@@ -1,5 +1,7 @@
 "use client"
 
+import { recordCheckoutEvent } from "@/lib/checkout-metrics"
+import { useMenuReturnHref } from "@/lib/menu-return"
 import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -24,6 +26,7 @@ function isLikelyIOSDevice() {
 }
 
 function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof useSearchParams> }) {
+  const menuReturnHref = useMenuReturnHref()
   const confirmationId = searchParams.get("order")
   const [storedOrder, setStoredOrder] = useState<ReturnType<typeof readCheckoutConfirmation>>()
   const [copied, setCopied] = useState(false)
@@ -286,7 +289,10 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
           <button
             type="button"
-            onClick={handleOpenWhatsApp}
+            onClick={() => {
+                recordCheckoutEvent("whatsapp_manual_clicked")
+                handleOpenWhatsApp()
+              }}
             disabled={!finalWaUrl}
             className={cn(
               "mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-base font-black text-white shadow-[0_18px_36px_rgba(37,211,102,0.26)] transition-transform active:scale-[0.99]",
@@ -301,7 +307,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
         </section>
 
         <Link
-          href="/"
+          href={menuReturnHref}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-base font-black text-background"
         >
           العودة للقائمة

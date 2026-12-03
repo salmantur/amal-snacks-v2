@@ -1,5 +1,7 @@
 "use client";
 
+import { recordCheckoutEvent } from "@/lib/checkout-metrics"
+import { useMenuReturnHref } from "@/lib/menu-return"
 import {
   useMemo,
   useState,
@@ -250,6 +252,7 @@ function renderWhatsAppHandoffWindow(
     </html>
   `);
   popup.document.close();
+  popup.document.querySelector("a.action")?.addEventListener("click", () => recordCheckoutEvent("whatsapp_manual_clicked"));
 }
 
 void renderWhatsAppHandoffWindow;
@@ -272,6 +275,7 @@ function normalizeMakingTimeMinutes(value: number): number {
 }
 
 function CheckoutContent() {
+  const menuReturnHref = useMenuReturnHref()
   const searchParams = useSearchParams();
   const orderTypeParam = searchParams.get("type");
   const orderType = orderTypeParam === "pickup" ? "pickup" : "delivery";
@@ -724,12 +728,14 @@ function CheckoutContent() {
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
+      recordCheckoutEvent("validation_failed");
       showActionFeedback("يرجى تصحيح الحقول المحددة");
       window.setTimeout(() => focusFirstInvalidSection(nextErrors), 120);
       return;
     }
 
     trackCheckoutEvent("checkout_step_advanced", { orderType });
+    recordCheckoutEvent("review_opened");
     setStep(3);
     window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
   }, [focusFirstInvalidSection, orderType, showActionFeedback, validate]);
@@ -745,6 +751,7 @@ function CheckoutContent() {
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
+      recordCheckoutEvent("validation_failed");
       showActionFeedback("يرجى تصحيح الحقول المحددة");
       window.setTimeout(() => focusFirstInvalidSection(nextErrors), 120);
       return;
@@ -983,9 +990,9 @@ function CheckoutContent() {
           <h1 className="text-2xl font-bold">طلبك جاهز للإرسال</h1>
           <p className="text-muted-foreground">اضغط إرسال في واتساب لإتمام الطلب.</p>
           <Button asChild className="rounded-full px-8">
-            <a href={savedMobileWhatsAppUrl}>فتح واتساب يدويًا</a>
+            <a href={savedMobileWhatsAppUrl} onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}>فتح واتساب يدويًا</a>
           </Button>
-          <Link href="/" className="underline">العودة للقائمة</Link>
+          <Link href={menuReturnHref} className="underline">العودة للقائمة</Link>
         </main>
       );
     }
@@ -1003,7 +1010,7 @@ function CheckoutContent() {
         <p className="text-muted-foreground mb-6">
           لم تقم بإضافة أي منتجات بعد
         </p>
-        <Link href="/">
+        <Link href={menuReturnHref}>
           <Button className="rounded-full px-8">تصفح المنتجات</Button>
         </Link>
       </main>

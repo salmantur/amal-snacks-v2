@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import type { Order } from "@/lib/data"
+import { getOrderDayFilter, ORDER_PAGE_SIZE } from "@/lib/admin-order-queue"
 
 interface FetchOrdersOptions {
   days?: number
@@ -185,6 +186,20 @@ export async function fetchRecentOrders(options: FetchOrdersOptions = {}): Promi
   }
 
   return orders
+}
+
+export async function fetchAdminOrderPage(date: Date | null, includeUnscheduled: boolean, page: number) {
+  const since = new Date(Date.now() - 365 * 86_400_000).toISOString()
+  let query = createClient().from("orders").select("*", { count: "exact" }).gte("created_at", since)
+  if (date) query = query.or(getOrderDayFilter(date, includeUnscheduled))
+
+  const start = page * ORDER_PAGE_SIZE
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(start, start + ORDER_PAGE_SIZE - 1)
+  if (error) throw new Error(error.message)
+  return { orders: (data ?? []).map(dbRowToOrder).filter((order): order is Order => order !== null), count: count ?? 0 }
 }
 
 // Subscribe to new orders in real-time

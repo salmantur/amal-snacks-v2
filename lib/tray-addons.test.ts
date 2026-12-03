@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { getSelectedTrayAddonTotal, getTrayAddonPrice, parseTrayAddonAmount, replaceTrayAddon } from "./tray-addons"
+import { getSelectedTrayAddonTotal, getTrayAddonPrice, parseTrayAddonAmount, replaceTrayAddon, resolveTrayAddonSelections } from "./tray-addons"
 
 describe("admin tray fee", () => {
   const legacy = "مع الصينية ( ٥٠ ريال )"
@@ -18,8 +18,10 @@ describe("admin tray fee", () => {
     const updated = replaceTrayAddon(options, 75.5)
     expect(updated).toEqual(["بدون سكر", "مع الصينية (75.5 ريال)"])
     expect(getTrayAddonPrice(updated[1])).toBe(75.5)
-    expect(getSelectedTrayAddonTotal(updated, [legacy])).toBe(75.5)
+    const resolved = resolveTrayAddonSelections(updated, [legacy])
+    expect(resolved).toEqual(["مع الصينية (75.5 ريال)"])
+    expect(getSelectedTrayAddonTotal(updated, resolved)).toBe(75.5)
     expect(replaceTrayAddon(updated, 0)).toEqual(["بدون سكر"])
-    expect(getSelectedTrayAddonTotal(["بدون سكر"], [legacy])).toBe(0)
+    expect(resolveTrayAddonSelections(["بدون سكر"], ["بدون سكر", legacy])).toEqual(["بدون سكر"])
   })
 })

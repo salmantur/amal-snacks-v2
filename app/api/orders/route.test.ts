@@ -274,7 +274,11 @@ describe("POST /api/orders - server-side pricing", () => {
     expect(await response.json()).toMatchObject({
       subtotal: total,
       total,
-      items: [{ price: base }, { price: base + surcharge }, { price: base + surcharge }],
+      items: [
+        { price: base, selectedIngredients: [] },
+        { price: base + surcharge, selectedIngredients: [addon] },
+        { price: base + surcharge, selectedIngredients: [addon] },
+      ],
     })
     expect(onRpcCall).toHaveBeenCalledWith("create_order", expect.objectContaining({ p_total: total }))
   })

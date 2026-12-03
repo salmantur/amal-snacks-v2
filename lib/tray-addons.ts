@@ -9,15 +9,27 @@ export function getTrayAddonPrice(option: string): number {
 }
 
 export function getSelectedTrayAddonTotal(options: string[], selections: string[]): number {
-  const addons = [...new Set(options)].filter((option) => getTrayAddonPrice(option) > 0)
-  // Older carts contain the fee in the option label. If the menu has one tray
-  // add-on, an older label still selects that option at its current menu price.
-  if (addons.length === 1 && selections.some((option) => getTrayAddonPrice(option) > 0)) {
-    return getTrayAddonPrice(addons[0])
-  }
-
   const selected = new Set(selections)
-  return addons.reduce((total, option) => selected.has(option) ? total + getTrayAddonPrice(option) : total, 0)
+  return [...new Set(options)].reduce((total, option) => {
+    return selected.has(option) ? total + getTrayAddonPrice(option) : total
+  }, 0)
+}
+
+export function resolveTrayAddonSelections(options: string[], selections: string[]): string[] {
+  const addons = [...new Set(options)].filter((option) => getTrayAddonPrice(option) > 0)
+  if (!selections.some((option) => getTrayAddonPrice(option) > 0)) return selections
+
+  // Older carts keep the surcharge in the selected label. When there's one
+  // current tray option, use that label so the saved details match the price.
+  const currentAddon = addons.length === 1 ? addons[0] : undefined
+  const seen = new Set<string>()
+  return selections.flatMap((selection) => {
+    if (!getTrayAddonPrice(selection)) return [selection]
+    const match = currentAddon ?? addons.find((option) => option === selection)
+    if (!match || seen.has(match)) return []
+    seen.add(match)
+    return [match]
+  })
 }
 
 export function parseTrayAddonAmount(input: string): number | null {

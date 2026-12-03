@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "@/app/api/orders/route"
+import { TRAY_ITEMS, TRAY_REQUIRED } from "@/lib/tray-configurator"
 
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>()
@@ -59,6 +60,7 @@ interface MenuRow {
   id: string
   name: string
   name_en?: string
+  category?: string
   price: number
   ingredients?: string[] | string | null
   limit?: number
@@ -195,6 +197,56 @@ describe("POST /api/orders - server-side pricing", () => {
     expect(response.status).toBe(200)
     expect(json.subtotal).toBe(15)
     expect((capturedArgs as any).p_items[0].price).toBe(15)
+  })
+
+  it.each([
+    ["صغير (84 قطعة - 12 من كل صنف)", 300],
+    ["وسط (105 قطعة - 15 من كل صنف)", 380],
+    ["كبير (140 قطعة - 20 من كل صنف)", 500],
+  ])("saves the selected tray price for three trays plus delivery: %s", async (size, unitPrice) => {
+    const onRpcCall = vi.fn()
+    const selections = [
+      size,
+      ...TRAY_ITEMS.slice(0, TRAY_REQUIRED).map(({ ar, en }) => `${ar}||${en}`),
+    ]
+    createClientMock.mockReturnValue(createMockSupabase({
+      menu: [{
+        id: "tray",
+        name: "صينية تقديمات فاخرة",
+        category: "trays",
+        price: 300,
+        limit: 1,
+        ingredients: [
+          "صغير (84 قطعة - 12 من كل صنف)::300",
+          "وسط (105 قطعة - 15 من كل صنف)::380",
+          "كبير (140 قطعة - 20 من كل صنف)::500",
+        ],
+      }],
+      deliveryAreas: [{ id: "west-dammam", name: "غرب الدمام", price: 90, sort_order: 1, is_active: true }],
+      onRpcCall,
+    }))
+
+    const response = await POST(makeRequest({
+      customerArea: "غرب الدمام",
+      orderType: "delivery",
+      items: [{ id: "tray", quantity: 3, selectedIngredients: selections }],
+    }, { "x-forwarded-for": uniqueIp() }))
+
+    const subtotal = 3 * unitPrice
+    const total = subtotal + 90
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      subtotal,
+      deliveryFee: 90,
+      total,
+      items: [{ price: unitPrice, quantity: 3, selectedIngredients: selections }],
+    })
+    expect(onRpcCall).toHaveBeenCalledWith("create_order", expect.objectContaining({
+      p_subtotal: subtotal,
+      p_delivery_fee: 90,
+      p_total: total,
+      p_items: [expect.objectContaining({ price: unitPrice, quantity: 3, selectedIngredients: selections })],
+    }))
   })
 
   it("falls back to the base price when the selected variant label has no match", async () => {

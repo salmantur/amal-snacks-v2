@@ -8,6 +8,7 @@ import { formatNewOrderTelegramMessage, normalizeTelegramConfig, sendTelegramMes
 import { generateDeliveryDaySlots } from "@/lib/checkout-schedule"
 import { normalizeOrderScheduleConfig } from "@/lib/order-schedule-config"
 import { readJsonBody } from "@/lib/json-request"
+import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurator"
 
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 5
@@ -93,6 +94,7 @@ interface MenuRow {
     id: string
     name: string
     name_en?: string | null
+    category?: string | null
     price: number
     ingredients?: string[] | string | null
     limit?: number | null
@@ -123,18 +125,6 @@ function parseMenuIngredientOptions(value: MenuRow["ingredients"]): string[] {
             .filter(Boolean)
     }
     return []
-}
-
-function parseVariantOption(raw: string, fallbackPrice: number): { label: string; price: number } {
-    const value = (raw || "").trim()
-    if (!value) return { label: "", price: fallbackPrice }
-    const [labelPart, pricePart] = value.split("::")
-    const label = (labelPart || value).trim()
-    const parsedPrice = Number((pricePart || "").replace(/[^\d.]/g, ""))
-    return {
-          label,
-          price: Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : fallbackPrice,
-    }
 }
 
 export async function POST(req: Request) {
@@ -182,7 +172,7 @@ export async function POST(req: Request) {
       const itemIds = Array.from(new Set(payload.items.map((item) => item.id)))
           const menuPromise = supabase
             .from("menu")
-            .select("id,name,name_en,price,ingredients,limit,making_time")
+            .select("id,name,name_en,category,price,ingredients,limit,making_time")
             .in("id", itemIds)
           const settingsPromise = supabase
             .from("app_settings")
@@ -221,6 +211,7 @@ export async function POST(req: Request) {
                             id: String(row.id),
                             name: String(row.name ?? ""),
                             name_en: row.name_en ?? "",
+                            category: row.category ?? "",
                             price: Number(row.price) || 0,
                             ingredients: row.ingredients ?? null,
                             limit: Number(row.limit) || 0,
@@ -260,25 +251,31 @@ export async function POST(req: Request) {
           }
 
       const normalizedItems = payload.items.map((item) => {
-              const menuItem = menuById.get(item.id)!
-              const selectedIngredients = (item.selectedIngredients ?? []).map((v) => String(v).trim()).filter(Boolean)
-              let unitPrice = menuItem.price
+        const menuItem = menuById.get(item.id)!
+        const selectedIngredients = (item.selectedIngredients ?? []).map((value) => value.trim()).filter(Boolean)
+        const options = parseMenuIngredientOptions(menuItem.ingredients)
+        const isSizedTray = isTraySizeVariantItem({
+          category: menuItem.category ?? "",
+          limit: menuItem.limit ?? 0,
+          ingredients: options,
+        })
+        // Tray checkout saves the size first, followed by the selected snacks.
+        const selectedVariant = isSizedTray || (menuItem.limit === 1 && selectedIngredients.length === 1)
+          ? selectedIngredients[0]
+          : undefined
+        const price = selectedVariant
+          ? options.map((option) => parseVariantOption(option, menuItem.price))
+            .find((option) => option.label === selectedVariant)?.price ?? menuItem.price
+          : menuItem.price
 
-                                                      if ((menuItem.limit || 0) === 1 && selectedIngredients.length === 1) {
-                                                                const selectedLabel = selectedIngredients[0]
-                                                                const options = parseMenuIngredientOptions(menuItem.ingredients).map((raw) => parseVariantOption(raw, menuItem.price))
-                                                                const matched = options.find((option) => option.label === selectedLabel)
-                                                                if (matched) unitPrice = matched.price
-                                                      }
-
-                                                      return {
-                                                                id: menuItem.id,
-                                                                name: menuItem.name,
-                                                                nameEn: menuItem.name_en ?? "",
-                                                                quantity: item.quantity,
-                                                                price: unitPrice,
-                                                                selectedIngredients,
-                                                      }
+        return {
+          id: menuItem.id,
+          name: menuItem.name,
+          nameEn: menuItem.name_en ?? "",
+          quantity: item.quantity,
+          price,
+          selectedIngredients,
+        }
       })
 
       const subtotal = normalizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0)

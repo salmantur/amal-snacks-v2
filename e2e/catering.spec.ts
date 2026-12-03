@@ -32,9 +32,10 @@ test("catering checkout opens WhatsApp with the saved order and offers a manual 
   await page.getByLabel(/ملاحظات إضافية/).fill("اتصل قبل الوصول & الباب #2")
   await page.getByRole("button", { name: "التالي" }).click()
 
+  await expect(page.getByRole("button", { name: "فتح واتساب", exact: true })).toHaveAccessibleDescription("اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.")
   const [handoff] = await Promise.all([
     page.waitForRequest((request) => new URL(request.url()).hostname === "wa.me"),
-    page.getByRole("button", { name: "إتمام الطلب عبر واتساب" }).click(),
+    page.getByRole("button", { name: "فتح واتساب", exact: true }).click(),
   ])
   const url = new URL(handoff.url())
   expect(url.pathname).toBe(`/${WHATSAPP_NUMBER}`)

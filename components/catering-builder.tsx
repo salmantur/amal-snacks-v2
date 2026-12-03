@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { Check, ChevronLeft, Loader2 } from "lucide-react"
+import { Check, ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -476,13 +476,17 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
 
           {submitError && <p className="mt-4 text-sm font-medium text-destructive">{submitError}</p>}
 
+          <p id="catering-whatsapp-instructions" className="mt-6 text-center text-sm text-foreground">
+            اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.
+          </p>
           <Button
             type="button"
             disabled={submitting}
             onClick={handleSubmit}
-            className="mt-6 h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
+            aria-describedby="catering-whatsapp-instructions"
+            className="mt-2 h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
           >
-            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "إتمام الطلب عبر واتساب"}
+            {submitting ? "جاري حفظ الطلب…" : "فتح واتساب"}
           </Button>
         </div>
       )}
@@ -494,7 +498,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           </div>
           <h2 className="text-2xl font-black text-foreground">طلبك جاهز للإرسال</h2>
           {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
-          <p className="text-sm text-muted-foreground">اضغط إرسال في واتساب لتأكيد تفاصيل الطلب والدفع.</p>
+          <p className="text-sm text-muted-foreground">اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.</p>
           {manualWhatsAppUrl && (
             <a
               href={manualWhatsAppUrl}

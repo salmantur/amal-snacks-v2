@@ -711,7 +711,7 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
                 value={props.scheduledTime}
                 onChange={props.onScheduleChange}
                 minMinutes={props.minimumLeadTimeMinutes}
-                required={false}
+                required
                 closedDates={props.closedDates}
                 scheduleDays={props.scheduleDays}
                 windows={props.windows}

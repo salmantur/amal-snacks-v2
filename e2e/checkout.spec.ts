@@ -21,6 +21,7 @@ async function preparePickupCheckout(page: Page) {
       items: [{ id: "tea", quantity: 2 }],
     })
     await route.fulfill({ json: {
+      orderNumber: 1234,
       subtotal: 34,
       deliveryFee: 0,
       totalDiscount: 4,
@@ -39,7 +40,7 @@ async function reviewPickupOrder(page: Page) {
   await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
 }
 
-test("checkout uses saved prices and keeps customer details out of the confirmation URL", async ({ page }) => {
+test("checkout sends the saved reference and prices without adding customer details to the confirmation URL", async ({ page }) => {
   await preparePickupCheckout(page)
   await page.addInitScript(() => {
     Object.defineProperty(window, "orderHandoffs", { value: [] })
@@ -70,6 +71,7 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
   const [firstHandoff] = await handoffs()
   const whatsapp = new URL(firstHandoff)
   expect(whatsapp.origin + whatsapp.pathname).toBe(`https://wa.me/${WHATSAPP_NUMBER}`)
+  expect(whatsapp.searchParams.get("text")).toContain("*رقم الطلب:* #1234")
   expect(whatsapp.searchParams.get("text")).toContain("شاي x 2 = 34 SAR\n  (بدون سكر)")
   expect(whatsapp.searchParams.get("text")).toContain("*الخصم (NEW):* -4 SAR")
   expect(whatsapp.searchParams.get("text")).toContain("*الإجمالي:* 30 SAR")
@@ -94,6 +96,7 @@ test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves th
     page.waitForRequest((request) => new URL(request.url()).hostname === "wa.me"),
     page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click(),
   ])
+  expect(new URL(handoff.url()).searchParams.get("text")).toContain("*رقم الطلب:* #1234")
   await expect(page.getByRole("heading", { name: "طلبك جاهز للإرسال" })).toBeVisible()
   await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveAttribute("href", handoff.url())
 })

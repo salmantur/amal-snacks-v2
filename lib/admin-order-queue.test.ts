@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { getOrderDayFilter, getOrderDayTabs, ORDER_PAGE_SIZE } from "./admin-order-queue"
+import { getOrderDayFilter, getOrderDayTabs, ORDER_PAGE_SIZE, parseOrderNumber } from "./admin-order-queue"
 import { fetchAdminOrderPage } from "./orders"
 import { createClient } from "./supabase/client"
 
@@ -30,6 +30,36 @@ describe("admin order queue", () => {
     expect(matchesToday("")).toBe(true)
     expect(tomorrow).not.toContain("is.null")
     expect(tomorrow).not.toContain("not.match")
+  })
+
+  it("accepts printed order numbers in Western, Arabic, and Persian digits", () => {
+    for (const input of ["1234", " #١٢٣٤ ", "۱۲۳۴"]) {
+      expect(parseOrderNumber(input)).toBe(1234)
+    }
+    for (const input of ["", "1234abc", "-1234", "0", "999999999999999999"]) {
+      expect(parseOrderNumber(input)).toBeNull()
+    }
+  })
+
+  it("finds an exact order number across dates without loading the history", async () => {
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      gte: vi.fn().mockReturnThis(),
+      or: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({
+        data: [{ id: "old", order_number: 1234, created_at: "2022-10-01T10:00:00Z", items: [] }],
+        count: 1,
+        error: null,
+      }),
+    }
+    vi.mocked(createClient).mockReturnValue({ from: () => query } as unknown as ReturnType<typeof createClient>)
+    const result = await fetchAdminOrderPage(tabs[0].date, true, 0, 1234)
+    expect(result).toMatchObject({ count: 1, orders: [{ id: "old", orderNumber: 1234 }] })
+    expect(query.eq).toHaveBeenCalledWith("order_number", 1234)
+    expect(query.gte).not.toHaveBeenCalled()
+    expect(query.or).not.toHaveBeenCalled()
   })
 
   it("pages on the server with a stable order, including the history view", async () => {

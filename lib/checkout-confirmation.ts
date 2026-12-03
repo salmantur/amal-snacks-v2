@@ -7,6 +7,7 @@ const MAX_AGE_MS = 30 * 60 * 1000
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`
 
 const confirmationSchema = z.object({
+  orderNumber: z.number().int().positive().optional(),
   name: z.string(),
   area: z.string(),
   total: z.number(),

@@ -11,7 +11,7 @@ test("choosing an optional date tray updates the displayed and cart prices", asy
   await page.route(/^https:\/\/[^/]+\.supabase\.co\//, route => route.abort())
   await page.goto("/")
   await page.getByRole("textbox", { name: "البحث في القائمة" }).fill(dates.name)
-  await page.getByRole("button", { name: `إضافة ${dates.name}`, exact: true }).click()
+  await page.getByRole("button", { name: `اختر الخيارات: ${dates.name}`, exact: true }).click()
   const product = page.getByRole("dialog", { name: dates.name })
   const add = product.getByRole("button", { name: /أضف إلى السلة/ })
   const option = product.getByRole("button", { name: /مع الصينية/ })

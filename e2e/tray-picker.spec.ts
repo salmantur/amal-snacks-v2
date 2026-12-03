@@ -12,7 +12,7 @@ test("the menu add button opens tray configuration before adding a tray", async 
   await page.route(/^https:\/\/[^/]+\.supabase\.co\//, route => route.abort())
   await page.goto("/")
   await page.getByRole("textbox", { name: "البحث في القائمة" }).fill(tray.name)
-  await page.getByRole("button", { name: `إضافة ${tray.name}`, exact: true }).click()
+  await page.getByRole("button", { name: `اختر الخيارات: ${tray.name}`, exact: true }).click()
   await expect(page).toHaveURL(/\/product\/tray$/)
   const add = page.getByRole("button", { name: /اختر 7 أصناف/ })
   await expect(add).toBeDisabled()

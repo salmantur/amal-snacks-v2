@@ -22,6 +22,7 @@ async function preparePickupCheckout(page: Page, includeCoffee = false) {
       items: [{ id: "tea", quantity: 2 }],
     })
     await route.fulfill({ json: {
+      orderNumber: 1234,
       subtotal: 34,
       deliveryFee: 0,
       totalDiscount: 4,
@@ -40,7 +41,7 @@ async function reviewPickupOrder(page: Page) {
   await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
 }
 
-test("checkout uses saved prices and keeps customer details out of the confirmation URL", async ({ page }) => {
+test("checkout sends the saved reference and prices without adding customer details to the confirmation URL", async ({ page }) => {
   await preparePickupCheckout(page)
   await page.addInitScript(() => {
     Object.defineProperty(window, "orderHandoffs", { value: [] })
@@ -71,6 +72,7 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
   const [firstHandoff] = await handoffs()
   const whatsapp = new URL(firstHandoff)
   expect(whatsapp.origin + whatsapp.pathname).toBe(`https://wa.me/${WHATSAPP_NUMBER}`)
+  expect(whatsapp.searchParams.get("text")).toContain("*رقم الطلب:* #1234")
   expect(whatsapp.searchParams.get("text")).toContain("شاي x 2 = 34 SAR\n  (بدون سكر)")
   expect(whatsapp.searchParams.get("text")).toContain("*الخصم (NEW):* -4 SAR")
   expect(whatsapp.searchParams.get("text")).toContain("*الإجمالي:* 30 SAR")
@@ -95,6 +97,7 @@ test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves th
     page.waitForRequest((request) => new URL(request.url()).hostname === "wa.me"),
     page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click(),
   ])
+  expect(new URL(handoff.url()).searchParams.get("text")).toContain("*رقم الطلب:* #1234")
   await expect(page.getByRole("heading", { name: "طلبك جاهز للإرسال" })).toBeVisible()
   await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveAttribute("href", handoff.url())
 })
@@ -186,3 +189,29 @@ for (const device of ["desktop", "iPhone"]) {
     await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeEnabled()
   })
 }
+
+test("mobile appointment picker lets customers book a real slot during opening hours", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.clock.setFixedTime(new Date("2026-12-02T12:30:00Z"))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto("/checkout?type=pickup")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  const time = page.getByRole("button", { name: /الموعد/ })
+  await time.click()
+  const dialog = page.getByRole("dialog", { name: "اختر الموعد" })
+  await expect(dialog.getByRole("button", { name: "إغلاق اختيار الموعد" })).toBeInViewport({ ratio: 1 })
+  await expect(dialog.getByText("في أقرب وقت ممكن", { exact: true })).toHaveCount(0)
+  const tomorrow = dialog.getByRole("button", { name: /غدًا/ })
+  await tomorrow.click()
+  await expect(tomorrow).toHaveAttribute("aria-pressed", "true")
+  const slot = dialog.getByRole("button", { name: /^8:00 ص$/ })
+  await slot.click()
+  await expect(time).toContainText("3 ديسمبر")
+  await time.click()
+  await expect(slot).toHaveAttribute("aria-pressed", "true")
+  await dialog.getByRole("button", { name: "إغلاق اختيار الموعد" }).click()
+  await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
+  await page.getByLabel("رقم الجوال").fill("0501112222")
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+  await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeVisible()
+})

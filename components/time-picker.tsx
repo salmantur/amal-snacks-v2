@@ -67,6 +67,12 @@ export function TimePicker({
 
   useEffect(() => {
     if (!open) return
+    const index = days.findIndex((day) => day.slots.some((slot) => value === `${day.date} - ${slot}`))
+    setSelectedDayIdx(Math.max(0, index))
+  }, [open, days, value])
+
+  useEffect(() => {
+    if (!open) return
 
     const previousOverflow = document.body.style.overflow
     const previousTouchAction = document.body.style.touchAction
@@ -171,7 +177,7 @@ export function TimePicker({
           <div
             id="time-picker-dialog"
             ref={dialogRef}
-            className="absolute bottom-0 left-0 right-0 flex max-h-[min(85vh,42rem)] flex-col rounded-t-3xl bg-white"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[min(42rem,calc(100dvh-max(0.75rem,env(safe-area-inset-top))))] max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white"
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
             role="dialog"
             aria-modal="true"
@@ -181,16 +187,17 @@ export function TimePicker({
           >
 
             {/* Handle */}
-            <div className="flex justify-center pt-3 pb-2">
+            <div className="flex shrink-0 justify-center pt-3 pb-2">
               <div className="w-10 h-1 rounded-full bg-gray-200" />
             </div>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 pb-4 border-b border-gray-100">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-4 pb-3">
               <button
                 ref={closeButtonRef}
+                type="button"
                 onClick={() => setOpen(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100"
                 aria-label="إغلاق اختيار الموعد"
               >
                 <ChevronDown className="h-4 w-4" />
@@ -202,7 +209,7 @@ export function TimePicker({
               <CalendarDays className="h-5 w-5 text-gray-300" />
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
 
               {/* ASAP option */}
               {!required && isOpen && (
@@ -233,7 +240,7 @@ export function TimePicker({
               {days.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-right">
                   <p className="font-semibold text-gray-700">لا توجد مواعيد متاحة داخل نافذة الحجز الحالية</p>
-                  <p className="mt-1 text-xs text-gray-500">احذف بعض الأيام المغلقة أو أعد المحاولة لاحقًا.</p>
+                  <p className="mt-1 text-xs text-gray-500">جرّب مرة أخرى لاحقًا.</p>
                 </div>
               ) : (
                 <>
@@ -241,9 +248,11 @@ export function TimePicker({
                     {days.map((day, idx) => (
                       <button
                         key={day.date}
+                        type="button"
+                        aria-pressed={safeSelectedDayIdx === idx}
                         onClick={() => setSelectedDayIdx(idx)}
                         className={cn(
-                          "flex-shrink-0 px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all",
+                          "min-h-11 shrink-0 rounded-2xl px-4 py-2.5 text-sm font-semibold motion-safe:transition-colors",
                           safeSelectedDayIdx === idx
                             ? "bg-[#1e293b] text-white"
                             : "bg-[#f5f5f5] text-gray-600"
@@ -264,15 +273,17 @@ export function TimePicker({
                     <div className="grid grid-cols-3 gap-2">
                       {days[safeSelectedDayIdx]?.slots.map((slot) => {
                         const activeDay = days[safeSelectedDayIdx]
-                        const isSelected = activeDay ? value?.includes(slot) && value?.includes(activeDay.dayLabel) : false
+                        const isSelected = value === `${activeDay.date} - ${slot}`
                         return (
                           <button
                             key={slot}
+                            type="button"
+                            aria-pressed={isSelected}
                             onClick={() => handleSelect(slot)}
                             className={cn(
-                              "py-3.5 rounded-2xl text-sm font-semibold transition-all border-2",
+                              "min-h-11 rounded-2xl border-2 px-1 py-2 text-sm font-semibold motion-safe:transition-colors",
                               isSelected
-                                ? "bg-primary border-primary text-primary-foreground shadow-md scale-105"
+                                ? "bg-primary border-primary text-primary-foreground shadow-md"
                                 : "bg-[#f5f5f5] border-transparent hover:border-gray-300 hover:bg-white"
                             )}
                           >

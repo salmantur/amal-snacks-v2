@@ -100,3 +100,42 @@ test("Telegram test rejects anonymous requests", async ({ request }) => {
   const response = await request.post("/api/notifications/telegram/test")
   expect(response.status()).toBe(401)
 })
+
+test("delivery shows the area's fee and the next bookable day before contact details", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.route("**/rest/v1/app_settings?*", async (route) => {
+    const key = new URL(route.request().url()).searchParams.get("key")
+    if (key === "eq.delivery_areas") {
+      await route.fulfill({ json: { value: [{ id: "khobar", name: "الخبر", price: 50 }] } })
+    } else if (key === "eq.order_schedule") {
+      await route.fulfill({ json: { value: { closedDates: ["2026-12-02"] } } })
+    } else {
+      await route.abort()
+    }
+  })
+
+  await page.goto("/checkout?type=delivery")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  await page.getByRole("button", { name: /اختر منطقة التوصيل/ }).click()
+  await page.getByRole("button", { name: /الخبر/ }).click()
+
+  await expect(page.getByRole("status").filter({ hasText: /^رسوم التوصيل/ })).toContainText("50")
+  await expect(page.getByRole("status").filter({ hasText: "أقرب موعد للتوصيل" })).toContainText("3 ديسمبر")
+  await expect(page.getByLabel("الاسم الكامل")).toHaveValue("")
+})
+
+test("checkout offers pickup when delivery has no active areas", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.route("**/rest/v1/app_settings?*", async (route) => {
+    const key = new URL(route.request().url()).searchParams.get("key")
+    if (key === "eq.delivery_areas") await route.fulfill({ json: { value: [] } })
+    else await route.abort()
+  })
+
+  await page.goto("/checkout?type=delivery")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  await expect(page.getByText("التوصيل غير متاح حاليًا")).toBeVisible()
+  await page.getByRole("button", { name: "الاستلام من المحل" }).click()
+  await expect(page).toHaveURL(/type=pickup/)
+  await expect(page.getByText(/أقرب موعد للاستلام/)).toBeVisible()
+})

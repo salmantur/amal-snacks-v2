@@ -7,6 +7,7 @@ import { trapFocusOnTab } from "@/lib/dialog-focus"
 import {
   formatArabicDuration,
   generateDeliveryDaySlots,
+  type DeliveryDaySlots,
   isSaudiDateClosed,
   isSaudiStoreOpenForOrders,
 } from "@/lib/checkout-schedule"
@@ -19,6 +20,7 @@ interface TimePickerProps {
   required?: boolean
   closedDates?: string[]
   windows?: ServiceWindow[]
+  scheduleDays?: DeliveryDaySlots[]
   openSignal?: number
   /** Set when the trigger button is visually hidden and opened via `openSignal` from an
    *  external control instead - keeps the invisible button out of the tab order. */
@@ -32,6 +34,7 @@ export function TimePicker({
   required = false,
   closedDates = [],
   windows = DEFAULT_SERVICE_WINDOWS,
+  scheduleDays,
   openSignal = 0,
   hideTrigger = false,
 }: TimePickerProps) {
@@ -42,8 +45,8 @@ export function TimePicker({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const days = useMemo(
-    () => generateDeliveryDaySlots(minMinutes, closedDates, windows),
-    [closedDates, minMinutes, windows]
+    () => scheduleDays ?? generateDeliveryDaySlots(minMinutes, closedDates, windows),
+    [scheduleDays, closedDates, minMinutes, windows]
   )
   const safeSelectedDayIdx = days.length === 0 ? 0 : Math.min(selectedDayIdx, days.length - 1)
   const isClosedToday = isSaudiDateClosed(new Date(), closedDates)

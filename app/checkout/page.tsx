@@ -295,9 +295,9 @@ function CheckoutContent() {
   const router = useRouter();
   const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart } =
     useCart();
-  const { areas: deliveryAreas } = useDeliveryAreas();
+  const { areas: deliveryAreas, loading: loadingDeliveryAreas } = useDeliveryAreas();
   const { config: discountConfig } = useDiscountConfig();
-  const { config: orderScheduleConfig } = useOrderScheduleConfig();
+  const { config: orderScheduleConfig, loading: loadingSchedule } = useOrderScheduleConfig();
   const areaSectionRef = useRef<HTMLElement | null>(null);
   const detailsSectionRef = useRef<HTMLElement | null>(null);
   const scheduleSectionRef = useRef<HTMLElement | null>(null);
@@ -389,9 +389,8 @@ function CheckoutContent() {
     (areaName: string) => {
       handleInputChange("area", areaName);
       trackCheckoutEvent("area_selected", { area: areaName });
-      showActionFeedback("تم تحديث رسوم التوصيل");
     },
-    [handleInputChange, showActionFeedback],
+    [handleInputChange],
   );
 
   const handleScheduleChange = useCallback(
@@ -1034,10 +1033,13 @@ function CheckoutContent() {
         nameError={errors.name}
         phoneError={errors.phone}
         deliveryAreas={deliveryAreas}
+        loadingDeliveryAreas={loadingDeliveryAreas}
         selectedArea={selectedArea}
         onPickArea={pickArea}
         areaError={errors.area}
         scheduledTime={deliveryInfo.scheduledTime}
+        scheduleDays={availableScheduleDays}
+        loadingSchedule={loadingSchedule}
         onScheduleChange={handleScheduleChange}
         minimumLeadTimeMinutes={minimumLeadTimeMinutes}
         closedDates={closedDates}

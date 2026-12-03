@@ -773,13 +773,17 @@ function EditorialPreview() {
   const quickAdd = useCallback(
     (item: MenuItem, e: MouseEvent) => {
       e.stopPropagation()
+      if (isTraySizeVariantItem(item)) {
+        openProduct(item)
+        return
+      }
       addItem(item, 1)
       setFlashId(item.id)
       window.setTimeout(() => setFlashId((cur) => (cur === item.id ? null : cur)), 900)
       launchFlyToCart(item.image, e.currentTarget)
       showAddedToCartPopup(item, 1)
     },
-    [addItem, launchFlyToCart, showAddedToCartPopup]
+    [addItem, launchFlyToCart, openProduct, showAddedToCartPopup]
   )
 
   const checkoutFromAddedPopup = useCallback(() => {

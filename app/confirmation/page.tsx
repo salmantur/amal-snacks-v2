@@ -45,6 +45,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
   }, [confirmationId])
 
   const legacyParam = (key: string) => confirmationId ? "" : searchParams.get(key) || ""
+  const orderNumber = storedOrder?.orderNumber
   const name = storedOrder?.name ?? decodePossibleMojibake(legacyParam("name"))
   const area = storedOrder?.area ?? decodePossibleMojibake(legacyParam("area"))
   const totalValue = storedOrder?.total ?? Number(legacyParam("total"))
@@ -73,6 +74,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
   const orderSummary = useMemo(() => {
     const lines = [
+      orderNumber ? `رقم الطلب: #${orderNumber}` : null,
       `الاسم: ${name || "-"}`,
       `نوع الطلب: ${
         isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`
@@ -85,7 +87,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
     ]
 
     return lines.filter(Boolean).join("\n")
-  }, [area, couponCode, discountValue, isPickup, name, time, totalValue])
+  }, [area, couponCode, discountValue, isPickup, name, orderNumber, time, totalValue])
 
   const handleOpenWhatsApp = () => {
     if (!finalWaUrl) {
@@ -142,6 +144,13 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
               <CheckCircle2 className="h-9 w-9" strokeWidth={1.7} />
             </div>
           </div>
+
+          {orderNumber ? (
+            <p className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3 text-sm font-semibold">
+              رقم الطلب
+              <bdi dir="ltr" className="text-base font-bold">#{orderNumber}</bdi>
+            </p>
+          ) : null}
 
           {feedback ? (
             <div className="mt-4 rounded-2xl border border-[#25D366]/20 bg-[#25D366]/10 px-4 py-3 text-right text-sm font-semibold text-[var(--whatsapp-green-dark)]">

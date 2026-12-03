@@ -65,6 +65,7 @@ test("checkout sends the saved reference and prices without adding customer deta
 
   await expect(page).toHaveURL(/\/confirmation\?order=[\da-f-]+$/)
   await expect(page.getByText("عميل تجريبي", { exact: true })).toBeVisible()
+  await expect(page.getByText("#1234", { exact: true })).toBeVisible()
   const confirmationUrl = new URL(page.url())
   expect([...confirmationUrl.searchParams.keys()]).toEqual(["order"])
   const handoffs = () => page.evaluate(() => (window as unknown as { orderHandoffs: string[] }).orderHandoffs)
@@ -83,6 +84,7 @@ test("checkout sends the saved reference and prices without adding customer deta
 
   await page.reload()
   await expect(page.getByText("عميل تجريبي", { exact: true })).toBeVisible()
+  await expect(page.getByText("#1234", { exact: true })).toBeVisible()
 })
 
 test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves the page open", async ({ page }) => {
@@ -99,6 +101,7 @@ test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves th
   ])
   expect(new URL(handoff.url()).searchParams.get("text")).toContain("*رقم الطلب:* #1234")
   await expect(page.getByRole("heading", { name: "طلبك جاهز للإرسال" })).toBeVisible()
+  await expect(page.getByText("#1234", { exact: true })).toBeVisible()
   await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveAttribute("href", handoff.url())
 })
 

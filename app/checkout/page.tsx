@@ -317,7 +317,7 @@ function CheckoutContent() {
   const [manualWhatsAppUrl, setManualWhatsAppUrl] = useState<string | null>(
     null,
   );
-  const [savedMobileWhatsAppUrl, setSavedMobileWhatsAppUrl] = useState<string | null>(null);
+  const [savedMobileHandoff, setSavedMobileHandoff] = useState<{ url: string; orderNumber?: number } | null>(null);
   const [checkoutIssue, setCheckoutIssue] = useState<{
     unavailableItemIds?: string[];
     tone: CheckoutIssueTone;
@@ -869,7 +869,7 @@ function CheckoutContent() {
         const orderData: SavedOrder = await orderResponse.json();
 
         const savedHandoff = getSavedHandoff(orderData);
-        setSavedMobileWhatsAppUrl(savedHandoff.url);
+        setSavedMobileHandoff({ url: savedHandoff.url, orderNumber: orderData.orderNumber });
 
         clearCart();
         rememberPreferredOrderType();
@@ -972,6 +972,7 @@ function CheckoutContent() {
         }
       }
       const confirmationId = rememberCheckoutConfirmation({
+        orderNumber: orderData.orderNumber,
         name: deliveryInfo.name,
         area: isPickup ? "" : selectedArea?.name || "",
         total: savedHandoff.discount.total,
@@ -1016,13 +1017,18 @@ function CheckoutContent() {
   };
 
   if (items.length === 0) {
-    if (savedMobileWhatsAppUrl) {
+    if (savedMobileHandoff) {
       return (
         <main className={cn(theme.main, "flex flex-col items-center justify-center gap-4 p-6 text-center")} dir="rtl">
           <h1 className="text-2xl font-bold">طلبك جاهز للإرسال</h1>
+          {savedMobileHandoff.orderNumber ? (
+            <p className="rounded-xl bg-muted px-4 py-2 text-base font-semibold">
+              رقم الطلب <bdi dir="ltr">#{savedMobileHandoff.orderNumber}</bdi>
+            </p>
+          ) : null}
           <p className="text-muted-foreground">اضغط «إرسال» داخل واتساب لإتمام الطلب.</p>
           <Button asChild className="rounded-full px-8">
-            <a href={savedMobileWhatsAppUrl} onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}>فتح واتساب يدويًا</a>
+            <a href={savedMobileHandoff.url} onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}>فتح واتساب يدويًا</a>
           </Button>
           <Link href={menuReturnHref} className="underline">العودة للقائمة</Link>
         </main>

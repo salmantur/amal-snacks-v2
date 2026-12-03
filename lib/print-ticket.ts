@@ -5,6 +5,7 @@
  * same ticket layout from the same order data.
  */
 
+import { CATERING_MAIN_DISHES, CATERING_SIDES_POOL, CATERING_SWEETS } from "@/lib/catering"
 import type { Order } from "@/lib/data"
 import { normalizeArabicDigits } from "@/lib/text"
 import { TRAY_ITEMS, TRAY_REQUIRED, getTraySizeChipLabel } from "@/lib/tray-configurator"
@@ -64,6 +65,15 @@ function getTrayContents(selections: string[]) {
   }
 }
 
+const cateringPackageNames = new Map([
+  ["الباقة العائلية", "Family Catering Package"],
+  ["باقة الاجتماعات", "Meeting Catering Package"],
+  ["باقة المناسبات", "Event Catering Package"],
+])
+const cateringDishNames = new Map(
+  [...CATERING_MAIN_DISHES, ...CATERING_SIDES_POOL, ...CATERING_SWEETS].map(({ name, nameEn }) => [name, nameEn])
+)
+
 export function buildLines(order: Order, mode: PrintMode = DEFAULT_PRINT_MODE): Line[] {
   const date = order.createdAt.toLocaleDateString("en-GB", {
     timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "short", year: "numeric",
@@ -113,7 +123,14 @@ export function buildLines(order: Order, mode: PrintMode = DEFAULT_PRINT_MODE): 
   gap()
 
   for (const item of order.items) {
-    const nameEn = item.nameEn?.trim()
+    const [type, label] = item.name.split(" — ", 2)
+    const isCateringPackage = type === "باقة كاتيرينج"
+    const cateringName = isCateringPackage
+      ? cateringPackageNames.get(label) ?? "Catering Package"
+      : type === "إضافة حلا" && cateringDishNames.has(label)
+        ? `Dessert Add-on · ${cateringDishNames.get(label)}`
+        : undefined
+    const nameEn = item.nameEn?.trim() || cateringName
     const qty    = item.quantity
 
     // English name (large, bold)
@@ -150,7 +167,8 @@ export function buildLines(order: Order, mode: PrintMode = DEFAULT_PRINT_MODE): 
     for (const { ar, en } of tray?.items ?? selections.map(parseOption)) {
       const prefix = tray ? `${tray.perItem} × ` : ""
       if (ar) addOption(prefix + ar, /[؀-ۿ]/.test(ar) ? "rtl" : "ltr")
-      if (en && en !== ar) addOption(prefix + en, "ltr")
+      const english = en || (isCateringPackage ? cateringDishNames.get(ar) : undefined)
+      if (english && english !== ar) addOption(prefix + english, "ltr")
     }
     gap()
   }

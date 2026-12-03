@@ -1,24 +1,49 @@
 import { describe, expect, it } from "vitest"
+import type { Order } from "@/lib/data"
 import { dbRowToOrder } from "@/lib/orders"
 import { buildLines } from "@/lib/print-ticket"
 import { TRAY_ITEMS } from "@/lib/tray-configurator"
 
 const traySelections = TRAY_ITEMS.slice(0, 7).map(({ ar, en }) => `${ar}||${en}`)
 
-function ticket(selections: string[]) {
+function ticketForItems(items: Order["items"], orderType: Order["orderType"] = "pickup") {
   const order = dbRowToOrder({
     id: "test",
     order_number: 42,
     customer_name: "طلب تجريبي",
-    order_type: "pickup",
+    order_type: orderType,
     created_at: "2026-12-03T09:00:00Z",
-    items: [{ name: "صينية تقديمات فاخرة", nameEn: "Mixed Tray", quantity: 2, price: 300, selectedIngredients: selections }],
+    items,
   })
   expect(order).not.toBeNull()
   return buildLines(order!).map(({ text }) => text)
 }
 
+function ticket(selections: string[]) {
+  return ticketForItems([
+    { name: "صينية تقديمات فاخرة", nameEn: "Mixed Tray", quantity: 2, price: 300, selectedIngredients: selections },
+  ])
+}
+
 describe("kitchen ticket", () => {
+  it("uses layout A for ordinary orders without trays", () => {
+    const lines = ticketForItems([{ name: "شاي", nameEn: "Tea", quantity: 2, price: 10 }], "delivery")
+    expect(lines).toEqual(expect.arrayContaining(["Delivery / توصيل", "Items / الأصناف", "2x  Tea", "شاي"]))
+    expect(lines.some((line) => line.includes("pieces per tray"))).toBe(false)
+  })
+
+  it("uses layout A and the catering menu's translations for saved catering orders", () => {
+    const lines = ticketForItems([
+      { name: "باقة كاتيرينج — الباقة العائلية", quantity: 1, price: 1290, selectedIngredients: ["برياني", "اختيار قديم"] },
+      { name: "إضافة حلا — لقيمات", quantity: 1, price: 120 },
+    ], "delivery")
+    expect(lines).toEqual(expect.arrayContaining([
+      "Delivery / توصيل", "Items / الأصناف", "1x  Family Catering Package",
+      "باقة كاتيرينج — الباقة العائلية", "Biryani", "برياني", "اختيار قديم",
+      "1x  Dessert Add-on · Luqaimat", "إضافة حلا — لقيمات",
+    ]))
+  })
+
   it.each([
     ["صغير (84 قطعة - 12 من كل صنف)", 12],
     ["وسط (١٠٥ قطعة - ١٥ من كل صنف)", 15],

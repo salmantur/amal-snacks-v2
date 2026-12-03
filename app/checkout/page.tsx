@@ -720,7 +720,7 @@ function CheckoutContent() {
   ]);
   const checkoutButtonLabel = isSubmitting
     ? "جاري حفظ الطلب…"
-    : "فتح واتساب";
+    : "تأكيد الطلب";
 
   const goToReview = useCallback(() => {
     setSubmitted(true);

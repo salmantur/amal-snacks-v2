@@ -486,7 +486,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             aria-describedby="catering-whatsapp-instructions"
             className="mt-2 h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
           >
-            {submitting ? "جاري حفظ الطلب…" : "فتح واتساب"}
+            {submitting ? "جاري حفظ الطلب…" : "تأكيد الطلب"}
           </Button>
         </div>
       )}

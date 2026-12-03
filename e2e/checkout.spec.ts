@@ -7,7 +7,7 @@ async function preparePickupCheckout(page: Page) {
     if (location.pathname !== "/checkout") return
 
     localStorage.setItem("amal_cart_items", JSON.stringify([
-      { id: "tea", name: "شاي", description: "", image: "", category: "drinks", price: 10, quantity: 2, cartKey: "tea::" },
+      { id: "tea", name: "شاي", description: "", image: "", category: "drinks", price: 10, quantity: 2, cartKey: "tea::", selectedIngredients: ["بدون سكر||No sugar"] },
     ]))
     localStorage.setItem("amal_delivery_info", JSON.stringify({
       name: "", phone: "", address: "", locationUrl: "", area: "", scheduledTime: "اليوم 2 ديسمبر - 3:00 م",
@@ -26,7 +26,7 @@ async function preparePickupCheckout(page: Page) {
       totalDiscount: 4,
       codeApplied: "NEW",
       total: 30,
-      items: [{ name: "شاي", quantity: 2, price: 17 }],
+      items: [{ name: "شاي", quantity: 2, price: 17, selectedIngredients: ["بدون سكر||No sugar"] }],
     } })
   })
 }
@@ -57,6 +57,7 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
     }
   })
   await reviewPickupOrder(page)
+  await expect(page.getByText("بدون سكر", { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toHaveAccessibleDescription("اضغط «إرسال» داخل واتساب لإتمام الطلب.")
   await page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click()
 
@@ -69,7 +70,7 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
   const [firstHandoff] = await handoffs()
   const whatsapp = new URL(firstHandoff)
   expect(whatsapp.origin + whatsapp.pathname).toBe(`https://wa.me/${WHATSAPP_NUMBER}`)
-  expect(whatsapp.searchParams.get("text")).toContain("شاي x 2 = 34 SAR")
+  expect(whatsapp.searchParams.get("text")).toContain("شاي x 2 = 34 SAR\n  (بدون سكر)")
   expect(whatsapp.searchParams.get("text")).toContain("*الخصم (NEW):* -4 SAR")
   expect(whatsapp.searchParams.get("text")).toContain("*الإجمالي:* 30 SAR")
 

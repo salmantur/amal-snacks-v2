@@ -107,13 +107,18 @@ function EditorialBagIcon() {
   )
 }
 
-function EditorialProductImage({ src, alt, className }: { src?: string; alt: string; className?: string }) {
+function EditorialProductImage({ src, alt, className, sizes = "240px" }: {
+  src?: string
+  alt: string
+  className?: string
+  sizes?: string
+}) {
   if (!src) {
     return <div className={cn("rounded-[inherit]", className)} style={{ background: EDITORIAL_IMG_BG }} />
   }
   return (
     <div className={cn("relative overflow-hidden rounded-[inherit]", className)} style={{ background: EDITORIAL_IMG_BG }}>
-      <Image src={src} alt={alt} fill sizes="240px" className="object-cover" />
+      <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" />
     </div>
   )
 }
@@ -320,7 +325,7 @@ const EditorialProductCard = memo(function EditorialProductCard({
           type="button"
           onClick={(e) => onQuickAdd(item, e)}
           aria-label={`إضافة ${item.name}`}
-          className="absolute left-2.5 top-2.5 flex h-[30px] w-[30px] items-center justify-center rounded-full border-none text-[15px] font-semibold leading-none backdrop-blur-md transition-transform active:scale-90"
+          className="absolute left-2.5 top-2.5 flex h-11 w-11 items-center justify-center rounded-full border-none text-[15px] font-semibold leading-none backdrop-blur-md transition-transform active:scale-90"
           style={{
             background: isFlashed ? EDITORIAL_INK : "rgba(255,255,255,0.85)",
             color: isFlashed ? "#fff" : EDITORIAL_INK,
@@ -358,8 +363,8 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
 }) {
   return (
     <div onClick={() => onOpen(item)} className="flex w-full cursor-pointer flex-col gap-3.5">
-      <div className="relative h-[280px] overflow-hidden rounded-[24px]" style={{ boxShadow: "0 16px 32px -20px rgba(20,15,10,0.32)" }}>
-        <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" />
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]" style={{ boxShadow: "0 16px 32px -20px rgba(20,15,10,0.32)" }}>
+        <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" sizes="(min-width: 1024px) 310px, (min-width: 768px) 50vw, 100vw" />
         <div
           className="absolute left-3.5 top-3.5 flex h-8 items-center rounded-full px-3.5 text-[14px] font-extrabold backdrop-blur-md"
           style={{ background: "rgba(255,255,255,0.88)", color: EDITORIAL_INK, boxShadow: "0 1px 2px rgba(0,0,0,0.06)" }}
@@ -380,7 +385,7 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
           type="button"
           onClick={(e) => onQuickAdd(item, e)}
           aria-label={`إضافة ${item.name}`}
-          className="mt-1 flex h-[42px] w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors active:scale-[0.97]"
+          className="mt-1 flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors active:scale-[0.97]"
           style={{ background: isFlashed ? EDITORIAL_INK : EDITORIAL_ACCENT }}
         >
           {isFlashed ? "أُضيف ✓" : "أضف للطلب"}
@@ -408,14 +413,14 @@ function EditorialAddedPopup1a({ item, totalItems, totalPrice, closing, onClose,
     <div
       className={cn(
         "pointer-events-auto absolute right-auto top-0 w-[210px] rounded-[20px] border p-3.5",
-        closing ? "animate-drop-out" : "animate-drop-in"
+        closing ? "motion-safe:animate-drop-out" : "motion-safe:animate-drop-in"
       )}
       style={{ left: 16, background: "#fff", borderColor: EDITORIAL_BORDER, boxShadow: "0 20px 44px -18px rgba(20,15,10,0.5)" }}
     >
       <div className="mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span
-            className="flex h-[18px] w-[18px] animate-pop items-center justify-center rounded-full text-[10px] font-extrabold text-white"
+            className="flex h-[18px] w-[18px] motion-safe:animate-pop items-center justify-center rounded-full text-[10px] font-extrabold text-white"
             style={{ background: "var(--checkout-green)" }}
           >
             ✓
@@ -454,7 +459,7 @@ function EditorialAddedPopup1a({ item, totalItems, totalPrice, closing, onClose,
         إتمام الطلب
       </button>
       <div className="mt-2.5 h-[3px] overflow-hidden rounded-full" style={{ background: EDITORIAL_BORDER }}>
-        <div className="h-full animate-shrink-width" style={{ background: EDITORIAL_ACCENT }} />
+        <div className="h-full motion-safe:animate-shrink-width" style={{ background: EDITORIAL_ACCENT }} />
       </div>
     </div>
   )
@@ -482,15 +487,11 @@ function FlyingCartImage({
   cartRef: { current: HTMLButtonElement | null }
   onDone: (id: number) => void
 }) {
-  const [pos, setPos] = useState(() => ({
-    x: flight.startRect.left + flight.startRect.width / 2,
-    y: flight.startRect.top + flight.startRect.height / 2,
-    scale: 1,
-    opacity: 1,
-  }))
+  const imageRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    const image = imageRef.current
     const cartRect = cartRef.current?.getBoundingClientRect()
-    if (!cartRect) {
+    if (!image || !cartRect) {
       onDone(flight.id)
       return
     }
@@ -513,7 +514,8 @@ function FlyingCartImage({
       const scale = 1 - 0.82 * eased
       const opacity = t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25
 
-      setPos({ x, y, scale, opacity })
+      image.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`
+      image.style.opacity = String(opacity)
 
       if (t < 1) {
         rafId = requestAnimationFrame(tick)
@@ -528,15 +530,13 @@ function FlyingCartImage({
 
   return (
     <div
-      className="pointer-events-none fixed z-[70] overflow-hidden rounded-full border-2 border-white shadow-[0_8px_20px_rgba(20,15,10,0.35)] motion-reduce:hidden"
+      ref={imageRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed left-0 top-0 z-[70] overflow-hidden rounded-full border-2 border-white shadow-[0_8px_20px_rgba(20,15,10,0.35)] motion-reduce:hidden"
       style={{
-        left: pos.x - FLY_TO_CART_SIZE_PX / 2,
-        top: pos.y - FLY_TO_CART_SIZE_PX / 2,
         width: FLY_TO_CART_SIZE_PX,
         height: FLY_TO_CART_SIZE_PX,
-        transform: `scale(${pos.scale})`,
-        opacity: pos.opacity,
-        background: EDITORIAL_IMG_BG,
+        transform: `translate3d(${flight.startRect.left + flight.startRect.width / 2}px, ${flight.startRect.top + flight.startRect.height / 2}px, 0) translate(-50%, -50%)`,
       }}
     >
       {flight.image ? (
@@ -655,7 +655,7 @@ function EditorialPreview() {
     if (strip && pill) {
       const bounds = strip.getBoundingClientRect()
       const button = pill.getBoundingClientRect()
-      strip.scrollBy({ left: button.left + button.width / 2 - bounds.left - bounds.width / 2, behavior: "smooth" })
+      strip.scrollBy({ left: button.left + button.width / 2 - bounds.left - bounds.width / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
     }
   }, [selectedCategory, isCateringMode])
 
@@ -765,7 +765,7 @@ function EditorialPreview() {
   // might unmount it (e.g. closing the drawer), so the flight always starts from where
   // the item actually was on screen.
   const launchFlyToCart = useCallback((image: string | undefined, originEl: Element | null) => {
-    if (!originEl) return
+    if (!originEl || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const startRect = originEl.getBoundingClientRect()
     setFlyingItems((prev) => [...prev, { id: Date.now() + Math.random(), image, startRect }])
   }, [])
@@ -825,17 +825,17 @@ function EditorialPreview() {
     // separate route segments, so switching between them fully unmounts/remounts this
     // component - animate-fade-in on the fresh mount smooths that swap (and the
     // skeleton -> content swap on first load) instead of the content popping in instantly.
-    <div className="min-h-screen animate-fade-in" dir="rtl" style={{ background: EDITORIAL_SURFACE }}>
-      <div className="mx-auto flex min-h-screen max-w-[430px] flex-col md:max-w-5xl" style={{ background: EDITORIAL_SURFACE }}>
+    <div className="min-h-dvh motion-safe:animate-fade-in" dir="rtl" style={{ background: EDITORIAL_SURFACE }}>
+      <div className="mx-auto flex min-h-dvh max-w-5xl flex-col" style={{ background: EDITORIAL_SURFACE }}>
         <div
-          className="fixed inset-x-0 top-0 z-40 mx-auto flex max-w-[430px] md:max-w-5xl items-center justify-between px-5 pb-2.5 pt-[18px]"
+          className="sticky top-0 z-40 grid h-[calc(4rem+env(safe-area-inset-top))] shrink-0 grid-cols-[1fr_auto_1fr] items-center px-5 pt-[env(safe-area-inset-top)]"
           style={{ background: EDITORIAL_SURFACE }}
         >
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="فتح القائمة"
-            className="-m-[5px] flex h-11 w-11 items-center justify-center border-none bg-transparent p-0"
+            className="-m-[5px] flex h-11 w-11 justify-self-start items-center justify-center border-none bg-transparent p-0"
           >
             <span className="flex h-[34px] w-[34px] flex-col items-start justify-center gap-[5px]">
               <span className="h-[1.5px] w-[18px]" style={{ background: EDITORIAL_INK }} />
@@ -851,7 +851,7 @@ function EditorialPreview() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="فتح السلة"
-              className="-m-[5px] flex items-center gap-2 rounded-full border-none py-[7px] pl-3.5 pr-[9px] transition-transform active:scale-95"
+              className="-m-[5px] flex min-h-11 justify-self-end items-center gap-2 rounded-full border-none py-[7px] pl-3.5 pr-[9px] transition-transform active:scale-95"
               style={{ background: "oklch(94% 0.03 28)" }}
             >
               <span className="text-[12.5px] font-extrabold" style={{ color: EDITORIAL_ACCENT }}>
@@ -873,7 +873,7 @@ function EditorialPreview() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="فتح السلة"
-              className="-m-[5px] flex h-11 w-11 items-center justify-center border-none bg-transparent p-0"
+              className="-m-[5px] flex h-11 w-11 justify-self-end items-center justify-center border-none bg-transparent p-0"
             >
               <span className="relative flex h-[34px] w-[34px] items-center justify-center">
                 <EditorialBagIcon />
@@ -887,7 +887,7 @@ function EditorialPreview() {
         ))}
 
         {addedPopup ? (
-          <div className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[430px] md:max-w-5xl" style={{ top: 78 }}>
+          <div className="pointer-events-none fixed inset-x-0 z-40 top-[calc(4.5rem+env(safe-area-inset-top))] mx-auto max-w-5xl">
             <EditorialAddedPopup1a
               key={addedPopup.key}
               item={addedPopup.item}
@@ -900,7 +900,7 @@ function EditorialPreview() {
           </div>
         ) : null}
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden" style={{ paddingTop: 76 }}>
+        <div className="min-w-0 flex-1 pb-[env(safe-area-inset-bottom)]">
           {error ? (
             <div className="mx-5 mt-5 rounded-xl p-3.5 text-[13px] font-semibold text-white" style={{ background: EDITORIAL_ACCENT }}>
               {error}
@@ -975,7 +975,7 @@ function EditorialPreview() {
                   لا توجد نتائج مطابقة لبحثك
                 </div>
               ) : null}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5 px-5 pb-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5 px-5 pb-3">
                 {gridItems.map((item) => (
                   <EditorialProductCard
                     key={item.id}
@@ -993,7 +993,7 @@ function EditorialPreview() {
                 className="sticky z-[6] mt-1.5 py-2.5 backdrop-blur-[8px]"
                 style={{ top: 0, background: "oklch(98% 0.003 75 / 0.92)" }}
               >
-                <div className="flex gap-2 overflow-x-auto scroll-smooth px-5 pb-0.5">
+                <div className="flex gap-2 overflow-x-auto motion-safe:scroll-smooth px-5 pb-0.5">
                   {uiCategories.map((cat) => {
                     const isCateringPill = cat.id === EDITORIAL_CATERING_ID
                     const isActive = isCateringMode ? isCateringPill : !isCateringPill && cat.id === selectedCategory
@@ -1030,7 +1030,7 @@ function EditorialPreview() {
               </div>
 
               {isCateringMode ? (
-                <div key={EDITORIAL_CATERING_ID} className="animate-fade-in">
+                <div key={EDITORIAL_CATERING_ID} className="motion-safe:animate-fade-in">
                   <EditorialCateringLanding
                     onSelectTier={(tierId) => router.push(`/catering/build?tier=${tierId}`)}
                     cardColors={cateringCardColors}
@@ -1038,17 +1038,17 @@ function EditorialPreview() {
                   />
                 </div>
               ) : (
-                <div key={selectedCategory} className="mt-2.5 px-5 pb-6 animate-fade-in">
+                <div key={selectedCategory} className="mt-2.5 px-5 pb-6 motion-safe:animate-fade-in">
                   <h2 className="mb-3.5 text-right text-[13px] font-bold tracking-[0.4px]" style={{ color: EDITORIAL_MUTED }}>
                     {gridSectionLabel}
                   </h2>
 
                   {isLoading ? (
-                    <div className={isBestCategory ? "grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3" : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5"}>
+                    <div className={isBestCategory ? "grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3" : "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"}>
                       {(isBestCategory ? [1, 2, 3] : [1, 2, 3, 4]).map((i) => (
                         <div
                           key={i}
-                          className={cn("animate-pulse", isBestCategory ? "h-[280px] rounded-[24px]" : "aspect-square rounded-[14px]")}
+                          className={cn("motion-safe:animate-pulse", isBestCategory ? "aspect-[4/3] rounded-[24px]" : "aspect-square rounded-[14px]")}
                           style={{ background: EDITORIAL_IMG_BG }}
                         />
                       ))}
@@ -1070,7 +1070,7 @@ function EditorialPreview() {
                       ))}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5">
                       {gridItems.map((item) => (
                         <EditorialProductCard
                           key={item.id}
@@ -1093,7 +1093,7 @@ function EditorialPreview() {
         <div className="fixed inset-0 z-50" dir="rtl">
           <div
             onClick={() => setDrawerOpen(false)}
-            className="absolute inset-0 animate-fade-in"
+            className="absolute inset-0 motion-safe:animate-fade-in"
             style={{ background: "rgba(15,10,8,0.4)" }}
           />
           <div
@@ -1103,10 +1103,10 @@ function EditorialPreview() {
             aria-labelledby="editorial-drawer-title"
             tabIndex={-1}
             onKeyDown={(e) => trapFocusOnTab(e, drawerDialogRef.current)}
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88%] max-w-[430px] flex-col overflow-hidden rounded-t-[24px] animate-slide-up outline-none"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] max-w-[480px] flex-col overflow-hidden rounded-t-[24px] motion-safe:animate-slide-up outline-none"
             style={{ background: EDITORIAL_SURFACE }}
           >
-            <div className="flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className="relative">
                 <div
                   ref={drawerImageRef}
@@ -1185,7 +1185,7 @@ function EditorialPreview() {
                 </div>
               ) : null}
             </div>
-            <div className="flex flex-shrink-0 items-center gap-3 px-5 pb-[22px] pt-4">
+            <div className="flex flex-shrink-0 items-center gap-3 px-5 pb-[max(1.375rem,env(safe-area-inset-bottom))] pt-4">
               <div
                 className="flex items-center gap-3.5 rounded-full px-4 py-2"
                 style={{ border: `1.5px solid ${EDITORIAL_BORDER_STRONG}` }}
@@ -1227,7 +1227,7 @@ function EditorialPreview() {
         <div className="fixed inset-0 z-50" dir="rtl">
           <div
             onClick={() => setCartOpen(false)}
-            className="absolute inset-0 animate-fade-in"
+            className="absolute inset-0 motion-safe:animate-fade-in"
             style={{ background: "rgba(15,10,8,0.4)" }}
           />
           <div
@@ -1237,7 +1237,7 @@ function EditorialPreview() {
             aria-labelledby="editorial-cart-title"
             tabIndex={-1}
             onKeyDown={(e) => trapFocusOnTab(e, cartDialogRef.current)}
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[82%] max-w-[430px] flex-col rounded-t-[24px] animate-slide-up outline-none"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] max-w-[480px] flex-col overflow-hidden rounded-t-[24px] motion-safe:animate-slide-up outline-none"
             style={{ background: EDITORIAL_SURFACE }}
           >
             <div className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-5">
@@ -1248,13 +1248,13 @@ function EditorialPreview() {
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="إغلاق"
-                className="flex h-[30px] w-[30px] items-center justify-center rounded-full border-none bg-transparent text-[16px] font-bold"
+                className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent text-[16px] font-bold"
                 style={{ color: EDITORIAL_INK }}
               >
                 ×
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-5 py-1.5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-1.5">
               {cartItems.length > 0 ? (
                 <div className="flex flex-col">
                   {cartItems.map((ci) => (
@@ -1263,12 +1263,12 @@ function EditorialPreview() {
                       className="flex items-center gap-3 py-3"
                       style={{ borderBottom: `1px solid ${EDITORIAL_BORDER}` }}
                     >
-                      <div className="flex-1 text-right">
+                      <div className="min-w-0 flex-1 text-right">
                         <p className="m-0 text-[13.5px] font-bold" style={{ color: EDITORIAL_INK }}>
                           {ci.name}
                         </p>
                         {ci.selectedIngredients?.length ? (
-                          <p className="mt-1 truncate text-[11.5px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
+                          <p className="mt-1 break-words text-[11.5px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
                             {ci.selectedIngredients.map((s) => (s.includes("||") ? s.split("||")[0] : s)).join("، ")}
                           </p>
                         ) : null}
@@ -1281,7 +1281,7 @@ function EditorialPreview() {
                           type="button"
                           onClick={() => updateQuantity(ci.cartKey, ci.quantity + 1)}
                           aria-label="زيادة الكمية"
-                          className="flex h-[30px] w-[30px] items-center justify-center border-none bg-transparent text-[14px] font-black"
+                          className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[14px] font-black"
                           style={{ color: EDITORIAL_INK }}
                         >
                           +
@@ -1293,7 +1293,7 @@ function EditorialPreview() {
                             ci.quantity === 1 ? removeItem(ci.cartKey) : updateQuantity(ci.cartKey, ci.quantity - 1)
                           }
                           aria-label={ci.quantity === 1 ? "حذف العنصر" : "تقليل الكمية"}
-                          className="flex h-[30px] w-[30px] items-center justify-center border-none bg-transparent text-[14px] font-black"
+                          className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[14px] font-black"
                           style={{ color: ci.quantity === 1 ? "oklch(55% 0.18 25)" : EDITORIAL_INK }}
                         >
                           {ci.quantity === 1 ? "×" : "–"}
@@ -1309,7 +1309,7 @@ function EditorialPreview() {
               )}
             </div>
             {cartItems.length > 0 ? (
-              <div className="flex-shrink-0 px-5 pb-5 pt-3.5">
+              <div className="flex-shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3.5">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-[17px] font-black" style={{ color: EDITORIAL_INK }}>
                     <PriceWithRiyalLogo value={totalPrice} />
@@ -1336,7 +1336,7 @@ function EditorialPreview() {
         <div className="fixed inset-0 z-[60]" dir="rtl">
           <div
             onClick={() => setMenuOpen(false)}
-            className="absolute inset-0 animate-fade-in"
+            className="absolute inset-0 motion-safe:animate-fade-in"
             style={{ background: "rgba(15,10,8,0.35)" }}
           />
           <div
@@ -1349,7 +1349,7 @@ function EditorialPreview() {
             className="absolute inset-y-0 right-0 flex w-[76%] max-w-[290px] flex-col outline-none"
             style={{ background: EDITORIAL_SURFACE }}
           >
-            <div className="flex flex-shrink-0 items-center justify-between px-5 pb-4 pt-5">
+            <div className="flex flex-shrink-0 items-center justify-between px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
               <span id="editorial-menu-title" className="font-serif-text text-[16px] font-black" style={{ color: EDITORIAL_INK }}>
                 القائمة
               </span>
@@ -1357,13 +1357,13 @@ function EditorialPreview() {
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label="إغلاق"
-                className="flex h-[30px] w-[30px] items-center justify-center border-none bg-transparent text-[16px] font-bold"
+                className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[16px] font-bold"
                 style={{ color: EDITORIAL_INK }}
               >
                 ×
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
               {uiCategories.map((cat) => (
                 <button
                   key={cat.id}
@@ -1377,7 +1377,7 @@ function EditorialPreview() {
               ))}
             </div>
             {cartItems.length > 0 ? (
-              <div className="flex-shrink-0 px-5 pb-5 pt-3.5">
+              <div className="flex-shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3.5">
                 <button
                   type="button"
                   onClick={() => {

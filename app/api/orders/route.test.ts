@@ -252,7 +252,7 @@ describe("POST /api/orders - server-side pricing", () => {
   it.each([
     ["مع الصينية ( ٥٠ ريال )", 420, 50],
     ["مع الصينية ٧٠ ريال +", 500, 70],
-  ])("adds the menu's optional tray fee once per product: %s", async (addon, base, surcharge) => {
+  ])("uses the current tray fee for repeat and older selections: %s", async (addon, base, surcharge) => {
     const onRpcCall = vi.fn()
     createClientMock.mockReturnValue(createMockSupabase({
       menu: [{ id: "dates", name: "تمر محشى فاخر", category: "stuffed_dates", price: base, limit: 0, ingredients: [addon] }],
@@ -270,11 +270,15 @@ describe("POST /api/orders - server-side pricing", () => {
     }, { "x-forwarded-for": uniqueIp() }))
 
     expect(response.status).toBe(200)
-    const total = 4 * base + 2 * surcharge
+    const total = 4 * base + 3 * surcharge
     expect(await response.json()).toMatchObject({
       subtotal: total,
       total,
-      items: [{ price: base }, { price: base + surcharge }, { price: base }],
+      items: [
+        { price: base, selectedIngredients: [] },
+        { price: base + surcharge, selectedIngredients: [addon] },
+        { price: base + surcharge, selectedIngredients: [addon] },
+      ],
     })
     expect(onRpcCall).toHaveBeenCalledWith("create_order", expect.objectContaining({ p_total: total }))
   })

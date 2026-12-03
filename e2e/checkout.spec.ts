@@ -1,18 +1,19 @@
 import { expect, test, type Page } from "@playwright/test"
 import { WHATSAPP_NUMBER } from "../lib/data"
 
-async function preparePickupCheckout(page: Page) {
+async function preparePickupCheckout(page: Page, includeCoffee = false) {
   await page.clock.setFixedTime(new Date("2026-12-02T09:00:00Z"))
-  await page.addInitScript(() => {
+  await page.addInitScript((includeCoffee) => {
     if (location.pathname !== "/checkout") return
 
     localStorage.setItem("amal_cart_items", JSON.stringify([
       { id: "tea", name: "شاي", description: "", image: "", category: "drinks", price: 10, quantity: 2, cartKey: "tea::", selectedIngredients: ["بدون سكر||No sugar"] },
+      ...(includeCoffee ? [{ id: "coffee", name: "قهوة", description: "", image: "", category: "drinks", price: 12, quantity: 1, cartKey: "coffee::" }] : []),
     ]))
     localStorage.setItem("amal_delivery_info", JSON.stringify({
       name: "", phone: "", address: "", locationUrl: "", area: "", scheduledTime: "اليوم 2 ديسمبر - 3:00 م",
     }))
-  })
+  }, includeCoffee)
   await page.route(/^https:\/\/[^/]+\.supabase\.co\//, (route) => route.abort())
   await page.route("**/api/orders", async (route) => {
     expect(route.request().postDataJSON()).toMatchObject({
@@ -156,3 +157,32 @@ test("checkout actions fit a short screen with reduced motion", async ({ page })
   await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
   await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeInViewport({ ratio: 1 })
 })
+
+for (const device of ["desktop", "iPhone"]) {
+  test(`sold-out checkout keeps the cart and stops the WhatsApp handoff on ${device}`, async ({ page, context }) => {
+    await preparePickupCheckout(page, true)
+    if (device === "iPhone") {
+      await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone)" }))
+    }
+    const handoffs: string[] = []
+    await context.route("https://wa.me/**", (route) => {
+      handoffs.push(route.request().url())
+      return route.fulfill({ status: 204 })
+    })
+    await page.route("**/api/orders", (route) => route.fulfill({
+      status: 409, json: { error: "items_unavailable", unavailableItemIds: ["tea"] },
+    }))
+    await reviewPickupOrder(page)
+    await page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "نفدت الأصناف التالية: شاي" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveCount(0)
+    const readCart = () => page.evaluate(() => JSON.parse(localStorage.getItem("amal_cart_items")!))
+    expect(await readCart()).toMatchObject([{ id: "tea", quantity: 2 }, { id: "coffee" }])
+    await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeDisabled()
+    expect(handoffs).toEqual([])
+    await expect.poll(() => context.pages().length).toBe(1)
+    await page.getByRole("button", { name: "حذف الأصناف غير المتاحة" }).click()
+    await expect.poll(readCart).toMatchObject([{ id: "coffee", quantity: 1 }])
+    await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeEnabled()
+  })
+}

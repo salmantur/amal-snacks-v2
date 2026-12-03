@@ -64,6 +64,7 @@ interface MenuRow {
   price: number
   ingredients?: string[] | string | null
   limit?: number
+  in_stock?: boolean | null
   making_time?: number
 }
 
@@ -139,10 +140,27 @@ afterEach(() => {
 })
 
 describe("POST /api/orders - server-side pricing", () => {
+  it("rejects sold-out lines before saving any part of a mixed order", async () => {
+    const onRpcCall = vi.fn()
+    createClientMock.mockReturnValue(createMockSupabase({
+      menu: [
+        { id: "tea", name: "شاي", price: 15, in_stock: false },
+        { id: "coffee", name: "قهوة", price: 20, in_stock: true },
+      ],
+      onRpcCall,
+    }))
+    const response = await POST(makeRequest({
+      customerArea: "", orderType: "pickup", items: [{ id: "tea", quantity: 1 }, { id: "coffee", quantity: 1 }],
+    }, { "x-forwarded-for": uniqueIp() }))
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: "items_unavailable", unavailableItemIds: ["tea"] })
+    expect(onRpcCall).not.toHaveBeenCalled()
+  })
+
   it("always prices items from the server-fetched menu row, ignoring any client-submitted price", async () => {
     let capturedArgs: unknown
     const supabase = createMockSupabase({
-      menu: [{ id: "tea", name: "شاي", price: 15 }],
+      menu: [{ id: "tea", name: "شاي", price: 15, in_stock: null }],
       onRpcCall: (_fn, args) => {
         capturedArgs = args
       },

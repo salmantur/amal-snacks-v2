@@ -77,6 +77,7 @@ export interface DeliveryFlowEditorialProps {
   onConfirmOrder: () => void
   isSubmitting: boolean
   checkoutButtonLabel: string
+  onRemoveUnavailable?: () => void
   manualWhatsAppUrl: string | null
   checkoutIssue: { tone: "warning" | "error"; message: string } | null
   onDismissCheckoutIssue: () => void
@@ -496,6 +497,7 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
     onConfirmOrder,
     isSubmitting,
     checkoutButtonLabel,
+    onRemoveUnavailable,
     manualWhatsAppUrl,
     checkoutIssue,
     onDismissCheckoutIssue,
@@ -602,10 +604,16 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
               color: checkoutIssue.tone === "error" ? "oklch(45% 0.15 25)" : "oklch(45% 0.1 70)",
             }}
           >
-            <p className="m-0 text-[12.5px] font-bold">{checkoutIssue.message}</p>
-            <button type="button" onClick={onDismissCheckoutIssue} className="mt-2 border-none bg-transparent p-0 text-[11.5px] font-bold underline">
-              إخفاء التنبيه
-            </button>
+            <p role="alert" className="m-0 text-[12.5px] font-bold">{checkoutIssue.message}</p>
+            {onRemoveUnavailable ? (
+              <button type="button" onClick={onRemoveUnavailable} className="me-4 mt-2 rounded-lg border border-current px-3 py-2 text-xs font-bold">
+                حذف الأصناف غير المتاحة
+              </button>
+            ) : (
+              <button type="button" onClick={onDismissCheckoutIssue} className="mt-2 border-none bg-transparent p-0 text-[11.5px] font-bold underline">
+                إخفاء التنبيه
+              </button>
+            )}
           </div>
         ) : null}
 
@@ -636,7 +644,7 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
           type="button"
           onClick={onConfirmOrder}
           aria-describedby="checkout-whatsapp-instructions"
-          disabled={isSubmitting}
+          disabled={isSubmitting || Boolean(onRemoveUnavailable)}
           className="h-[58px] w-full rounded-2xl border-none text-[15px] font-extrabold text-white disabled:opacity-60"
           style={{ background: DF_ACCENT }}
         >

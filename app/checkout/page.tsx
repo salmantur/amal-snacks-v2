@@ -293,7 +293,7 @@ function CheckoutContent() {
   };
 
   const router = useRouter();
-  const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart } =
+  const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart, removeItem } =
     useCart();
   const { areas: deliveryAreas, loading: loadingDeliveryAreas } = useDeliveryAreas();
   const { config: discountConfig } = useDiscountConfig();
@@ -318,6 +318,7 @@ function CheckoutContent() {
   );
   const [savedMobileWhatsAppUrl, setSavedMobileWhatsAppUrl] = useState<string | null>(null);
   const [checkoutIssue, setCheckoutIssue] = useState<{
+    unavailableItemIds?: string[];
     tone: CheckoutIssueTone;
     message: string;
   } | null>(null);
@@ -819,9 +820,24 @@ function CheckoutContent() {
     };
     const { url: whatsappUrl } = buildHandoff(cartItems, totalPrice, deliveryFee, whatsAppDiscount);
 
+    setManualWhatsAppUrl(null);
+    const handleOrderConflict = async (response: Response) => {
+      if (response.status !== 409) return false;
+      const conflict = await response.json().catch(() => null);
+      const ids = new Set(Array.isArray(conflict?.unavailableItemIds) ? conflict.unavailableItemIds : []);
+      const unavailable = items.filter((item) => ids.has(item.id));
+      setCheckoutIssue({
+        tone: "error",
+        message: unavailable.length
+          ? `نفدت الأصناف التالية: ${[...new Set(unavailable.map((item) => item.name))].join("، ")}. احذفها لمتابعة الطلب.`
+          : "تعذر تأكيد الأصناف المختارة. راجع السلة ثم أعد المحاولة.",
+        unavailableItemIds: unavailable.map((item) => item.id),
+      });
+      return true;
+    };
+
     if (isLikelyIOSDevice()) {
       setIsSubmitting(true);
-      setManualWhatsAppUrl(whatsappUrl);
       trackCheckoutEvent("checkout_started", {
         orderType,
         itemsCount: items.length,
@@ -840,9 +856,9 @@ function CheckoutContent() {
           signal: iosController.signal,
         });
 
+        if (await handleOrderConflict(orderResponse)) return;
         if (!orderResponse.ok) throw new Error("save failed");
         const orderData: SavedOrder = await orderResponse.json();
-        window.clearTimeout(iosTimeoutId);
 
         const savedHandoff = getSavedHandoff(orderData);
         setSavedMobileWhatsAppUrl(savedHandoff.url);
@@ -862,15 +878,16 @@ function CheckoutContent() {
         // which already used this exact approach because it's the one proven to work.
         window.location.href = savedHandoff.url;
       } catch (error) {
-        window.clearTimeout(iosTimeoutId);
         // Order save failed or timed out — still send the customer to WhatsApp,
         // since that's the channel the business actually fulfills orders from.
         trackCheckoutEvent("checkout_failed", {
           reason: error instanceof Error ? error.name : "unknown",
           handoffMode: "ios_await",
         });
+        setManualWhatsAppUrl(whatsappUrl);
         window.location.href = whatsappUrl;
       } finally {
+        window.clearTimeout(iosTimeoutId);
         setIsSubmitting(false);
       }
       return;
@@ -899,9 +916,6 @@ function CheckoutContent() {
       );
     }
 
-    // Keep the manual fallback available even if saving the order is slow or fails.
-    setManualWhatsAppUrl(whatsappUrl);
-
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
 
@@ -913,6 +927,16 @@ function CheckoutContent() {
         signal: controller.signal,
       });
 
+      if (await handleOrderConflict(orderResponse)) {
+        window.clearTimeout(timeoutId);
+        setIsSubmitting(false);
+        try {
+          whatsappWindow?.close();
+        } catch {
+          // The original tab already shows the stock conflict.
+        }
+        return;
+      }
       if (!orderResponse.ok) throw new Error("save failed");
       const orderData: SavedOrder = await orderResponse.json();
       window.clearTimeout(timeoutId);
@@ -958,6 +982,7 @@ function CheckoutContent() {
       router.push(`/confirmation?order=${confirmationId}`);
     } catch (error) {
       window.clearTimeout(timeoutId);
+      setManualWhatsAppUrl(whatsappUrl);
       if (whatsappWindow && !whatsappWindow.closed) {
         renderWhatsAppHandoffWindow(whatsappWindow, "error");
       }
@@ -1071,6 +1096,12 @@ function CheckoutContent() {
         checkoutButtonLabel={checkoutButtonLabel}
         manualWhatsAppUrl={manualWhatsAppUrl}
         checkoutIssue={checkoutIssue}
+        onRemoveUnavailable={checkoutIssue?.unavailableItemIds?.length ? () => {
+          for (const item of items) {
+            if (checkoutIssue.unavailableItemIds?.includes(item.id)) removeItem(item.cartKey);
+          }
+          setCheckoutIssue(null);
+        } : undefined}
         onDismissCheckoutIssue={() => setCheckoutIssue(null)}
       />
     );

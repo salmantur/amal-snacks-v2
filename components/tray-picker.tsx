@@ -110,7 +110,7 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
 
   return (
     <div dir="rtl" className="flex h-full min-h-0 flex-col font-sans" style={{ backgroundColor: CREAM }}>
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
         <div className="relative h-[240px] w-full" style={{ background: `linear-gradient(150deg, ${CREAM_DEEP}, #dcc9ae)` }}>
           {currentImage ? (
             <Image src={currentImage} alt={item.name} fill sizes="480px" quality={78} className="object-cover" priority />
@@ -319,15 +319,15 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
       </div>
 
       <div
-        className="flex-shrink-0 px-5 pb-4 pt-3"
+        className="flex-shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
         style={{ backgroundColor: CREAM, borderTop: "1px solid rgba(24,26,34,0.08)", boxShadow: "0 -10px 22px -18px rgba(24,26,34,0.35)" }}
       >
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-3 rounded-full border px-2 py-1.5" style={{ borderColor: "#e4d9c6" }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 rounded-full border px-1" style={{ borderColor: "#e4d9c6" }}>
             <button
               type="button"
               onClick={() => setQuantity((q) => q + 1)}
-              className="flex h-8 w-8 items-center justify-center rounded-full"
+              className="flex h-11 w-11 items-center justify-center rounded-full"
               aria-label="زيادة الكمية"
               style={{ color: ACCENT }}
             >
@@ -339,7 +339,7 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-full"
+              className="flex h-11 w-11 items-center justify-center rounded-full"
               aria-label="تقليل الكمية"
               style={{ color: ACCENT }}
             >
@@ -360,7 +360,7 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
             type="button"
             onClick={handleAddToCart}
             disabled={addDisabled || addedFeedback}
-            className="h-[54px] flex-shrink-0 rounded-full px-6 text-[14px] font-black transition-all"
+            className="min-h-[50px] flex-shrink-0 rounded-full px-4 text-[14px] font-black motion-safe:transition-colors max-[359px]:basis-full"
             style={{
               backgroundColor: item.inStock === false || addDisabled ? "#e4d9c6" : addedFeedback ? "#2e6b46" : INK,
               color: item.inStock === false || addDisabled ? "#9a8f78" : "#ffffff",

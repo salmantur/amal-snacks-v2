@@ -87,7 +87,7 @@ function StepDots({ step, onBack }: { step: 1 | 2 | 3; onBack?: () => void }) {
     <span className="h-2 w-2 rounded-full" style={{ background: active ? DF_INK : DF_DOT_INACTIVE }} />
   )
   return (
-    <div className="flex flex-shrink-0 items-center gap-2.5 px-6 pb-4.5 pt-6.5">
+    <div className="flex flex-shrink-0 items-center gap-2.5 px-6 pb-4.5 pt-[max(1.625rem,env(safe-area-inset-top))]">
       {onBack ? (
         <button
           type="button"
@@ -134,7 +134,7 @@ function FulfillmentScreen({
   )
 
   return (
-    <div className="absolute inset-0 flex flex-col animate-fade-in" style={{ background: DF_SURFACE }}>
+    <div className="absolute inset-0 flex flex-col motion-safe:animate-fade-in" style={{ background: DF_SURFACE }}>
       <StepDots step={1} />
       <div className="flex-shrink-0 px-6 pb-2">
         <h1 className="font-serif-text m-0 text-right text-[32px] font-black leading-[1.1]" style={{ color: DF_INK }}>
@@ -143,7 +143,7 @@ function FulfillmentScreen({
           تستلم طلبك؟
         </h1>
       </div>
-      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-6 pb-5 pt-5.5" role="radiogroup" aria-label="طريقة الاستلام">
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-6 pb-5 pt-5.5" role="radiogroup" aria-label="طريقة الاستلام">
         <div
           role="radio"
           aria-checked={isDel}
@@ -205,7 +205,7 @@ function FulfillmentScreen({
           </p>
         </div>
       </div>
-      <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom))" }}>
+      <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
         <button
           type="button"
           onClick={() => onSelectFulfillment(isPickup ? "pickup" : "delivery")}
@@ -251,14 +251,14 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
   const deliveryUnavailable = !loadingDeliveryAreas && deliveryAreas.length === 0
 
   return (
-    <div className="absolute inset-0 flex flex-col animate-fade-in" style={{ background: DF_SURFACE }}>
+    <div className="absolute inset-0 flex flex-col motion-safe:animate-fade-in" style={{ background: DF_SURFACE }}>
       <StepDots step={2} onBack={onBack} />
       <div className="flex-shrink-0 px-6 pb-5">
         <h1 className="font-serif-text m-0 text-right text-[28px] font-black leading-[1.15]" style={{ color: DF_INK }}>
           أخبرنا بالتفاصيل
         </h1>
       </div>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-5">
         {!isPickup ? (
           <div className="flex flex-col gap-2">
             <button
@@ -415,7 +415,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
           </p>
         ) : null}
       </div>
-      <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom))" }}>
+      <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
         <button
           type="button"
           onClick={onGoToReview}
@@ -507,14 +507,14 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
   const scheduleSummary = deliveryInfo.scheduledTime || "لم يُحدَّد موعد بعد"
 
   return (
-    <div className="absolute inset-0 flex flex-col animate-fade-in" style={{ background: DF_SURFACE }}>
+    <div className="absolute inset-0 flex flex-col motion-safe:animate-fade-in" style={{ background: DF_SURFACE }}>
       <StepDots step={3} onBack={onBack} />
       <div className="flex-shrink-0 px-6 pb-5">
         <h1 className="font-serif-text m-0 text-right text-[28px] font-black leading-[1.15]" style={{ color: DF_INK }}>
           راجع طلبك قبل التأكيد
         </h1>
       </div>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-5">
         <div className="flex flex-col gap-2.5 rounded-[18px] p-5" style={{ background: DF_INK }}>
           <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_DARK_LABEL }}>
             طريقة الاستلام
@@ -628,7 +628,7 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
           </p>
         ) : null}
       </div>
-      <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom))" }}>
+      <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
         <p id="checkout-whatsapp-instructions" className="mb-2 text-center text-sm" style={{ color: DF_INK }}>
           اضغط «إرسال» داخل واتساب لإتمام الطلب.
         </p>
@@ -670,10 +670,10 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
   }, [phase, props.step, props.missingCheckoutSteps])
 
   return (
-    <div dir="rtl" className="min-h-screen" style={{ background: DF_SURFACE }}>
+    <div dir="rtl" className="min-h-dvh" style={{ background: DF_SURFACE }}>
       {props.actionFeedback ? (
         <div
-          className="fixed inset-x-4 z-[300] mx-auto max-w-[398px] rounded-2xl px-4 py-3 text-center text-[13px] font-bold text-white shadow-lg animate-fade-in"
+          className="fixed inset-x-4 z-[300] mx-auto max-w-[398px] rounded-2xl px-4 py-3 text-center text-[13px] font-bold text-white shadow-lg motion-safe:animate-fade-in"
           style={{ background: DF_INK, top: "max(1rem, env(safe-area-inset-top))" }}
           role="status"
           aria-live="polite"
@@ -682,7 +682,7 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
         </div>
       ) : null}
       <div className="mx-auto max-w-[430px] md:grid md:max-w-4xl md:grid-cols-[3fr_2fr] md:gap-8 md:px-6">
-        <div className="relative min-h-screen overflow-hidden">
+        <div className="relative h-dvh min-w-0 overflow-hidden">
           {phase === "fulfillment" ? (
             <FulfillmentScreen isPickup={props.isPickup} onSelectFulfillment={handleSelectFulfillment} />
           ) : props.step === 2 ? (

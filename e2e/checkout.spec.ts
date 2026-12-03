@@ -141,3 +141,18 @@ test("checkout offers pickup when delivery has no active areas", async ({ page }
   await expect(page).toHaveURL(/type=pickup/)
   await expect(page.getByText(/أقرب موعد للاستلام/)).toBeVisible()
 })
+
+test("checkout actions fit a short screen with reduced motion", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.setViewportSize({ width: 667, height: 375 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/checkout?type=pickup")
+  const next = page.getByRole("button", { name: /الاستمرار/ })
+  await expect(next).toBeInViewport({ ratio: 1 })
+  await next.click()
+  await expect(page.getByRole("button", { name: /مراجعة الطلب/ })).toBeInViewport({ ratio: 1 })
+  await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
+  await page.getByLabel("رقم الجوال").fill("0501112222")
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+  await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeInViewport({ ratio: 1 })
+})

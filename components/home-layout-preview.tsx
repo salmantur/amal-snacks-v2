@@ -19,7 +19,8 @@ import type { CateringCardColors } from "@/lib/catering-card-config"
 import { trapFocusOnTab } from "@/lib/dialog-focus"
 import { smartFilterMenuItems } from "@/lib/smart-search"
 import { cn } from "@/lib/utils"
-import { isTraySizeVariantItem } from "@/lib/tray-configurator"
+import { getSelectedTrayAddonTotal, getTrayAddonPrice } from "@/lib/tray-addons"
+import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurator"
 
 /**
  * Scroll-locks the page, traps focus, closes on Escape, and restores focus to
@@ -62,18 +63,6 @@ function useDialogA11y(open: boolean, setOpen: (open: boolean) => void) {
 }
 
 export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
-
-function parseVariantOption(raw: string, fallbackPrice: number): { label: string; price: number } {
-  const value = (raw || "").trim()
-  if (!value) return { label: "", price: fallbackPrice }
-  const [labelPart, pricePart] = value.split("::")
-  const label = (labelPart || value).trim()
-  const parsedPrice = Number((pricePart || "").replace(/[^\d.]/g, ""))
-  return {
-    label,
-    price: Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : fallbackPrice,
-  }
-}
 
 const EDITORIAL_INK = "oklch(16% 0.01 280)"
 const EDITORIAL_ACCENT = "oklch(56% 0.17 28)"
@@ -706,7 +695,8 @@ function EditorialPreview() {
   const selectedVariant = drawerHasSingleVariant
     ? drawerVariantOptions.find((opt) => opt.raw === drawerIngredients[0])
     : undefined
-  const drawerUnitPrice = selectedVariant?.price ?? selectedProduct?.price ?? 0
+  const drawerBasePrice = selectedVariant?.price ?? selectedProduct?.price ?? 0
+  const drawerUnitPrice = drawerBasePrice + getSelectedTrayAddonTotal(selectedProduct?.ingredients ?? [], drawerIngredients)
   const drawerDescription = selectedProduct?.description
 
   const openProduct = useCallback(
@@ -721,9 +711,8 @@ function EditorialPreview() {
       }
       setSelectedProduct(item)
       setDrawerQty(1)
-      const hasSingleVariant =
-        item.limit === 1 && (item.ingredients?.length ?? 0) > 0
-      setDrawerIngredients(hasSingleVariant && item.ingredients ? [item.ingredients[0]] : [])
+      const firstOption = item.ingredients?.[0]
+      setDrawerIngredients(item.limit === 1 && firstOption && !getTrayAddonPrice(firstOption) ? [firstOption] : [])
       setDrawerOpen(true)
     },
     [router]
@@ -773,7 +762,7 @@ function EditorialPreview() {
   const quickAdd = useCallback(
     (item: MenuItem, e: MouseEvent) => {
       e.stopPropagation()
-      if (isTraySizeVariantItem(item)) {
+      if (isTraySizeVariantItem(item) || item.ingredients?.some(getTrayAddonPrice)) {
         openProduct(item)
         return
       }
@@ -794,7 +783,7 @@ function EditorialPreview() {
 
   const toggleDrawerIngredient = (raw: string) => {
     if (drawerHasSingleVariant) {
-      setDrawerIngredients([raw])
+      setDrawerIngredients((current) => getTrayAddonPrice(raw) && current.includes(raw) ? [] : [raw])
       return
     }
     setDrawerIngredients((prev) => {
@@ -1132,57 +1121,43 @@ function EditorialPreview() {
                 <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: EDITORIAL_MUTED_SOFT }}>
                   {drawerDescription}
                 </p>
-                <p className="mt-3.5 text-[19px] font-extrabold" style={{ color: EDITORIAL_MUTED }}>
+                <p aria-live="polite" className="mt-3.5 text-[19px] font-extrabold" style={{ color: EDITORIAL_MUTED }}>
                   <PriceWithRiyalLogo value={drawerUnitPrice} />
                 </p>
               </div>
 
-              {drawerHasSingleVariant ? (
-                <div className="px-5 pt-4">
-                  <div className="flex flex-wrap justify-end gap-2">
-                    {drawerVariantOptions.map((opt) => {
-                      const isSelected = drawerIngredients[0] === opt.raw
-                      return (
-                        <button
-                          key={opt.raw}
-                          type="button"
-                          onClick={() => toggleDrawerIngredient(opt.raw)}
-                          className="rounded-full px-4 py-2 text-[13px] font-bold transition-colors"
-                          style={{
-                            border: `1.5px solid ${isSelected ? EDITORIAL_INK : EDITORIAL_BORDER_STRONG}`,
-                            background: isSelected ? EDITORIAL_INK : "transparent",
-                            color: isSelected ? "#fff" : EDITORIAL_INK,
-                          }}
-                        >
-                          {opt.label} · <PriceWithRiyalLogo value={opt.price} />
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ) : null}
-
-              {drawerMultiOptions.length > 0 ? (
-                <div className="flex flex-wrap justify-end gap-2 px-5 pt-4">
-                  {drawerMultiOptions.map((opt) => {
-                    const isSelected = drawerIngredients.includes(opt.raw)
+              {(drawerHasSingleVariant ? drawerVariantOptions : drawerMultiOptions).length > 0 ? (
+                <fieldset className="grid gap-2 px-5 pt-4">
+                  <legend className="px-5 pt-3 text-sm font-extrabold">خيارات الطلب</legend>
+                  {(drawerHasSingleVariant ? drawerVariantOptions : drawerMultiOptions).map((option) => {
+                    const isSelected = drawerIngredients.includes(option.raw)
+                    const surcharge = getTrayAddonPrice(option.raw)
                     return (
                       <button
-                        key={opt.raw}
+                        key={option.raw}
                         type="button"
-                        onClick={() => toggleDrawerIngredient(opt.raw)}
-                        className="rounded-full px-4 py-2 text-[13px] font-bold transition-colors"
+                        onClick={() => toggleDrawerIngredient(option.raw)}
+                        aria-pressed={isSelected}
+                        className="flex min-h-14 items-center gap-3 rounded-2xl px-4 py-2.5 text-right text-sm font-bold motion-safe:transition-colors"
                         style={{
                           border: `1.5px solid ${isSelected ? EDITORIAL_INK : EDITORIAL_BORDER_STRONG}`,
                           background: isSelected ? EDITORIAL_INK : "transparent",
                           color: isSelected ? "#fff" : EDITORIAL_INK,
                         }}
                       >
-                        {opt.label}
+                        <span className="min-w-0 flex-1">{surcharge ? "مع الصينية" : option.label}</span>
+                        {surcharge ? (
+                          <span dir="ltr" className="flex shrink-0 items-center gap-1">
+                            + <PriceWithRiyalLogo value={surcharge} />
+                          </span>
+                        ) : drawerHasSingleVariant ? <PriceWithRiyalLogo value={option.price} /> : null}
+                        <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs">
+                          {isSelected ? "✓" : "+"}
+                        </span>
                       </button>
                     )
                   })}
-                </div>
+                </fieldset>
               ) : null}
             </div>
             <div className="flex flex-shrink-0 items-center gap-3 px-5 pb-[max(1.375rem,env(safe-area-inset-bottom))] pt-4">

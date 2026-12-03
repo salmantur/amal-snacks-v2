@@ -8,6 +8,7 @@ import { useCart, type MenuItem } from "@/components/cart-provider"
 import { cn } from "@/lib/utils"
 import { getEidRequiredHeaters } from "@/lib/eid-packages"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
+import { getSelectedTrayAddonTotal, getTrayAddonPrice } from "@/lib/tray-addons"
 import { trackStorefrontEvent } from "@/lib/storefront-events"
 import { parseVariantOption, getMenuStorageBase, normalizeMenuImageSrc, TRAY_ITEMS, TRAY_REQUIRED } from "@/lib/tray-configurator"
 
@@ -64,7 +65,7 @@ export function ProductDrawer({ product, open, onClose }: ProductDrawerProps) {
     if (!open || !product) return
     if (isTray || isEidPackage) return
     if (!hasIngredients || maxSelections !== 1 || !product.ingredients?.length) return
-    setSelectedIngredients([product.ingredients[0]])
+    if (!getTrayAddonPrice(product.ingredients[0])) setSelectedIngredients([product.ingredients[0]])
   }, [open, product, isTray, isEidPackage, hasIngredients, maxSelections])
 
   useEffect(() => {
@@ -103,22 +104,20 @@ export function ProductDrawer({ product, open, onClose }: ProductDrawerProps) {
   const trayComplete = traySelections.length === TRAY_REQUIRED
   const eidComplete = traySelections.length === eidRequired
 
-  const handleAddToCart = () => {
-    const selections =
-      isEidPackage || isTray
-        ? traySelections
-        : selectedIngredients.length > 0
-        ? selectedIngredients
-        : undefined
+  const basePrice =
+    !isTray && !isEidPackage && maxSelections === 1 && selectedIngredients.length === 1
+      ? parseVariantOption(selectedIngredients[0], product.price).price
+      : product.price
+  const trayAddonTotal = getSelectedTrayAddonTotal(product.ingredients ?? [], selectedIngredients)
+  const selectedVariantPrice = basePrice + trayAddonTotal
 
-    const displaySelections =
-      isTray || isEidPackage
-        ? selections
-        : selections?.map((raw) => parseVariantOption(raw, product.price).label).filter(Boolean)
-    const selectedVariantPrice =
-      !isTray && !isEidPackage && maxSelections === 1 && selectedIngredients.length === 1
-        ? parseVariantOption(selectedIngredients[0], product.price).price
-        : product.price
+  const handleAddToCart = () => {
+    const displaySelections = [
+      ...traySelections,
+      ...selectedIngredients
+        .filter((option) => (!isTray && !isEidPackage) || getTrayAddonPrice(option) > 0)
+        .map((option) => parseVariantOption(option, product.price).label),
+    ].filter(Boolean)
 
     addItem({ ...product, price: selectedVariantPrice }, quantity, displaySelections)
     trackStorefrontEvent("product_added_to_cart", {
@@ -132,10 +131,6 @@ export function ProductDrawer({ product, open, onClose }: ProductDrawerProps) {
     setTimeout(() => onClose(), 550)
   }
 
-  const selectedVariantPrice =
-    !isTray && !isEidPackage && maxSelections === 1 && selectedIngredients.length === 1
-      ? parseVariantOption(selectedIngredients[0], product.price).price
-      : product.price
   const menuStorageBase = getMenuStorageBase(product.image || "")
   const allImages = Array.from(
     new Set(
@@ -280,12 +275,17 @@ export function ProductDrawer({ product, open, onClose }: ProductDrawerProps) {
                   const isSelected = selectedIngredients.includes(ingredient)
                   const isDisabled = !isSelected && maxSelections > 0 && selectedIngredients.length >= maxSelections
                   const parsed = parseVariantOption(ingredient, product.price)
+                  const surcharge = getTrayAddonPrice(ingredient)
                   return (
                     <button type="button" key={ingredient} onClick={() => toggleIngredient(ingredient)} disabled={isDisabled} aria-pressed={isSelected} className={cn("flex items-center justify-between p-4 min-h-14 rounded-xl border-2 transition-all text-base touch-manipulation", isSelected ? "border-[var(--checkout-green)] bg-[#1e5631]/10 text-[var(--checkout-green)]" : "border-gray-200 bg-white text-[#1e293b]", isDisabled && "opacity-50 cursor-not-allowed")}>
                       {isSelected ? <Check className="h-4 w-4 flex-shrink-0" /> : null}
                       <div className="flex-1 text-right">
-                        <div>{parsed.label}</div>
-                        {ingredient.includes("::") ? (
+                        <div>{surcharge ? "مع الصينية" : parsed.label}</div>
+                        {surcharge ? (
+                          <div dir="ltr" className="mt-0.5 flex justify-end gap-1 text-xs">
+                            + <PriceWithRiyalLogo value={surcharge} />
+                          </div>
+                        ) : ingredient.includes("::") ? (
                           <div className="text-xs text-gray-500 mt-0.5">
                             <PriceWithRiyalLogo value={parsed.price} />
                           </div>
@@ -310,7 +310,7 @@ export function ProductDrawer({ product, open, onClose }: ProductDrawerProps) {
                 <Plus className="h-4 w-4" />
               </button>
             </div>
-            <span className="text-xl font-bold text-[#1e293b]">
+            <span aria-live="polite" className="text-xl font-bold text-[#1e293b]">
               <PriceWithRiyalLogo value={selectedVariantPrice * quantity} />
             </span>
           </div>

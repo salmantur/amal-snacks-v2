@@ -7,6 +7,7 @@ import type { CartItem, DeliveryInfo } from "@/components/cart-provider"
 import { TimePicker } from "@/components/time-picker"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import type { DeliveryArea } from "@/hooks/use-delivery-areas"
+import type { DeliveryDaySlots } from "@/lib/checkout-schedule"
 import type { ServiceWindow } from "@/lib/order-schedule-config"
 
 const DF_ACCENT = "oklch(62% 0.19 8)"
@@ -34,11 +35,14 @@ export interface DeliveryFlowEditorialProps {
   phoneError?: string
 
   deliveryAreas: DeliveryArea[]
+  loadingDeliveryAreas: boolean
   selectedArea: DeliveryArea | undefined
   onPickArea: (name: string) => void
   areaError?: string
 
   scheduledTime: string | null
+  scheduleDays: DeliveryDaySlots[]
+  loadingSchedule: boolean
   onScheduleChange: (value: string | null) => void
   minimumLeadTimeMinutes: number
   closedDates: string[]
@@ -223,10 +227,15 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
     phoneError,
     isPickup,
     deliveryAreas,
+    loadingDeliveryAreas,
     selectedArea,
+    deliveryFee,
+    onSelectFulfillment,
     onPickArea,
     areaError,
     scheduledTime,
+    scheduleDays,
+    loadingSchedule,
     onOpenSchedulePicker,
     deliveryAccuracyText,
     scheduleError,
@@ -235,6 +244,10 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
     onBack,
   } = props
   const [zonePickerOpen, setZonePickerOpen] = useState(false)
+  const firstDay = scheduleDays[0]
+  const earliestSlot = firstDay ? `${firstDay.date} - ${firstDay.slots[0]}` : null
+  const canShowSchedule = isPickup || Boolean(selectedArea)
+  const deliveryUnavailable = !loadingDeliveryAreas && deliveryAreas.length === 0
 
   return (
     <div className="absolute inset-0 flex flex-col animate-fade-in" style={{ background: DF_SURFACE }}>
@@ -245,50 +258,13 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
         </h1>
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
-        <div className="flex flex-col gap-4 rounded-[18px] p-5" style={{ background: DF_INK }}>
-          <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_DARK_LABEL }}>
-            01 — التواصل
-          </span>
-          <div>
-            <label className="sr-only" htmlFor="checkout-name">الاسم الكامل</label>
-            <input
-              id="checkout-name"
-              type="text"
-              autoComplete="name"
-              aria-invalid={Boolean(nameError)}
-              aria-describedby={nameError ? "checkout-name-error" : undefined}
-              value={deliveryInfo.name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="الاسم الكامل"
-              className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
-              style={{ borderBottom: `1.5px solid ${nameError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
-            />
-            {nameError ? <p id="checkout-name-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{nameError}</p> : null}
-          </div>
-          <div>
-            <label className="sr-only" htmlFor="checkout-phone">رقم الجوال</label>
-            <input
-              id="checkout-phone"
-              type="tel"
-              autoComplete="tel-national"
-              aria-invalid={Boolean(phoneError)}
-              aria-describedby={phoneError ? "checkout-phone-error" : undefined}
-              value={deliveryInfo.phone}
-              onChange={(e) => onPhoneChange(e.target.value)}
-              placeholder="رقم الجوال"
-              dir="ltr"
-              className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
-              style={{ borderBottom: `1.5px solid ${phoneError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
-            />
-            {phoneError ? <p id="checkout-phone-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{phoneError}</p> : null}
-          </div>
-        </div>
-
         {!isPickup ? (
           <div className="flex flex-col gap-2">
             <button
               type="button"
               onClick={() => setZonePickerOpen((v) => !v)}
+              aria-expanded={zonePickerOpen}
+              disabled={loadingDeliveryAreas || deliveryUnavailable}
               className="flex w-full items-center justify-between rounded-[18px] bg-transparent px-5 py-4.5"
               style={{ border: `1.5px solid ${areaError ? DF_ACCENT : DF_BORDER}` }}
             >
@@ -300,13 +276,29 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
               </span>
               <div className="text-right">
                 <span className="mb-1 block text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_STEP_LABEL }}>
-                  02 — المنطقة
+                  منطقة التوصيل
                 </span>
                 <span className="block text-[15px] font-extrabold" style={{ color: selectedArea ? DF_INK : DF_STEP_LABEL }}>
-                  {selectedArea ? `${selectedArea.name} — ${selectedArea.price} ر.س` : "اختر منطقة التوصيل"}
+                  {selectedArea?.name ?? "اختر منطقة التوصيل"}
                 </span>
               </div>
             </button>
+            {loadingDeliveryAreas ? <p role="status" className="px-1 text-sm">جاري تحميل مناطق التوصيل…</p> : null}
+            {selectedArea ? (
+              <p role="status" className="m-0 flex items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm font-semibold" style={{ background: DF_BLOCK_INACTIVE_BG, color: DF_INK }}>
+                رسوم التوصيل <PriceWithRiyalLogo value={deliveryFee} />
+              </p>
+            ) : null}
+            {deliveryUnavailable ? (
+              <div className="px-1 text-sm">
+                <p>التوصيل غير متاح حاليًا</p>
+                {!loadingSchedule && earliestSlot ? (
+                  <button type="button" onClick={() => onSelectFulfillment("pickup")} className="min-h-11 font-bold underline">
+                    الاستلام من المحل
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             {areaError ? <p className="m-0 px-1 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{areaError}</p> : null}
             {zonePickerOpen ? (
               <div className="max-h-[220px] overflow-y-auto rounded-[18px]" style={{ border: `1.5px solid ${DF_BORDER}` }}>
@@ -344,6 +336,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
           <button
             type="button"
             onClick={onOpenSchedulePicker}
+            disabled={loadingSchedule || !earliestSlot}
             className="flex w-full items-center justify-between rounded-[18px] bg-transparent px-5 py-4.5"
             style={{ border: `1.5px solid ${scheduleError ? DF_ACCENT : DF_BORDER}` }}
           >
@@ -352,18 +345,68 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
             </span>
             <div className="text-right">
               <span className="mb-1 block text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_STEP_LABEL }}>
-                03 — الموعد
+                الموعد
               </span>
               <span className="block text-[15px] font-extrabold" style={{ color: scheduledTime ? DF_INK : DF_STEP_LABEL }}>
                 {scheduledTime || "لا يوجد وقت محدد بعد"}
               </span>
             </div>
           </button>
+          {canShowSchedule ? (
+            <p role="status" className="m-0 px-1 text-sm font-semibold" style={{ color: DF_INK }}>
+              {loadingSchedule
+                ? "جاري التحقق من المواعيد…"
+                : earliestSlot
+                  ? `${isPickup ? "أقرب موعد للاستلام" : "أقرب موعد للتوصيل"}: ${earliestSlot}`
+                  : "لا توجد مواعيد متاحة حاليًا"}
+            </p>
+          ) : null}
           {scheduleError ? <p className="m-0 px-1 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{scheduleError}</p> : null}
         </div>
-        <p className="m-0 px-1 text-right text-[11.5px]" style={{ color: DF_STEP_LABEL }}>
-          {deliveryAccuracyText}
-        </p>
+        {canShowSchedule && !loadingSchedule && earliestSlot ? (
+          <p className="m-0 px-1 text-right text-[11.5px]" style={{ color: DF_STEP_LABEL }}>
+            {deliveryAccuracyText}
+          </p>
+        ) : null}
+
+        <div className="flex flex-col gap-4 rounded-[18px] p-5" style={{ background: DF_INK }}>
+          <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_DARK_LABEL }}>
+            التواصل
+          </span>
+          <div>
+            <label className="sr-only" htmlFor="checkout-name">الاسم الكامل</label>
+            <input
+              id="checkout-name"
+              type="text"
+              autoComplete="name"
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? "checkout-name-error" : undefined}
+              value={deliveryInfo.name}
+              onChange={(e) => onNameChange(e.target.value)}
+              placeholder="الاسم الكامل"
+              className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
+              style={{ borderBottom: `1.5px solid ${nameError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
+            />
+            {nameError ? <p id="checkout-name-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{nameError}</p> : null}
+          </div>
+          <div>
+            <label className="sr-only" htmlFor="checkout-phone">رقم الجوال</label>
+            <input
+              id="checkout-phone"
+              type="tel"
+              autoComplete="tel-national"
+              aria-invalid={Boolean(phoneError)}
+              aria-describedby={phoneError ? "checkout-phone-error" : undefined}
+              value={deliveryInfo.phone}
+              onChange={(e) => onPhoneChange(e.target.value)}
+              placeholder="رقم الجوال"
+              dir="ltr"
+              className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
+              style={{ borderBottom: `1.5px solid ${phoneError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
+            />
+            {phoneError ? <p id="checkout-phone-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{phoneError}</p> : null}
+          </div>
+        </div>
 
         {missingCheckoutSteps.length > 0 ? (
           <p className="m-0 px-1 text-right text-[11.5px]" style={{ color: DF_STEP_LABEL }}>
@@ -651,7 +694,7 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
           making it invisible or unclickable behind other screens despite z-index:200. A portal
           sidesteps that entirely. Real TimePicker drives value/slots/validation; its own
           trigger button is hidden (zero-size, plain overflow:hidden) since we open it via
-          openSignal from our own "03 — الموعد" row instead. */}
+          openSignal from our own "الموعد" row instead. */}
       {mounted
         ? createPortal(
             <div style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}>
@@ -661,6 +704,7 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
                 minMinutes={props.minimumLeadTimeMinutes}
                 required={false}
                 closedDates={props.closedDates}
+                scheduleDays={props.scheduleDays}
                 windows={props.windows}
                 openSignal={props.schedulePickerOpenSignal}
                 hideTrigger

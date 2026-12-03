@@ -8,6 +8,7 @@ import { formatNewOrderTelegramMessage, normalizeTelegramConfig, sendTelegramMes
 import { generateDeliveryDaySlots } from "@/lib/checkout-schedule"
 import { normalizeOrderScheduleConfig } from "@/lib/order-schedule-config"
 import { readJsonBody } from "@/lib/json-request"
+import { getSelectedTrayAddonTotal } from "@/lib/tray-addons"
 import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurator"
 
 const RATE_LIMIT_WINDOW_MS = 60_000
@@ -263,7 +264,7 @@ export async function POST(req: Request) {
         const selectedVariant = isSizedTray || (menuItem.limit === 1 && selectedIngredients.length === 1)
           ? selectedIngredients[0]
           : undefined
-        const price = selectedVariant
+        const sizePrice = selectedVariant
           ? options.map((option) => parseVariantOption(option, menuItem.price))
             .find((option) => option.label === selectedVariant)?.price ?? menuItem.price
           : menuItem.price
@@ -273,7 +274,7 @@ export async function POST(req: Request) {
           name: menuItem.name,
           nameEn: menuItem.name_en ?? "",
           quantity: item.quantity,
-          price,
+          price: sizePrice + getSelectedTrayAddonTotal(options, selectedIngredients),
           selectedIngredients,
         }
       })

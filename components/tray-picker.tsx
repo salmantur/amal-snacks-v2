@@ -203,8 +203,9 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
                     key={option.raw}
                     type="button"
                     onClick={() => setSizeIndex(index)}
+                    aria-pressed={on}
                     className={cn(
-                      "flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2.5 transition-colors"
+                      "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2.5 motion-safe:transition-colors"
                     )}
                     style={{
                       border: `1.5px solid ${on ? INK : "#e4d9c6"}`,
@@ -214,6 +215,7 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
                   >
                     <span className="text-[13px] font-extrabold">{getTraySizeChipLabel(option.parsed.label)}</span>
                     <span className="text-[10px] font-semibold opacity-70">{pieces ? `${pieces} قطعة` : option.parsed.label}</span>
+                    <PriceWithRiyalLogo value={option.parsed.price} className="text-xs font-bold" />
                   </button>
                 )
               })}

@@ -249,6 +249,36 @@ describe("POST /api/orders - server-side pricing", () => {
     }))
   })
 
+  it.each([
+    ["مع الصينية ( ٥٠ ريال )", 420, 50],
+    ["مع الصينية ٧٠ ريال +", 500, 70],
+  ])("adds the menu's optional tray fee once per product: %s", async (addon, base, surcharge) => {
+    const onRpcCall = vi.fn()
+    createClientMock.mockReturnValue(createMockSupabase({
+      menu: [{ id: "dates", name: "تمر محشى فاخر", category: "stuffed_dates", price: base, limit: 0, ingredients: [addon] }],
+      onRpcCall,
+    }))
+
+    const response = await POST(makeRequest({
+      customerArea: "استلام من المحل",
+      orderType: "pickup",
+      items: [
+        { id: "dates", quantity: 1 },
+        { id: "dates", quantity: 2, selectedIngredients: [addon, addon] },
+        { id: "dates", quantity: 1, selectedIngredients: ["مع الصينية ١ ريال"] },
+      ],
+    }, { "x-forwarded-for": uniqueIp() }))
+
+    expect(response.status).toBe(200)
+    const total = 4 * base + 2 * surcharge
+    expect(await response.json()).toMatchObject({
+      subtotal: total,
+      total,
+      items: [{ price: base }, { price: base + surcharge }, { price: base }],
+    })
+    expect(onRpcCall).toHaveBeenCalledWith("create_order", expect.objectContaining({ p_total: total }))
+  })
+
   it("falls back to the base price when the selected variant label has no match", async () => {
     const supabase = createMockSupabase({
       menu: [{ id: "juice", name: "عصير", price: 10, limit: 1, ingredients: ["صغير::10", "كبير::15"] }],

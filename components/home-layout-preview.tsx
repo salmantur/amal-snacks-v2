@@ -16,7 +16,7 @@ import { useMenu } from "@/hooks/use-menu"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
 import { CATERING_TIERS } from "@/lib/catering"
 import type { CateringCardColors } from "@/lib/catering-card-config"
-import { trapFocusOnTab } from "@/lib/dialog-focus"
+import { getFocusableElements, trapFocusOnTab } from "@/lib/dialog-focus"
 import { smartFilterMenuItems } from "@/lib/smart-search"
 import { cn } from "@/lib/utils"
 import { isTraySizeVariantItem } from "@/lib/tray-configurator"
@@ -41,7 +41,10 @@ function useDialogA11y(open: boolean, setOpen: (open: boolean) => void) {
     document.body.style.touchAction = "none"
 
     const focusTimeout = window.setTimeout(() => {
-      containerRef.current?.focus()
+      const dialog = containerRef.current
+      const firstControl = getFocusableElements(dialog)[0]
+      const focusTarget = firstControl ?? dialog
+      focusTarget?.focus({ preventScroll: true })
     }, 0)
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -54,7 +57,7 @@ function useDialogA11y(open: boolean, setOpen: (open: boolean) => void) {
       window.removeEventListener("keydown", handleKeyDown)
       document.body.style.overflow = previousOverflow
       document.body.style.touchAction = previousTouchAction
-      returnFocusRef.current?.focus()
+      returnFocusRef.current?.focus({ preventScroll: true })
     }
   }, [open, setOpen])
 
@@ -303,6 +306,18 @@ function EditorialCateringLanding({
 // "2a" reference card: image with an overlaid quick-add circle, name and price below.
 // No description - kept deliberately minimal, same layout for every grid on the home page
 // (search results, category browsing, and the best-sellers landing view).
+function ProductDetailsButton({ item, onOpen }: { item: MenuItem; onOpen: (item: MenuItem) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      aria-label={`تفاصيل ${item.name}`}
+      aria-haspopup={isTraySizeVariantItem(item) ? undefined : "dialog"}
+      className="absolute inset-0 z-[1] cursor-pointer scroll-mt-32 rounded-[20px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+    />
+  )
+}
+
 const EditorialProductCard = memo(function EditorialProductCard({
   item,
   isFlashed,
@@ -315,17 +330,15 @@ const EditorialProductCard = memo(function EditorialProductCard({
   onQuickAdd: (item: MenuItem, e: MouseEvent) => void
 }) {
   return (
-    <div
-      onClick={() => onOpen(item)}
-      className="cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
-    >
+    <div className="relative motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-1">
+      <ProductDetailsButton item={item} onOpen={onOpen} />
       <div className="relative overflow-hidden rounded-[20px]" style={{ aspectRatio: "1" }}>
         <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" />
         <button
           type="button"
           onClick={(e) => onQuickAdd(item, e)}
           aria-label={`إضافة ${item.name}`}
-          className="absolute left-2.5 top-2.5 flex h-11 w-11 items-center justify-center rounded-full border-none text-[15px] font-semibold leading-none backdrop-blur-md transition-transform active:scale-90"
+          className="absolute left-2.5 top-2.5 z-10 flex h-11 w-11 items-center justify-center rounded-full border-none text-[15px] font-semibold leading-none backdrop-blur-md transition-transform active:scale-90"
           style={{
             background: isFlashed ? EDITORIAL_INK : "rgba(255,255,255,0.85)",
             color: isFlashed ? "#fff" : EDITORIAL_INK,
@@ -362,7 +375,8 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
   onQuickAdd: (item: MenuItem, e: MouseEvent) => void
 }) {
   return (
-    <div onClick={() => onOpen(item)} className="flex w-full cursor-pointer flex-col gap-3.5">
+    <div className="relative flex w-full flex-col gap-3.5">
+      <ProductDetailsButton item={item} onOpen={onOpen} />
       <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]" style={{ boxShadow: "0 16px 32px -20px rgba(20,15,10,0.32)" }}>
         <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" sizes="(min-width: 1024px) 310px, (min-width: 768px) 50vw, 100vw" />
         <div
@@ -385,7 +399,7 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
           type="button"
           onClick={(e) => onQuickAdd(item, e)}
           aria-label={`إضافة ${item.name}`}
-          className="mt-1 flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors active:scale-[0.97]"
+          className="relative z-10 mt-1 flex h-11 w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors active:scale-[0.97]"
           style={{ background: isFlashed ? EDITORIAL_INK : EDITORIAL_ACCENT }}
         >
           {isFlashed ? "أُضيف ✓" : "أضف للطلب"}
@@ -990,8 +1004,8 @@ function EditorialPreview() {
           ) : (
             <div>
               <div
-                className="sticky z-[6] mt-1.5 py-2.5 backdrop-blur-[8px]"
-                style={{ top: 0, background: "oklch(98% 0.003 75 / 0.92)" }}
+                className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[6] mt-1.5 py-2.5 backdrop-blur-[8px]"
+                style={{ background: "oklch(98% 0.003 75 / 0.92)" }}
               >
                 <div className="flex gap-2 overflow-x-auto motion-safe:scroll-smooth px-5 pb-0.5">
                   {uiCategories.map((cat) => {
@@ -1119,7 +1133,7 @@ function EditorialPreview() {
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="إغلاق"
-                  className="absolute left-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border-none text-[15px] font-bold"
+                  className="absolute left-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border-none text-[15px] font-bold"
                   style={{ background: "rgba(255,255,255,0.92)", color: EDITORIAL_INK }}
                 >
                   ×

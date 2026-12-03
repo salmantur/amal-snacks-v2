@@ -66,13 +66,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <SheetTitle className="text-base font-bold text-admin-ink">القائمة</SheetTitle>
           </SheetHeader>
 
-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-            {ADMIN_NAV_ITEMS.map((item) => {
-              const isActive = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href)
+          <nav aria-label="لوحة التحكم" className="flex flex-1 flex-col gap-4 overflow-y-auto p-3">
+            {[{ label: "إدارة المتجر", items: ADMIN_NAV_ITEMS.slice(0, 4) }, { label: "الإعدادات", items: ADMIN_NAV_ITEMS.slice(4) }].map((group) => (
+            <section key={group.label} aria-label={group.label}>
+              <h2 className="mb-1 px-3 text-xs font-bold text-admin-muted">{group.label}</h2>
+              {group.items.map((item) => {
+              const isActive = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive ? "bg-admin-ink text-white" : "text-admin-ink hover:bg-admin-bg"
@@ -82,7 +86,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <span>{item.label}</span>
                 </Link>
               )
-            })}
+              })}
+            </section>
+            ))}
           </nav>
 
           <div className="flex flex-col gap-1 border-t border-admin-border-soft p-3">

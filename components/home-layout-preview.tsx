@@ -106,13 +106,13 @@ function EditorialBagIcon() {
   )
 }
 
-function EditorialProductImage({ src, alt, className }: { src?: string; alt: string; className?: string }) {
+function EditorialProductImage({ src, alt, className, sizes = "240px", eager = false }: { src?: string; alt: string; className?: string; sizes?: string; eager?: boolean }) {
   if (!src) {
     return <div className={cn("rounded-[inherit]", className)} style={{ background: EDITORIAL_IMG_BG }} />
   }
   return (
     <div className={cn("relative overflow-hidden rounded-[inherit]", className)} style={{ background: EDITORIAL_IMG_BG }}>
-      <Image src={src} alt={alt} fill sizes="240px" className="object-cover" />
+      <Image src={src} alt={alt} fill sizes={sizes} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className="object-cover" />
     </div>
   )
 }
@@ -302,90 +302,41 @@ const EditorialProductCard = memo(function EditorialProductCard({
   isFlashed,
   onOpen,
   onQuickAdd,
+  eager,
 }: {
   item: MenuItem
   isFlashed: boolean
   onOpen: (item: MenuItem) => void
   onQuickAdd: (item: MenuItem, e: MouseEvent) => void
+  eager?: boolean
 }) {
-  return (
-    <div
-      onClick={() => onOpen(item)}
-      className="cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
-    >
-      <div className="relative overflow-hidden rounded-[20px]" style={{ aspectRatio: "1" }}>
-        <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" />
-        <button
-          type="button"
-          onClick={(e) => onQuickAdd(item, e)}
-          aria-label={`إضافة ${item.name}`}
-          className="absolute left-2.5 top-2.5 flex h-[30px] w-[30px] items-center justify-center rounded-full border-none text-[15px] font-semibold leading-none backdrop-blur-md transition-transform active:scale-90"
-          style={{
-            background: isFlashed ? EDITORIAL_INK : "rgba(255,255,255,0.85)",
-            color: isFlashed ? "#fff" : EDITORIAL_INK,
-            boxShadow: "0 4px 10px rgba(0,0,0,0.12)",
-          }}
-        >
-          {isFlashed ? "✓" : "+"}
-        </button>
-      </div>
-      <div className="pt-4 text-right">
-        <h3 className="m-0 text-[15px] font-semibold leading-[1.3]" style={{ color: EDITORIAL_INK }}>
-          {item.name}
-        </h3>
-        <p className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-medium tracking-[0.02em]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
-          <PriceWithRiyalLogo value={item.price} />
-        </p>
-      </div>
-    </div>
-  )
-})
+  const hasOptions = Boolean(item.ingredients?.length)
+  const inStock = item.inStock !== false
+  const action = !inStock ? "غير متوفر" : hasOptions ? "اختر الخيارات" : isFlashed ? "أُضيف ✓" : "أضف للسلة"
 
-// "P1" reference card: full-width vertical layout with a translucent price badge, serif
-// name, description, and a labeled add button - used only for the "الأكثر طلبًا" landing
-// view, where the larger format and description give best-sellers more visual weight.
-const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
-  item,
-  isFlashed,
-  onOpen,
-  onQuickAdd,
-}: {
-  item: MenuItem
-  isFlashed: boolean
-  onOpen: (item: MenuItem) => void
-  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
-}) {
   return (
-    <div onClick={() => onOpen(item)} className="flex w-full cursor-pointer flex-col gap-3.5">
-      <div className="relative h-[280px] overflow-hidden rounded-[24px]" style={{ boxShadow: "0 16px 32px -20px rgba(20,15,10,0.32)" }}>
-        <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" />
-        <div
-          className="absolute left-3.5 top-3.5 flex h-8 items-center rounded-full px-3.5 text-[14px] font-extrabold backdrop-blur-md"
-          style={{ background: "rgba(255,255,255,0.88)", color: EDITORIAL_INK, boxShadow: "0 1px 2px rgba(0,0,0,0.06)" }}
-        >
-          <PriceWithRiyalLogo value={item.price} />
-        </div>
-      </div>
-      <div className="flex flex-col items-center gap-1.5 px-2 text-center">
-        <h3 className="font-serif-text m-0 text-[19px] font-black leading-[1.3]" style={{ color: EDITORIAL_INK }}>
-          {item.name}
-        </h3>
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white" style={{ borderColor: EDITORIAL_BORDER }}>
+      <button type="button" onClick={() => onOpen(item)} aria-label={`تفاصيل ${item.name}`} className="relative block aspect-square w-full overflow-hidden">
+        <EditorialProductImage src={item.image} alt="" className="absolute inset-0" eager={eager} sizes="(min-width: 1152px) 265px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" />
+      </button>
+      <div className="flex flex-1 flex-col items-start gap-2 p-2.5 sm:p-3">
+        <h3 className="m-0 line-clamp-2 text-[15px] font-bold leading-snug" style={{ color: EDITORIAL_INK }}>{item.name}</h3>
         {item.description ? (
-          <p className="m-0 text-[13.5px] leading-[1.7]" style={{ color: EDITORIAL_MUTED_SOFT }}>
-            {item.description}
-          </p>
+          <p className="m-0 line-clamp-2 text-xs leading-relaxed" style={{ color: EDITORIAL_MUTED_SOFT }}>{item.description}</p>
         ) : null}
+        <p className="mb-0 mt-auto text-sm font-bold" style={{ color: EDITORIAL_INK }}><PriceWithRiyalLogo value={item.price} /></p>
         <button
           type="button"
-          onClick={(e) => onQuickAdd(item, e)}
-          aria-label={`إضافة ${item.name}`}
-          className="mt-1 flex h-[42px] w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-[22px] text-[13px] font-bold leading-none text-white transition-colors active:scale-[0.97]"
-          style={{ background: isFlashed ? EDITORIAL_INK : EDITORIAL_ACCENT }}
+          onClick={(e) => hasOptions ? onOpen(item) : onQuickAdd(item, e)}
+          disabled={!inStock}
+          aria-label={`${action}: ${item.name}`}
+          className="min-h-11 w-full rounded-xl px-2 text-xs font-bold transition-colors disabled:opacity-60 sm:text-sm"
+          style={{ background: isFlashed ? EDITORIAL_INK : "oklch(94% 0.04 28)", color: isFlashed ? "white" : EDITORIAL_INK }}
         >
-          {isFlashed ? "أُضيف ✓" : "أضف للطلب"}
+          {action}
         </button>
       </div>
-    </div>
+    </article>
   )
 })
 
@@ -775,7 +726,7 @@ function EditorialPreview() {
   }
 
   const addFromDrawer = () => {
-    if (!selectedProduct) return
+    if (!selectedProduct || selectedProduct.inStock === false) return
     const selectedLabels = drawerIngredients.map((raw) => parseVariantOption(raw, selectedProduct.price).label).filter(Boolean)
     const itemToAdd = { ...selectedProduct, price: drawerUnitPrice }
     launchFlyToCart(itemToAdd.image, drawerImageRef.current)
@@ -796,9 +747,9 @@ function EditorialPreview() {
     // component - animate-fade-in on the fresh mount smooths that swap (and the
     // skeleton -> content swap on first load) instead of the content popping in instantly.
     <div className="min-h-screen animate-fade-in" dir="rtl" style={{ background: EDITORIAL_SURFACE }}>
-      <div className="mx-auto flex min-h-screen max-w-[430px] flex-col" style={{ background: EDITORIAL_SURFACE }}>
+      <div className={cn("mx-auto flex min-h-screen flex-col", isCateringMode ? "max-w-[430px]" : "max-w-6xl")} style={{ background: EDITORIAL_SURFACE }}>
         <div
-          className="fixed inset-x-0 top-0 z-40 mx-auto flex max-w-[430px] items-center justify-between px-5 pb-2.5 pt-[18px]"
+          className={cn("fixed inset-x-0 top-0 z-40 mx-auto flex items-center justify-between px-5 pb-2.5 pt-[18px]", isCateringMode ? "max-w-[430px]" : "max-w-6xl")}
           style={{ background: EDITORIAL_SURFACE }}
         >
           <button
@@ -857,7 +808,7 @@ function EditorialPreview() {
         ))}
 
         {addedPopup ? (
-          <div className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[430px]" style={{ top: 78 }}>
+          <div className={cn("pointer-events-none fixed inset-x-0 z-40 mx-auto", isCateringMode ? "max-w-[430px]" : "max-w-6xl")} style={{ top: 78 }}>
             <EditorialAddedPopup1a
               key={addedPopup.key}
               item={addedPopup.item}
@@ -876,45 +827,40 @@ function EditorialPreview() {
               {error}
             </div>
           ) : null}
-          <div className="px-5 pb-[22px] pt-5">
-            {isCateringMode ? (
+          <div className="px-5 pb-4 pt-2">
+            {isCateringMode ? <>
               <span
                 className="mb-2.5 inline-block rounded-full px-3.5 py-1.5 text-[11px] font-extrabold text-white"
                 style={{ background: EDITORIAL_ACCENT }}
               >
                 كاترينج المناسبات
               </span>
-            ) : (
-              <span
-                className="mb-2.5 block text-[11px] font-bold"
-                style={{ color: EDITORIAL_ACCENT }}
-              >
-                مأكولات وضيافة
-              </span>
-            )}
             <h1 className="font-serif-text m-0 text-[40px] font-black leading-[1.05]" style={{ color: EDITORIAL_INK }}>
               تُحضّر بحب
               <br />
               لمناسباتك
             </h1>
-            {isCateringMode && (
               <p className="mt-2.5 text-[13.5px] leading-[1.65]" style={{ color: EDITORIAL_MUTED_SOFT }}>
                 باقات كاترينج جاهزة لأي مناسبة — اختر باقتك، خصص أطباقك، وسنتولى الباقي حتى تسليم الطلب.
               </p>
+            </> : (
+              <h1 className="font-serif-text m-0 text-2xl font-black leading-tight sm:text-3xl" style={{ color: EDITORIAL_INK }}>قائمة أمل سناك</h1>
             )}
           </div>
 
           {!isCateringMode && (
             <div
-              className="relative mx-5 mb-5 flex items-center pb-2.5"
-              style={{ borderBottom: `1.5px solid ${EDITORIAL_INK}` }}
+              role="search"
+              className="relative mx-5 mb-3 flex min-h-12 items-center rounded-xl border bg-white px-3 focus-within:ring-2 focus-within:ring-primary"
+              style={{ borderColor: EDITORIAL_BORDER }}
             >
               <input
-                type="text"
+                type="search"
+                aria-label="ابحث في القائمة"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ابحث عن وجبتك المفضلة"
-                className="flex-1 border-none bg-transparent p-0 text-[15px] outline-none"
+                className="min-w-0 flex-1 border-none bg-transparent p-2 text-base outline-none"
                 style={{ color: EDITORIAL_INK }}
               />
               {isSearching ? (
@@ -922,7 +868,7 @@ function EditorialPreview() {
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="مسح البحث"
-                  className="border-none bg-transparent p-0 text-[16px] font-bold leading-none"
+                  className="h-11 w-11 border-none bg-transparent text-lg font-bold leading-none"
                   style={{ color: EDITORIAL_MUTED_FAINTER }}
                 >
                   ×
@@ -944,7 +890,7 @@ function EditorialPreview() {
                   لا توجد نتائج مطابقة لبحثك
                 </div>
               ) : null}
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 px-5 pb-3">
+              <div className="grid grid-cols-2 gap-3 px-5 pb-3 sm:grid-cols-3 lg:grid-cols-4">
                 {gridItems.map((item) => (
                   <EditorialProductCard
                     key={item.id}
@@ -976,7 +922,7 @@ function EditorialPreview() {
                         type="button"
                         onClick={() => selectCategory(cat.id)}
                         aria-pressed={isActive}
-                        className="flex-shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-[12.5px] font-bold transition-colors"
+                        className="min-h-11 flex-shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-bold transition-colors"
                         style={
                           isCateringPill
                             ? {
@@ -1013,11 +959,11 @@ function EditorialPreview() {
                   </h2>
 
                   {isLoading ? (
-                    <div className={isBestCategory ? "flex flex-col gap-8" : "grid grid-cols-2 gap-3.5"}>
-                      {(isBestCategory ? [1, 2, 3] : [1, 2, 3, 4]).map((i) => (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {[1, 2, 3, 4].map((i) => (
                         <div
                           key={i}
-                          className={cn("animate-pulse", isBestCategory ? "h-[280px] rounded-[24px]" : "aspect-square rounded-[14px]")}
+                          className="aspect-square animate-pulse rounded-2xl"
                           style={{ background: EDITORIAL_IMG_BG }}
                         />
                       ))}
@@ -1026,24 +972,13 @@ function EditorialPreview() {
                     <div className="px-6 py-10 text-center text-[13px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
                       لا توجد أصناف في هذا القسم حاليًا
                     </div>
-                  ) : isBestCategory ? (
-                    <div className="flex flex-col gap-8">
-                      {gridItems.map((item) => (
-                        <EditorialBestSellerCardP1
-                          key={item.id}
-                          item={item}
-                          isFlashed={flashId === item.id}
-                          onOpen={openProduct}
-                          onQuickAdd={quickAdd}
-                        />
-                      ))}
-                    </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-x-3.5 gap-y-5">
-                      {gridItems.map((item) => (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {gridItems.map((item, index) => (
                         <EditorialProductCard
                           key={item.id}
                           item={item}
+                          eager={isBestCategory && index === 0}
                           isFlashed={flashId === item.id}
                           onOpen={openProduct}
                           onQuickAdd={quickAdd}
@@ -1115,6 +1050,7 @@ function EditorialPreview() {
                         <button
                           key={opt.raw}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => toggleDrawerIngredient(opt.raw)}
                           className="rounded-full px-4 py-2 text-[13px] font-bold transition-colors"
                           style={{
@@ -1139,6 +1075,7 @@ function EditorialPreview() {
                       <button
                         key={opt.raw}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => toggleDrawerIngredient(opt.raw)}
                         className="rounded-full px-4 py-2 text-[13px] font-bold transition-colors"
                         style={{
@@ -1182,10 +1119,11 @@ function EditorialPreview() {
               <button
                 type="button"
                 onClick={addFromDrawer}
-                className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-full border-none text-[15px] font-extrabold text-white"
+                disabled={selectedProduct.inStock === false}
+                className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-full border-none text-[15px] font-extrabold text-white disabled:opacity-60"
                 style={{ background: EDITORIAL_INK }}
               >
-                أضف إلى السلة · <PriceWithRiyalLogo value={drawerTotal} />
+                {selectedProduct.inStock === false ? "غير متوفر" : <>أضف إلى السلة · <PriceWithRiyalLogo value={drawerTotal} /></>}
               </button>
             </div>
           </div>

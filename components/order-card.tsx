@@ -3,6 +3,7 @@
 import { Printer, Download } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Order } from "@/lib/data"
+import { ORDER_STATUS_LABELS } from "@/lib/order-workspace"
 
 interface OrderCardProps {
   order: Order
@@ -29,18 +30,22 @@ export function OrderCard({ order, onOpen, onPrint, onInvoice, printing }: Order
   const type = TYPE_META[order.orderType]
   const isPickup = order.orderType === "pickup"
   const urgent = order.status === "pending"
+  const cateringDate = /^تاريخ المناسبة: (\d{4}-\d{2}-\d{2})\s*$/m.exec(order.notes)?.[1]
+  const cateringTime = /^وقت التوصيل: (\d{2}:\d{2})\s*$/m.exec(order.notes)?.[1]
+  const appointment = order.scheduledTime || [cateringDate, cateringTime].filter(Boolean).join(" · ")
 
   return (
-    <div
-      onClick={() => onOpen(order)}
-      className="flex cursor-pointer flex-col gap-3 rounded-lg border border-admin-border bg-white p-[18px] transition-shadow hover:border-admin-ink/20 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+    <article
+      className="flex min-w-0 flex-col gap-3 rounded-xl border border-admin-border bg-white p-4"
       dir="rtl"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-baseline gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-admin-mono text-[15px] font-bold">#{order.orderNumber}</span>
           <span className="text-[11.5px] text-admin-muted-3">{getTimeAgo(order.createdAt)}</span>
-          {urgent ? <span className="inline-block h-1.5 w-1.5 rounded-full bg-admin-urgent" /> : null}
+          <span className={cn("rounded-full px-2 py-1 text-xs font-bold", urgent ? "bg-red-50 text-red-800" : "bg-admin-bg text-admin-ink")}>
+            {ORDER_STATUS_LABELS[order.status]}
+          </span>
         </div>
         <span className={cn("text-[11.5px] font-semibold", type.color)}>{type.label}</span>
       </div>
@@ -57,9 +62,9 @@ export function OrderCard({ order, onOpen, onPrint, onInvoice, printing }: Order
         </div>
       </div>
 
-      {order.scheduledTime ? (
+      {appointment ? (
         <div className="text-[12.5px] font-semibold text-admin-muted-2">
-          {isPickup ? "موعد الاستلام" : "موعد التوصيل"}: {order.scheduledTime}
+          {isPickup ? "موعد الاستلام" : "موعد التوصيل"}: {appointment}
         </div>
       ) : null}
 
@@ -77,29 +82,28 @@ export function OrderCard({ order, onOpen, onPrint, onInvoice, printing }: Order
         <span className="font-admin-mono text-base font-bold">{order.total} ر.س</span>
       </div>
 
-      <div className="flex gap-2">
+      <div className="mt-auto flex gap-2">
+        <button type="button" onClick={() => onOpen(order)} aria-label={`تفاصيل الطلب ${order.orderNumber}`} className="min-h-11 flex-1 rounded-lg bg-admin-ink px-2 text-sm font-bold text-white">
+          التفاصيل
+        </button>
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onPrint(order)
-          }}
+          onClick={() => onPrint(order)}
+          aria-label={`طباعة الطلب ${order.orderNumber}`}
           disabled={printing}
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-admin-border-soft bg-white p-[11px] text-[13.5px] font-semibold transition-colors hover:bg-admin-bg disabled:opacity-50"
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-admin-border-soft bg-white hover:bg-admin-bg disabled:opacity-50"
         >
           <Printer className="h-[15px] w-[15px]" />
         </button>
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onInvoice(order)
-          }}
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-admin-border-soft bg-white p-[11px] text-[13.5px] font-semibold transition-colors hover:bg-admin-bg"
+          onClick={() => onInvoice(order)}
+          aria-label={`فاتورة الطلب ${order.orderNumber}`}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-admin-border-soft bg-white hover:bg-admin-bg"
         >
           <Download className="h-[15px] w-[15px]" />
         </button>
       </div>
-    </div>
+    </article>
   )
 }

@@ -111,7 +111,7 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
   return (
     <div dir="rtl" className="flex h-full min-h-0 flex-col font-sans" style={{ backgroundColor: CREAM }}>
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-        <div className="relative h-[240px] w-full" style={{ background: `linear-gradient(150deg, ${CREAM_DEEP}, #dcc9ae)` }}>
+        <div className="relative h-[clamp(8rem,30dvh,15rem)] w-full" style={{ background: `linear-gradient(150deg, ${CREAM_DEEP}, #dcc9ae)` }}>
           {currentImage ? (
             <Image src={currentImage} alt={item.name} fill sizes="480px" quality={78} className="object-cover" priority />
           ) : (

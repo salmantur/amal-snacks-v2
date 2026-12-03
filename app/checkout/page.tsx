@@ -119,7 +119,7 @@ function renderWhatsAppHandoffWindow(
     state === "saving"
       ? {
           title: "جاري حفظ الطلب",
-          description: "سنفتح واتساب مباشرة بعد حفظ الطلب.",
+          description: "سنفتح واتساب بعد حفظ الطلب. اضغط «إرسال» داخل واتساب لإتمام الطلب.",
           badge: "الخطوة 1 من 2",
           action: "",
           statusClass: "is-saving",
@@ -128,7 +128,7 @@ function renderWhatsAppHandoffWindow(
         ? {
             title: "تم حفظ الطلب",
             description:
-              "جاري فتح واتساب الآن. إذا لم ينتقل تلقائيًا، استخدم الزر بالأسفل.",
+              "اضغط «إرسال» داخل واتساب لإتمام الطلب. إذا لم يفتح تلقائيًا، استخدم الزر بالأسفل.",
             badge: "الخطوة 2 من 2",
             action: whatsappUrl
               ? `<a class="action" href="${whatsappUrl}">فتح واتساب يدويًا</a>`
@@ -719,8 +719,8 @@ function CheckoutContent() {
     selectedArea,
   ]);
   const checkoutButtonLabel = isSubmitting
-    ? "جاري الإرسال..."
-    : "إتمام الطلب عبر واتساب";
+    ? "جاري حفظ الطلب…"
+    : "تأكيد الطلب";
 
   const goToReview = useCallback(() => {
     setSubmitted(true);
@@ -987,7 +987,7 @@ function CheckoutContent() {
       return (
         <main className={cn(theme.main, "flex flex-col items-center justify-center gap-4 p-6 text-center")} dir="rtl">
           <h1 className="text-2xl font-bold">طلبك جاهز للإرسال</h1>
-          <p className="text-muted-foreground">اضغط إرسال في واتساب لإتمام الطلب.</p>
+          <p className="text-muted-foreground">اضغط «إرسال» داخل واتساب لإتمام الطلب.</p>
           <Button asChild className="rounded-full px-8">
             <a href={savedMobileWhatsAppUrl} onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}>فتح واتساب يدويًا</a>
           </Button>

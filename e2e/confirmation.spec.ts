@@ -67,7 +67,7 @@ test.describe("Order confirmation page", () => {
     expect(openedUrl.origin + openedUrl.pathname).toBe(`https://wa.me/${WHATSAPP_NUMBER}`)
     expect(openedUrl.searchParams.get("text")).toBe(WHATSAPP_TEXT)
 
-    await expect(page.getByRole("button", { name: /فتح واتساب مرة أخرى/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: "فتح واتساب", exact: true })).toBeVisible()
   })
 
   test("does not auto-open WhatsApp again when waOpened=1 (desktop already handed off from checkout)", async ({
@@ -93,7 +93,7 @@ test.describe("Order confirmation page", () => {
     // Give any stray auto-open effect a moment to fire before asserting it didn't.
     await page.waitForTimeout(500)
     expect(await getOpens(page)).toEqual([])
-    await expect(page.getByRole("button", { name: /فتح واتساب مرة أخرى/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: "فتح واتساب", exact: true })).toBeVisible()
   })
 
   test("editing the WhatsApp message changes the text sent on the manual send button's click", async ({ page }) => {
@@ -125,7 +125,7 @@ test.describe("Order confirmation page", () => {
   test("shows a fallback message and disables sending when no wa param is present", async ({ page }) => {
     await page.goto(confirmationUrl({ name: "سلمان", area: "", total: "50", discount: "0", type: "pickup" }))
 
-    const sendButton = page.getByRole("button", { name: "إرسال الطلب عبر واتساب" })
+    const sendButton = page.getByRole("button", { name: "فتح واتساب", exact: true })
     await expect(sendButton).toBeDisabled()
   })
 
@@ -133,7 +133,7 @@ test.describe("Order confirmation page", () => {
     await installWindowOpenSpy(page)
     await page.goto(confirmationUrl({ wa: "https://example.com/?text=order" }))
 
-    await expect(page.getByRole("button", { name: "إرسال الطلب عبر واتساب" })).toBeDisabled()
+    await expect(page.getByRole("button", { name: "فتح واتساب", exact: true })).toBeDisabled()
     expect(await getOpens(page)).toEqual([])
   })
 })

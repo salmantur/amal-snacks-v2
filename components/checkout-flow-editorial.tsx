@@ -624,14 +624,18 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
         ) : null}
       </div>
       <div className="flex-shrink-0 px-6 pt-2" style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom))" }}>
+        <p id="checkout-whatsapp-instructions" className="mb-2 text-center text-sm" style={{ color: DF_INK }}>
+          اضغط «إرسال» داخل واتساب لإتمام الطلب.
+        </p>
         <button
           type="button"
           onClick={onConfirmOrder}
+          aria-describedby="checkout-whatsapp-instructions"
           disabled={isSubmitting}
           className="h-[58px] w-full rounded-2xl border-none text-[15px] font-extrabold text-white disabled:opacity-60"
           style={{ background: DF_ACCENT }}
         >
-          {checkoutButtonLabel} ←
+          {checkoutButtonLabel} <span aria-hidden="true">←</span>
         </button>
       </div>
     </div>

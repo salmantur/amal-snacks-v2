@@ -57,7 +57,8 @@ test("checkout uses saved prices and keeps customer details out of the confirmat
     }
   })
   await reviewPickupOrder(page)
-  await page.getByRole("button", { name: /إتمام الطلب عبر واتساب/ }).click()
+  await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toHaveAccessibleDescription("اضغط «إرسال» داخل واتساب لإتمام الطلب.")
+  await page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click()
 
   await expect(page).toHaveURL(/\/confirmation\?order=[\da-f-]+$/)
   await expect(page.getByText("عميل تجريبي", { exact: true })).toBeVisible()
@@ -90,7 +91,7 @@ test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves th
 
   const [handoff] = await Promise.all([
     page.waitForRequest((request) => new URL(request.url()).hostname === "wa.me"),
-    page.getByRole("button", { name: /إتمام الطلب عبر واتساب/ }).click(),
+    page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click(),
   ])
   await expect(page.getByRole("heading", { name: "طلبك جاهز للإرسال" })).toBeVisible()
   await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveAttribute("href", handoff.url())

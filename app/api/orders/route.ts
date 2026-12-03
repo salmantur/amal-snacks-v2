@@ -99,6 +99,7 @@ interface MenuRow {
     price: number
     ingredients?: string[] | string | null
     limit?: number | null
+    in_stock?: boolean | null
     making_time?: number | null
 }
 
@@ -173,7 +174,7 @@ export async function POST(req: Request) {
       const itemIds = Array.from(new Set(payload.items.map((item) => item.id)))
           const menuPromise = supabase
             .from("menu")
-            .select("id,name,name_en,category,price,ingredients,limit,making_time")
+            .select("id,name,name_en,category,price,ingredients,limit,making_time,in_stock")
             .in("id", itemIds)
           const settingsPromise = supabase
             .from("app_settings")
@@ -204,6 +205,13 @@ export async function POST(req: Request) {
                 })
               )
               return NextResponse.json({ error: "Unable to load menu prices" }, { status: 500 })
+      }
+
+      const unavailableItemIds = (menuRows as MenuRow[])
+        .filter((row) => row.in_stock === false)
+        .map((row) => String(row.id))
+      if (unavailableItemIds.length > 0) {
+        return NextResponse.json({ error: "items_unavailable", unavailableItemIds }, { status: 409 })
       }
 
       const menuById = new Map<string, MenuRow>()

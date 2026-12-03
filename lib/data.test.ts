@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { generateCateringWhatsAppMessage } from "./data"
+import { generateCateringWhatsAppMessage, generatePickupWhatsAppMessage, generateWhatsAppMessage } from "./data"
 
 const order = {
   tierLabel: "الباقة العائلية",
@@ -58,5 +58,18 @@ describe("generateCateringWhatsAppMessage", () => {
     expect(message).toContain("*الإجمالي:* 1290 SAR")
     expect(message).not.toContain("إضافة حلا")
     expect(message).not.toContain("ملاحظات")
+  })
+})
+
+describe("regular checkout WhatsApp order references", () => {
+  const items = [{ name: "شاي", quantity: 1, price: 15 }]
+  const details = { name: "طلب تجريبي", phone: "٠٥٠٠٠٠٠٠٠٠", address: "", area: "الخبر", scheduledTime: null }
+
+  it.each([
+    ["delivery", (orderNumber?: number) => generateWhatsAppMessage(items, 15, details, 50, undefined, orderNumber)],
+    ["pickup", (orderNumber?: number) => generatePickupWhatsAppMessage(items, 15, details, undefined, orderNumber)],
+  ])("includes the saved reference for %s and omits it for a manual fallback", (_method, buildMessage) => {
+    expect(decodeURIComponent(buildMessage(1234))).toContain("*رقم الطلب:* #1234\n")
+    expect(decodeURIComponent(buildMessage())).not.toContain("*رقم الطلب:*")
   })
 })

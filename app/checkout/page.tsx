@@ -45,6 +45,7 @@ type CouponStatusTone = "success" | "error" | "info";
 type CheckoutIssueTone = "warning" | "error";
 type CheckoutMessageItems = Parameters<typeof generateWhatsAppMessage>[0];
 type SavedOrder = {
+  orderNumber?: number;
   subtotal?: number;
   deliveryFee?: number;
   total?: number;
@@ -776,10 +777,11 @@ function CheckoutContent() {
       subtotal: number,
       fee: number,
       discount: WhatsAppDiscountInfo,
+      orderNumber?: number,
     ) => {
       const encoded = isPickup
-        ? generatePickupWhatsAppMessage(messageItems, subtotal, deliveryInfo, discount)
-        : generateWhatsAppMessage(messageItems, subtotal, deliveryInfo, fee, discount);
+        ? generatePickupWhatsAppMessage(messageItems, subtotal, deliveryInfo, discount, orderNumber)
+        : generateWhatsAppMessage(messageItems, subtotal, deliveryInfo, fee, discount, orderNumber);
       return { message: decodeURIComponent(encoded), url: `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}` };
     };
 
@@ -790,7 +792,13 @@ function CheckoutContent() {
         code: order.codeApplied === undefined ? activeCouponCode : order.codeApplied,
       };
       return {
-        ...buildHandoff(order.items ?? cartItems, order.subtotal ?? totalPrice, order.deliveryFee ?? deliveryFee, discount),
+        ...buildHandoff(
+          order.items ?? cartItems,
+          order.subtotal ?? totalPrice,
+          order.deliveryFee ?? deliveryFee,
+          discount,
+          order.orderNumber,
+        ),
         discount,
       };
     };

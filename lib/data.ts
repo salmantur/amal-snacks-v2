@@ -130,6 +130,12 @@ export function formatOrderSelections(selections: string[] = []): string {
   }).filter(Boolean).join("، ")
 }
 
+function getOrderReferenceLine(orderNumber?: number): string {
+  return typeof orderNumber === "number" && Number.isSafeInteger(orderNumber) && orderNumber > 0
+    ? `*رقم الطلب:* #${orderNumber}\n`
+    : ""
+}
+
 // WhatsApp message generator
 export function generateWhatsAppMessage(
   items: { name: string; quantity: number; price: number; selectedIngredients?: string[] }[],
@@ -143,13 +149,15 @@ export function generateWhatsAppMessage(
     scheduledTime: string | null
   },
   deliveryFeeOverride?: number,
-  discount?: WhatsAppDiscountInfo
+  discount?: WhatsAppDiscountInfo,
+  orderNumber?: number
 ): string {
   const deliveryArea = deliveryAreas.find((area) => area.name === deliveryInfo.area)
   const deliveryFee = deliveryFeeOverride ?? deliveryArea?.price ?? 0
   const total = discount?.total ?? subtotal + deliveryFee
 
   let message = `*طلب جديد من أمل سناك*\n\n`
+  message += getOrderReferenceLine(orderNumber)
   message += `*الاسم:* ${deliveryInfo.name}\n`
   message += `*الهاتف:* ${deliveryInfo.phone}\n`
   message += `*المنطقة:* ${deliveryInfo.area}\n`
@@ -234,11 +242,13 @@ export function generatePickupWhatsAppMessage(
     name: string
     scheduledTime: string | null
   },
-  discount?: WhatsAppDiscountInfo
+  discount?: WhatsAppDiscountInfo,
+  orderNumber?: number
 ): string {
   const total = discount?.total ?? subtotal
 
   let message = `*طلب استلام من المحل - أمل سناك*\n\n`
+  message += getOrderReferenceLine(orderNumber)
   message += `*الاسم:* ${deliveryInfo.name}\n`
 
   if (deliveryInfo.scheduledTime) {

@@ -102,6 +102,31 @@ test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves th
   await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveAttribute("href", handoff.url())
 })
 
+test("checkout fields are readable and tappable on narrow phones", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto("/checkout?type=pickup")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+
+  const name = page.getByLabel("الاسم الكامل")
+  const phone = page.getByLabel("رقم الجوال")
+  for (const field of [name, phone]) {
+    expect(await field.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
+    expect((await field.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+  await name.fill("عميل تجريبي")
+  await phone.fill("0501112222")
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+
+  const coupon = page.getByRole("textbox", { name: "كود الخصم" })
+  expect(await coupon.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
+  expect((await coupon.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  const apply = page.getByRole("button", { name: "تطبيق" })
+  await coupon.scrollIntoViewIfNeeded()
+  await expect(coupon).toBeInViewport({ ratio: 1 })
+  await expect(apply).toBeInViewport({ ratio: 1 })
+})
+
 test("Telegram test rejects anonymous requests", async ({ request }) => {
   const response = await request.post("/api/notifications/telegram/test")
   expect(response.status()).toBe(401)

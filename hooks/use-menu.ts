@@ -7,6 +7,7 @@ import useSWR from "swr"
 import type { MenuItem } from "@/components/cart-provider"
 import { decodeMenuItems } from "@/lib/text"
 
+export const MENU_API_PATH = "/api/menu"
 const IS_DEV = process.env.NODE_ENV !== "production"
 
 const MENU_LOAD_ERROR = "تعذر تحميل القائمة. سنحاول مجددًا تلقائيًا."
@@ -36,7 +37,7 @@ const SWR_OPTIONS = {
 
 export function useMenu() {
   const { data, error, isLoading } = useSWR<{ data: MenuItem[]; error: string | null }>(
-    "/api/menu",
+    MENU_API_PATH,
     fetcher,
     SWR_OPTIONS,
   )

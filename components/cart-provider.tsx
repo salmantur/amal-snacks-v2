@@ -135,6 +135,7 @@ interface CartContextType {
   totalPrice: number
   deliveryInfo: DeliveryInfo
   setDeliveryInfo: (info: DeliveryInfo) => void
+  storageReady: boolean
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -244,8 +245,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totalPrice,
       deliveryInfo,
       setDeliveryInfo,
+      storageReady,
     }),
-    [items, addItem, replaceItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, deliveryInfo, setDeliveryInfo]
+    [items, addItem, replaceItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, deliveryInfo, setDeliveryInfo, storageReady]
   )
 
   return (

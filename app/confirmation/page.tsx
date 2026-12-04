@@ -120,7 +120,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
   return (
     <div
-      className={cn("min-h-dvh text-[#111111]", isEasy ? "bg-[#FFFDF9]" : "bg-white")}
+      className={cn("min-h-dvh text-[#111111]", isEasy ? "bg-[#FAF8F5]" : "bg-white")}
       style={{
         fontFamily: isEasy
           ? '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
@@ -227,14 +227,14 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 <h2
                   className={cn(
                     "m-0 text-[#111111]",
-                    isEasy ? "text-[20px] font-extrabold" : isAsos ? "text-[18px] font-extrabold" : "text-[18px] font-semibold text-[#1D1D1F]"
+                    isEasy ? "text-[18px] font-bold" : isAsos ? "text-[18px] font-extrabold" : "text-[18px] font-semibold text-[#1D1D1F]"
                   )}
                 >
                   ملخص الطلب
                 </h2>
-                <p className={cn("mt-0.5", isEasy ? "text-[15px] font-medium text-[#4A4543]" : "text-[13px] text-[#66666E]")}>
-                  راجع المعلومات بسرعة قبل الإرسال.
-                </p>
+                {!isEasy ? (
+                  <p className="mt-0.5 text-[13px] text-[#66666E]">راجع المعلومات بسرعة قبل الإرسال.</p>
+                ) : null}
               </div>
               <span
                 className={cn(
@@ -379,14 +379,14 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 <h2
                   className={cn(
                     "m-0 text-[#111111]",
-                    isEasy ? "text-[20px] font-extrabold" : isAsos ? "text-[18px] font-extrabold" : "text-[18px] font-semibold text-[#1D1D1F]"
+                    isEasy ? "text-[18px] font-bold" : isAsos ? "text-[18px] font-extrabold" : "text-[18px] font-semibold text-[#1D1D1F]"
                   )}
                 >
                   رسالة واتساب
                 </h2>
-                <p className={cn("mt-0.5", isEasy ? "text-[15px] font-medium text-[#4A4543]" : "text-[13px] text-[#66666E]")}>
-                  عدل الرسالة فقط إذا احتجت قبل الإرسال.
-                </p>
+                {!isEasy ? (
+                  <p className="mt-0.5 text-[13px] text-[#66666E]">عدل الرسالة فقط إذا احتجت قبل الإرسال.</p>
+                ) : null}
               </div>
               <button
                 type="button"

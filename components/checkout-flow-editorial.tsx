@@ -77,7 +77,7 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
 
   return (
-    <div className={design === "easy" ? "flex h-dvh flex-col overflow-hidden bg-[#FFFDF9]" : "flex h-dvh flex-col overflow-hidden bg-white"}>
+    <div className={design === "easy" ? "flex h-dvh flex-col overflow-hidden bg-[#FAF8F5]" : "flex h-dvh flex-col overflow-hidden bg-white"}>
       <PreviewDesignSwitcher
         design={design}
         onChange={setDesign}

@@ -307,26 +307,26 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
   }
 
   const ctaStyle = isEasy
-    ? { background: "#A82B52", color: "#FFFFFF" }
+    ? { background: "#C23862", color: "#FFFFFF" }
     : isAsos
       ? { background: "#018849", color: "#FFFFFF" }
       : { background: "#0071E3", color: "#FFFFFF" }
 
   const backButtonClass = isEasy
-    ? "mb-4 inline-flex min-h-11 items-center gap-1 rounded-[12px] border-[1.5px] border-[#CFC6B8] bg-[#F4EFE6] px-3.5 text-[15px] font-bold text-[#111111]"
+    ? "mb-4 inline-flex min-h-11 items-center gap-1 rounded-[12px] border border-[#E5DFD6] bg-white px-3.5 text-sm font-bold text-[#1A1718]"
     : "mb-4 inline-flex min-h-11 items-center gap-1 border-none bg-transparent p-0 text-sm font-medium"
 
   const inputClass = isEasy
-    ? "mt-1.5 h-14 rounded-[14px] border-[1.5px] border-[#CFC6B8] bg-[#FFFDF9] text-[18px] text-[#111111]"
+    ? "mt-1.5 h-12 rounded-[12px] border border-[#E5DFD6] bg-white text-base text-[#1A1718]"
     : isAsos
       ? "mt-1.5 h-12 rounded-none border-[#D4D4D8] bg-white text-base"
       : "mt-1.5 h-12 rounded-[12px] border-[#86868B] bg-white text-base"
 
-  const labelClass = isEasy ? "text-[16px] font-bold text-[#111111]" : "text-[13px] font-medium text-[#1D1D1F]"
+  const labelClass = isEasy ? "text-sm font-bold text-[#1A1718]" : "text-[13px] font-medium text-[#1D1D1F]"
 
   return (
     <div
-      className={cn("min-h-dvh", isEasy ? "bg-[#FFFDF9] text-[#111111]" : "bg-white text-[#1D1D1F]")}
+      className={cn("min-h-dvh", isEasy ? "bg-[#FAF8F5] text-[#1A1718]" : "bg-white text-[#1D1D1F]")}
       dir="rtl"
       style={{ fontFamily: isEasy ? EASY_FONT : isAsos ? ASOS_FONT : APPLE_FONT }}
     >

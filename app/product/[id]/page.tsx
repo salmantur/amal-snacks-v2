@@ -34,7 +34,7 @@ function ProductPageContent() {
       <div
         className={
           isEasy
-            ? "flex min-h-dvh items-center justify-center bg-[#FFFDF9] text-[18px] font-bold text-[#4A4543]"
+            ? "flex min-h-dvh items-center justify-center bg-[#FAF8F5] text-sm font-bold text-[#6B6566]"
             : "flex min-h-dvh items-center justify-center bg-white text-sm text-[#6E6E73]"
         }
         dir="rtl"
@@ -50,13 +50,13 @@ function ProductPageContent() {
       <div
         className={
           isEasy
-            ? "flex min-h-dvh flex-col items-center justify-center gap-5 bg-[#FFFDF9] p-6 text-center"
+            ? "flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#FAF8F5] p-6 text-center"
             : "flex min-h-dvh flex-col items-center justify-center gap-4 bg-white p-6 text-center"
         }
         dir="rtl"
         style={{ fontFamily: activeFont }}
       >
-        <p className={isEasy ? "text-[18px] font-bold text-[#111111]" : "text-sm text-[#6E6E73]"}>
+        <p className={isEasy ? "text-sm font-bold text-[#1A1718]" : "text-sm text-[#6E6E73]"}>
           {!item ? "لم يتم العثور على هذا المنتج." : "هذا المنتج لا يدعم صفحة العرض هذه حاليًا."}
         </p>
         <button
@@ -64,7 +64,7 @@ function ProductPageContent() {
           onClick={() => router.push(menuReturnHref)}
           className={
             isEasy
-              ? "min-h-14 rounded-[16px] border-none bg-[#A82B52] px-8 text-[17px] font-extrabold text-white"
+              ? "min-h-12 rounded-[14px] border-none bg-[#C23862] px-6 text-sm font-bold text-white"
               : isAsos
                 ? "min-h-11 border-none bg-[#111111] px-6 text-sm font-extrabold text-white"
                 : "min-h-11 rounded-[10px] border-none bg-[#0071E3] px-6 text-sm font-normal text-white"
@@ -77,7 +77,7 @@ function ProductPageContent() {
   }
 
   return (
-    <div className={isEasy ? "flex h-dvh flex-col overflow-hidden bg-[#FFFDF9]" : "flex h-dvh flex-col overflow-hidden bg-white"}>
+    <div className={isEasy ? "flex h-dvh flex-col overflow-hidden bg-[#FAF8F5]" : "flex h-dvh flex-col overflow-hidden bg-white"}>
       <PreviewDesignSwitcher
         design={design}
         onChange={setDesign}
@@ -87,14 +87,14 @@ function ProductPageContent() {
       <div
         className={
           isEasy
-            ? "min-h-0 flex-1 overflow-hidden bg-[#FFFDF9] md:bg-[#F4EFE6] md:py-5"
+            ? "min-h-0 flex-1 overflow-hidden bg-[#FAF8F5] md:bg-[#F2EDE4] md:py-5"
             : "min-h-0 flex-1 overflow-hidden bg-white md:bg-[#F5F5F7] md:py-5"
         }
       >
         <div
           className={
             isEasy
-              ? "mx-auto h-full w-full overflow-hidden bg-[#FFFDF9] md:max-w-[560px] md:rounded-[24px] md:border-[1.5px] md:border-[#CFC6B8] md:shadow-[0_20px_50px_-24px_rgba(17,17,17,0.18)]"
+              ? "mx-auto h-full w-full overflow-hidden bg-[#FAF8F5] md:max-w-[520px] md:rounded-[24px] md:border md:border-[#E5DFD6] md:shadow-[0_20px_50px_-24px_rgba(26,23,24,0.16)]"
               : isAsos
                 ? "mx-auto h-full w-full overflow-hidden bg-white md:max-w-[520px] md:border md:border-[#E5E5E8]"
                 : "mx-auto h-full w-full overflow-hidden bg-white md:max-w-[520px] md:rounded-[28px] md:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.18)]"

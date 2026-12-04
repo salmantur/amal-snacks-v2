@@ -56,7 +56,7 @@ export function usePreviewDesign() {
 
   // Keep browser chrome theme-color synced cleanly
   useEffect(() => {
-    const color = design === "easy" ? "#FFFDF9" : "#FFFFFF"
+    const color = design === "easy" ? "#FAF8F5" : "#FFFFFF"
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement("meta")
@@ -93,7 +93,7 @@ export function usePreviewDesign() {
 const DESIGN_TABS: { id: PreviewDesignMode; label: string }[] = [
   { id: "apple", label: "١ · Apple" },
   { id: "asos", label: "٢ · ASOS" },
-  { id: "easy", label: "٣ · سهل ومريح" },
+  { id: "easy", label: "٣ · سريع" },
 ]
 
 export function PreviewDesignSwitcher({

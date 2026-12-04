@@ -53,16 +53,15 @@ const BERRY_BLUSH = "#FDF1F4"
 const BERRY_BORDER = "#E5DFD6"
 const BERRY_GREEN = "#2E6F52"
 
-// Senior-Friendly AAA High-Contrast Warm Paper Tokens
-const EASY_CANVAS = "#FFFDF9"
-const EASY_SURFACE = "#F4EFE6"
-const EASY_INK = "#111111"
-const EASY_MUTED = "#4A4543"
-const EASY_BORDER = "#CFC6B8"
-const EASY_BERRY = "#A82B52"
+// Minimal Button-First Warm Amal Tokens (Style 3: سريع)
+const EASY_CANVAS = "#FAF8F5"
+const EASY_SURFACE = "#F2EDE4"
+const EASY_INK = "#1A1718"
+const EASY_MUTED = "#6B6566"
+const EASY_BORDER = "#E5DFD6"
+const EASY_BERRY = "#C23862"
 const EASY_BLUSH = "#FDF1F4"
-const EASY_GREEN = "#19613D"
-const EASY_GREEN_SOFT = "#EAF6EF"
+const EASY_GREEN = "#2E6F52"
 
 interface TrayPickerProps {
   item: MenuItem
@@ -233,7 +232,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           }
         >
           <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: EASY_GREEN }} />
-          <span>سهل ومريح</span>
+          <span>سريع</span>
         </button>
       </div>
     </div>
@@ -341,7 +340,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
   ) : null
 
   // =========================================================================
-  // STYLE 3: EASY SENIOR-FRIENDLY (AAA Contrast, Large Step Cards, Clear Text)
+  // STYLE 3: PURE BUTTON-ONLY MATRIX (Minimum Words, Zero Instructions)
   // =========================================================================
   if (isEasy) {
     return (
@@ -351,27 +350,24 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
         style={{ background: EASY_CANVAS, color: EASY_INK, fontFamily: EASY_FONT }}
       >
         <header
-          className="flex min-h-[60px] flex-shrink-0 items-center justify-between gap-3 border-b px-4 py-2"
+          className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b px-4"
           style={{ background: "#FFFFFF", borderColor: EASY_BORDER }}
         >
           <button
             type="button"
             onClick={onBack}
-            className="flex min-h-11 flex-shrink-0 items-center gap-1 rounded-[12px] px-3 text-[15px] font-bold"
-            style={{ background: EASY_SURFACE, border: `1.5px solid ${EASY_BORDER}`, color: EASY_INK }}
+            aria-label="رجوع"
+            className="-ms-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-none bg-transparent"
+            style={{ color: EASY_INK }}
           >
-            <ChevronRight className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-            <span>رجوع</span>
+            <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
           </button>
 
-          <h1 className="m-0 min-w-0 flex-1 truncate text-center text-[18px] font-extrabold" style={{ color: EASY_INK }}>
+          <h1 className="m-0 min-w-0 flex-1 truncate text-center text-[16px] font-bold" style={{ color: EASY_INK }}>
             {item.name}
           </h1>
 
-          <span
-            className="flex-shrink-0 rounded-[12px] px-3 py-1.5 text-[15px] font-extrabold"
-            style={{ background: EASY_BLUSH, border: `1.5px solid ${EASY_BERRY}`, color: EASY_BERRY }}
-          >
+          <span className="flex-shrink-0 text-[15px] font-extrabold" style={{ color: EASY_BERRY }}>
             <PriceWithRiyalLogo value={totalUnitPrice} />
           </span>
         </header>
@@ -379,17 +375,17 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
         {styleSwitcher}
 
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-          {/* Warm Framed Photo */}
-          <div className="px-4 pt-4">
+          {/* Compact Visual Photo Strip */}
+          <div className="px-4 pt-3">
             <div
-              className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px]"
-              style={{ background: EASY_SURFACE, border: `1.5px solid ${EASY_BORDER}` }}
+              className="relative aspect-[16/8.5] w-full overflow-hidden rounded-[20px]"
+              style={{ background: EASY_SURFACE }}
             >
               {currentImage ? (
-                <Image src={currentImage} alt={item.name} fill sizes="520px" quality={84} className="object-cover" priority />
+                <Image src={currentImage} alt={item.name} fill sizes="520px" quality={82} className="object-cover" priority />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center" style={{ color: EASY_MUTED }}>
-                  <ShoppingBag className="h-12 w-12" />
+                  <ShoppingBag className="h-10 w-10" />
                 </div>
               )}
 
@@ -399,96 +395,49 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                     type="button"
                     onClick={() => setImgIndex((i) => getPreviousIndex(i, allImages.length))}
                     aria-label="الصورة السابقة"
-                    className="absolute end-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#111111] shadow-md"
-                    style={{ border: `1.5px solid ${EASY_BORDER}` }}
+                    className="absolute end-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1718] shadow-sm"
                   >
-                    <ChevronLeft className="h-5 w-5" strokeWidth={2.2} />
+                    <ChevronLeft className="h-4 w-4" strokeWidth={2} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setImgIndex((i) => getNextIndex(i, allImages.length))}
                     aria-label="الصورة التالية"
-                    className="absolute start-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#111111] shadow-md"
-                    style={{ border: `1.5px solid ${EASY_BORDER}` }}
+                    className="absolute start-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1718] shadow-sm"
                   >
-                    <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+                    <ChevronRight className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </>
               ) : null}
             </div>
           </div>
 
-          {outOfStock ? (
-            <p className="m-0 px-4 pt-4 text-start text-[16px] font-extrabold" style={{ color: EASY_BERRY }}>
-              هذا الصنف غير متوفر حاليًا
-            </p>
-          ) : null}
-
-          {/* Step 1 — Large Full-Width Size Cards (Effortless to read & tap) */}
+          {/* 3 Tactile Size Buttons — Zero Headings, Zero Instructions */}
           {sizeOptions.length > 0 ? (
-            <section className="px-4 pt-5">
-              <div className="mb-3 flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold text-white"
-                  style={{ background: EASY_BERRY }}
-                >
-                  1
-                </span>
-                <h2 className="m-0 text-[20px] font-extrabold" style={{ color: EASY_INK }}>
-                  اختر حجم الصينية
-                </h2>
-              </div>
-
-              <div className="flex flex-col gap-3">
+            <section className="px-4 pt-3.5" aria-label="الحجم">
+              <div className="grid grid-cols-3 gap-2">
                 {sizeOptions.map((option, index) => {
                   const on = index === safeSizeIndex
                   const pieces = extractPieceCount(option.parsed.label)
-                  const perFlavor = pieces ? Math.round(Number(pieces) / TRAY_REQUIRED) : null
                   return (
                     <button
                       key={option.raw}
                       type="button"
                       onClick={() => setSizeIndex(index)}
                       aria-pressed={on}
-                      className="flex min-h-[76px] w-full items-center justify-between gap-3 rounded-[18px] px-4 py-3.5 text-start transition-all"
+                      className="flex min-h-[88px] flex-col items-center justify-center gap-0.5 rounded-[18px] px-2 py-2.5 text-center transition-all"
                       style={{
                         background: on ? EASY_BLUSH : "#FFFFFF",
-                        border: on ? `2.5px solid ${EASY_BERRY}` : `1.5px solid ${EASY_BORDER}`,
+                        border: on ? `2px solid ${EASY_BERRY}` : `1px solid ${EASY_BORDER}`,
                       }}
                     >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <span
-                          aria-hidden="true"
-                          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full"
-                          style={
-                            on
-                              ? { background: EASY_BERRY, color: "#FFFFFF" }
-                              : { background: "#FFFFFF", border: `2px solid ${EASY_BORDER}`, color: "transparent" }
-                          }
-                        >
-                          <Check className="h-4 w-4" strokeWidth={3} />
-                        </span>
-                        <div className="min-w-0">
-                          <span className="block text-[18px] font-extrabold leading-snug" style={{ color: on ? EASY_BERRY : EASY_INK }}>
-                            {getTraySizeChipLabel(option.parsed.label)}
-                            {pieces ? ` — ${pieces} قطعة` : ""}
-                          </span>
-                          {perFlavor ? (
-                            <span className="mt-0.5 block text-[14.5px] font-medium tabular-nums" style={{ color: EASY_MUTED }}>
-                              {perFlavor} قطعة من كل صنف تختاره
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <span
-                        className="flex-shrink-0 rounded-[12px] px-3 py-1.5 text-[17px] font-extrabold"
-                        style={{
-                          background: on ? EASY_BERRY : EASY_SURFACE,
-                          color: on ? "#FFFFFF" : EASY_INK,
-                        }}
-                      >
+                      <span className="text-[15px] font-bold" style={{ color: on ? EASY_BERRY : EASY_INK }}>
+                        {getTraySizeChipLabel(option.parsed.label)}
+                      </span>
+                      <span className="text-[11.5px] font-medium tabular-nums" style={{ color: on ? EASY_BERRY : EASY_MUTED }}>
+                        {pieces ? `${pieces} قطعة` : option.parsed.label}
+                      </span>
+                      <span className="mt-0.5 text-[16px] font-extrabold" style={{ color: on ? EASY_BERRY : EASY_INK }}>
                         <PriceWithRiyalLogo value={option.parsed.price} />
                       </span>
                     </button>
@@ -498,99 +447,49 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
             </section>
           ) : null}
 
-          {/* Step 2 — Sticky Clear Progress + Large Spacious Flavor Buttons */}
-          <section className="mt-6">
+          {/* Minimal Sticky Counter + 3-Column Tap-Only Flavor Buttons */}
+          <section className="mt-4" aria-label="الأصناف">
             <div
-              className="sticky top-0 z-20 border-y-[1.5px] px-4 py-3.5"
-              style={{ background: EASY_CANVAS, borderColor: EASY_BORDER }}
+              className="sticky top-0 z-20 px-4 pb-2.5 pt-2 backdrop-blur-xl"
+              style={{ background: "rgba(250,248,245,0.96)" }}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold text-white"
-                    style={{ background: full ? EASY_GREEN : EASY_BERRY }}
-                  >
-                    2
-                  </span>
-                  <h2 className="m-0 text-[19px] font-extrabold" style={{ color: EASY_INK }}>
-                    اضغط على {TRAY_REQUIRED} أصناف
-                  </h2>
-                </div>
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="text-[15px] font-extrabold tabular-nums"
+                  style={{ color: full ? EASY_GREEN : EASY_BERRY }}
+                >
+                  {full ? `${TRAY_REQUIRED} / ${TRAY_REQUIRED} ✓` : `${pickedCount} / ${TRAY_REQUIRED}`}
+                </span>
 
                 {pickedCount > 0 ? (
                   <button
                     type="button"
                     onClick={clearAllPicks}
-                    className="min-h-10 rounded-[10px] px-3 text-[13.5px] font-bold"
-                    style={{ background: "#FFFFFF", border: `1.5px solid ${EASY_BORDER}`, color: EASY_MUTED }}
+                    className="border-none bg-transparent p-0 text-[13px] font-bold"
+                    style={{ color: EASY_MUTED }}
                   >
-                    مسح الكل
+                    مسح
                   </button>
                 ) : null}
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between gap-2">
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className="text-[15.5px] font-extrabold tabular-nums"
-                  style={{ color: full ? EASY_GREEN : EASY_BERRY }}
-                >
-                  {full
-                    ? `ممتاز! اكتملت الصينية (${TRAY_REQUIRED} من ${TRAY_REQUIRED}) ✓`
-                    : `اخترت ${pickedCount} من ${TRAY_REQUIRED} — باقي ${remaining}`}
-                </span>
+              <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full" style={{ background: EASY_BORDER }} aria-hidden="true">
+                <div
+                  className="h-full rounded-full transition-all duration-300 ease-out"
+                  style={{
+                    width: `${progressPercent}%`,
+                    background: full ? EASY_GREEN : EASY_BERRY,
+                  }}
+                />
               </div>
-
-              <div className="mt-2 grid grid-cols-7 gap-1.5" aria-hidden="true">
-                {Array.from({ length: TRAY_REQUIRED }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="h-2.5 rounded-full transition-colors"
-                    style={{
-                      background: i < pickedCount ? (full ? EASY_GREEN : EASY_BERRY) : EASY_BORDER,
-                    }}
-                  />
-                ))}
-              </div>
-
-              {pickedCount > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {pickedEntries.map((entry) => (
-                    <button
-                      key={entry.en}
-                      type="button"
-                      onClick={() => togglePick(entry.index)}
-                      aria-label={`إزالة ${entry.ar}`}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-[14px] font-bold"
-                      style={{
-                        background: full ? EASY_GREEN_SOFT : EASY_BLUSH,
-                        border: `1.5px solid ${full ? EASY_GREEN : EASY_BERRY}`,
-                        color: full ? EASY_GREEN : EASY_BERRY,
-                      }}
-                    >
-                      <span>{entry.ar}</span>
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-
-              {nudgeMessage ? (
-                <p
-                  className="m-0 mt-2.5 rounded-[12px] px-3 py-2 text-start text-[14.5px] font-bold"
-                  style={{ background: EASY_BLUSH, color: EASY_BERRY }}
-                >
-                  {nudgeMessage}
-                </p>
-              ) : null}
             </div>
 
             <div
               className={cn(
-                "grid grid-cols-1 gap-3 px-4 pt-4 min-[380px]:grid-cols-2",
-                full ? "pb-[calc(6.5rem+env(safe-area-inset-bottom))]" : "pb-[max(2rem,env(safe-area-inset-bottom))]"
+                "grid grid-cols-3 gap-2 px-4 pt-1.5",
+                full ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-[max(1.75rem,env(safe-area-inset-bottom))]"
               )}
             >
               {indexedItems.map((snack) => {
@@ -603,42 +502,22 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                     onClick={() => togglePick(snack.index)}
                     aria-pressed={isOn}
                     className={cn(
-                      "flex min-h-[64px] items-center justify-between gap-2.5 rounded-[16px] px-4 py-3 text-start transition-all",
-                      locked && "opacity-45"
+                      "flex min-h-[52px] items-center justify-center rounded-[18px] px-2 py-2 text-center transition-all",
+                      locked && "opacity-35"
                     )}
                     style={{
                       background: isOn ? EASY_BLUSH : "#FFFFFF",
-                      border: isOn ? `2.5px solid ${EASY_BERRY}` : `1.5px solid ${EASY_BORDER}`,
+                      border: isOn ? `2px solid ${EASY_BERRY}` : `1px solid ${EASY_BORDER}`,
                       color: isOn ? EASY_BERRY : EASY_INK,
                     }}
                   >
-                    <span className="min-w-0 flex-1 text-[16px] font-bold leading-snug">
+                    <span className="text-[13px] font-bold leading-snug">
                       {snack.ar}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[10px]"
-                      style={
-                        isOn
-                          ? { background: EASY_BERRY, color: "#FFFFFF" }
-                          : { background: "#FFFFFF", border: `2px solid ${EASY_BORDER}`, color: "transparent" }
-                      }
-                    >
-                      <Check className="h-4 w-4" strokeWidth={3} />
                     </span>
                   </button>
                 )
               })}
             </div>
-
-            {!full && !outOfStock ? (
-              <p
-                className="m-0 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-[15.5px] font-bold"
-                style={{ color: EASY_MUTED }}
-              >
-                اختر {remaining} {remaining === 1 ? "صنف إضافي" : "أصناف إضافية"} لتظهر إضافة الصينية للسلة
-              </p>
-            ) : null}
           </section>
         </div>
 

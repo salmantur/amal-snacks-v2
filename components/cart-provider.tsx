@@ -127,6 +127,7 @@ const DEFAULT_DELIVERY_INFO: DeliveryInfo = {
 interface CartContextType {
   items: CartItem[]
   addItem: (item: MenuItem, quantity?: number, selectedIngredients?: string[]) => void
+  replaceItem: (cartKey: string, item: MenuItem, quantity: number, selectedIngredients?: string[]) => void
   removeItem: (cartKey: string) => void
   updateQuantity: (cartKey: string, quantity: number) => void
   clearCart: () => void
@@ -187,6 +188,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const replaceItem = useCallback((cartKey: string, item: MenuItem, quantity: number, selectedIngredients?: string[]) => {
+    setItems((current) => {
+      if (!current.some((line) => line.cartKey === cartKey && line.id === item.id)) return current
+      const nextKey = getCartKey(item.id, selectedIngredients)
+      const matching = nextKey === cartKey ? undefined : current.find((line) => line.cartKey === nextKey)
+      const updated = { ...item, cartKey: nextKey, quantity: quantity + (matching?.quantity ?? 0), selectedIngredients }
+      return current.filter((line) => line.cartKey !== matching?.cartKey)
+        .map((line) => line.cartKey === cartKey ? updated : line)
+    })
+  }, [])
+
   const removeItem = useCallback((cartKey: string) => {
     setItems((prev) => prev.filter((item) => item.cartKey !== cartKey))
   }, [])
@@ -224,6 +236,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       items,
       addItem,
+      replaceItem,
       removeItem,
       updateQuantity,
       clearCart,
@@ -232,7 +245,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       deliveryInfo,
       setDeliveryInfo,
     }),
-    [items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, deliveryInfo, setDeliveryInfo]
+    [items, addItem, replaceItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, deliveryInfo, setDeliveryInfo]
   )
 
   return (

@@ -85,6 +85,23 @@ describe("useCart", () => {
     expect(result.current.items[0].quantity).toBe(4)
   })
 
+  it("replaces an edited line and merges it with the same configuration at the latest price", () => {
+    const { result } = renderHook(() => useCart(), { wrapper })
+    act(() => {
+      result.current.addItem(sampleItem, 2, ["نعناع"])
+      result.current.addItem(sampleItem, 1)
+    })
+    act(() => {
+      result.current.replaceItem(getCartKey(sampleItem.id, ["نعناع"]), { ...sampleItem, price: 20 }, 2)
+    })
+    expect(result.current.items).toMatchObject([{ quantity: 3, price: 20, cartKey: getCartKey(sampleItem.id) }])
+    expect(result.current.totalPrice).toBe(60)
+    act(() => {
+      result.current.replaceItem("missing", sampleItem, 1)
+    })
+    expect(result.current.totalItems).toBe(3)
+  })
+
   it("treats the same ingredients in a different order as the same line item", () => {
     const { result } = renderHook(() => useCart(), { wrapper })
 

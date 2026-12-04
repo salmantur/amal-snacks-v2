@@ -2,36 +2,55 @@
 
 import { useMenuReturnHref } from "@/lib/menu-return"
 import { useParams, useRouter } from "next/navigation"
-import { useMenu } from "@/hooks/use-menu"
+import { useTransition } from "react"
+import { useSWRConfig } from "swr"
+import { MENU_API_PATH, useMenu } from "@/hooks/use-menu"
 import { TrayPicker } from "@/components/tray-picker"
+import { isTraySizeVariantItem } from "@/lib/tray-configurator"
 
 export default function ProductPage() {
   const menuReturnHref = useMenuReturnHref()
   const router = useRouter()
   const params = useParams<{ id: string }>()
-  const { menuItems, isLoading } = useMenu()
+  const { menuItems, error, isLoading } = useMenu()
+  const { mutate } = useSWRConfig()
+  const [isRetrying, startRetry] = useTransition()
   const item = menuItems.find((menuItem) => menuItem.id === params.id)
+  const loadFailed = !item && Boolean(error)
 
-  const hasIngredients = (item?.ingredients?.length || 0) > 0
-  const isTraySizeVariant =
-    item?.category === "trays" && item.limit === 1 && hasIngredients && (item.ingredients || []).some((ingredient) => ingredient.includes("::"))
-
-  if (isLoading) {
+  if (isLoading || isRetrying) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground" dir="rtl">
+      <div role="status" className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground" dir="rtl">
         جارِ التحميل...
       </div>
     )
   }
 
-  if (!item || !isTraySizeVariant) {
+  if (!item || !isTraySizeVariantItem(item)) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-6 text-center" dir="rtl">
-        <p className="text-sm text-muted-foreground">{!item ? "لم يتم العثور على هذا المنتج." : "هذا المنتج لا يدعم صفحة العرض هذه حاليًا."}</p>
+        {loadFailed ? (
+          <>
+            <p role="alert" className="text-sm text-muted-foreground">تعذّر تحميل المنتج. حاول مرة أخرى.</p>
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background"
+              onClick={() => startRetry(async () => {
+                await mutate(MENU_API_PATH).catch(() => {
+                  // useMenu reports the request error.
+                })
+              })}
+            >
+              إعادة المحاولة
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">{!item ? "لم يتم العثور على هذا المنتج." : "هذا المنتج لا يدعم صفحة العرض هذه حاليًا."}</p>
+        )}
         <button
           type="button"
           onClick={() => router.push(menuReturnHref)}
-          className="rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background"
+          className={loadFailed ? "min-h-11 px-5 text-sm font-bold underline" : "min-h-11 rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background"}
         >
           العودة للرئيسية
         </button>

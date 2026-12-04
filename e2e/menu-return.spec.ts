@@ -2,12 +2,15 @@ import { expect, test } from "@playwright/test"
 
 test("menu keeps the category, search and scroll after visiting checkout", async ({ page, isMobile }) => {
   const menu = Array.from({ length: 40 }, (_, i) => ({
-    id: String(i), name: `كعكة ${i}`, price: 12, category: "sweets", description: "", image: "",
+    id: String(i), name: `كعكة ${i}`, price: 12, category: "sweets", description: "", image: "", isFeatured: i === 0,
   }))
   await page.route("**/api/menu", route => route.fulfill({ json: { data: menu } }))
   await page.route(/^https:\/\/[^/]+\.supabase\.co\//, route => route.abort())
   await page.goto("/")
-  await page.getByRole("button", { name: "حلا", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "كعكة 0", exact: true })).toBeVisible()
+  const sweets = page.getByRole("button", { name: "حلا", exact: true })
+  await sweets.click()
+  await expect(sweets).toHaveAttribute("aria-pressed", "true")
   const search = page.getByRole("textbox", { name: "البحث في القائمة" })
   await search.pressSequentially("كعكة")
   await expect(search).toHaveValue("كعكة")

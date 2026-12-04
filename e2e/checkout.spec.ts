@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test"
 import { WHATSAPP_NUMBER } from "../lib/data"
 
-async function preparePickupCheckout(page: Page, includeCoffee = false) {
+async function preparePickupCheckout(page: Page, includeCoffee = false, scheduledTime: string | null = "اليوم 2 ديسمبر - 3:00 م") {
   await page.clock.setFixedTime(new Date("2026-12-02T09:00:00Z"))
-  await page.addInitScript((includeCoffee) => {
+  await page.addInitScript(({ includeCoffee, scheduledTime }) => {
     if (location.pathname !== "/checkout") return
 
     localStorage.setItem("amal_cart_items", JSON.stringify([
@@ -11,9 +11,9 @@ async function preparePickupCheckout(page: Page, includeCoffee = false) {
       ...(includeCoffee ? [{ id: "coffee", name: "قهوة", description: "", image: "", category: "drinks", price: 12, quantity: 1, cartKey: "coffee::" }] : []),
     ]))
     localStorage.setItem("amal_delivery_info", JSON.stringify({
-      name: "", phone: "", address: "", locationUrl: "", area: "", scheduledTime: "اليوم 2 ديسمبر - 3:00 م",
+      name: "", phone: "", address: "", locationUrl: "", area: "", scheduledTime,
     }))
-  }, includeCoffee)
+  }, { includeCoffee, scheduledTime })
   await page.route(/^https:\/\/[^/]+\.supabase\.co\//, (route) => route.abort())
   await page.route("**/api/orders", async (route) => {
     expect(route.request().postDataJSON()).toMatchObject({
@@ -214,4 +214,59 @@ test("mobile appointment picker lets customers book a real slot during opening h
   await page.getByLabel("رقم الجوال").fill("0501112222")
   await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
   await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeVisible()
+})
+
+test("mobile checkout focuses the missing contact field on review", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.setViewportSize({ width: 320, height: 480 })
+  await page.goto("/checkout?type=pickup")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+
+  const review = page.getByRole("button", { name: /مراجعة الطلب/ })
+  const name = page.getByLabel("الاسم الكامل")
+  const phone = page.getByLabel("رقم الجوال")
+  await review.click()
+  await expect(name).toBeFocused()
+  await expect(name).toBeInViewport({ ratio: 1 })
+  await expect(name).toHaveAccessibleDescription("الاسم مطلوب")
+
+  await name.fill("عميل تجريبي")
+  await review.click()
+  await expect(phone).toBeFocused()
+  await expect(phone).toBeInViewport({ ratio: 1 })
+  await expect(phone).toHaveAccessibleDescription("رقم الهاتف مطلوب")
+})
+
+test("mobile checkout takes customers to the delivery area before contact fields", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.setViewportSize({ width: 320, height: 480 })
+  await page.route("**/rest/v1/app_settings?*", async (route) => {
+    if (new URL(route.request().url()).searchParams.get("key") === "eq.delivery_areas") {
+      await route.fulfill({ json: { value: [{ id: "khobar", name: "الخبر", price: 50 }] } })
+    } else {
+      await route.abort()
+    }
+  })
+
+  await page.goto("/checkout?type=delivery")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  const area = page.getByRole("button", { name: /اختر منطقة التوصيل/ })
+  await expect(area).toBeEnabled()
+  await page.getByLabel("الاسم الكامل").scrollIntoViewIfNeeded()
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+  await expect(area).toBeFocused()
+  await expect(area).toBeInViewport({ ratio: 1 })
+  await expect(area).toHaveAccessibleDescription("اختر منطقة التوصيل من القائمة")
+})
+
+test("review opens the appointment picker when the available time is the only missing field", async ({ page }) => {
+  await preparePickupCheckout(page, false, null)
+  await page.setViewportSize({ width: 320, height: 480 })
+  await page.goto("/checkout?type=pickup")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
+  await page.getByLabel("رقم الجوال").fill("0501112222")
+  await expect(page.getByRole("button", { name: /الموعد/ })).toBeEnabled()
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+  await expect(page.getByRole("dialog", { name: "اختر الموعد" })).toBeVisible()
 })

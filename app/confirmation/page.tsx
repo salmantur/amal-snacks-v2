@@ -120,7 +120,11 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
   return (
     <div
       className="min-h-dvh bg-white text-[#111111]"
-      style={isAsos ? { fontFamily: "var(--font-asos-sans), var(--font-tajawal), sans-serif" } : undefined}
+      style={{
+        fontFamily: isAsos
+          ? "var(--font-asos-sans), var(--font-tajawal), sans-serif"
+          : '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif',
+      }}
     >
       <PreviewDesignSwitcher
         design={design}
@@ -152,7 +156,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 >
                   تم حفظ الطلب
                 </span>
-                <h1 className={cn("mt-2.5 text-[26px] font-extrabold leading-[1.15] text-[#111111]", !isAsos && "font-serif-text text-[28px] font-black")}>
+                <h1 className={cn("mt-2.5 text-[26px] leading-[1.15] text-[#111111]", isAsos ? "font-extrabold" : "text-[28px] font-semibold text-[#1D1D1F]")}>
                   طلبك جاهز للإرسال
                 </h1>
                 <p className="mt-1.5 text-sm leading-6 text-[#66666E]">
@@ -192,7 +196,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
           >
             <div className="flex items-center justify-between gap-3">
               <div className="text-start">
-                <h2 className={cn("m-0 text-[18px] font-extrabold text-[#111111]", !isAsos && "font-serif-text font-black")}>ملخص الطلب</h2>
+                <h2 className={cn("m-0 text-[18px] text-[#111111]", isAsos ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>ملخص الطلب</h2>
                 <p className="mt-0.5 text-[13px] text-[#66666E]">راجع المعلومات بسرعة قبل الإرسال.</p>
               </div>
               <span
@@ -283,7 +287,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
           >
             <div className="flex items-center justify-between gap-3">
               <div className="text-start">
-                <h2 className={cn("m-0 text-[18px] font-extrabold text-[#111111]", !isAsos && "font-serif-text font-black")}>رسالة واتساب</h2>
+                <h2 className={cn("m-0 text-[18px] text-[#111111]", isAsos ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>رسالة واتساب</h2>
                 <p className="mt-0.5 text-[13px] text-[#66666E]">عدل الرسالة فقط إذا احتجت قبل الإرسال.</p>
               </div>
               <button

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   ImageIcon,
   PlusCircle,
   Search,
@@ -693,8 +694,8 @@ export function HomeAppleDesign() {
     showAddedToCartPopup(itemToAdd, drawerQty)
   }
 
-  const scrollChaptersForward = () => {
-    chapterStripRef.current?.scrollBy({ left: -200, behavior: "smooth" })
+  const scrollChapters = (dir: 1 | -1) => {
+    chapterStripRef.current?.scrollBy({ left: dir * 220, behavior: "smooth" })
   }
 
   const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
@@ -859,77 +860,79 @@ export function HomeAppleDesign() {
           </div>
         ) : null}
 
-        {/* Apple Accessories Visual Photo Category Bar (3 crisp photo tiles + trailing chevron) */}
+        {/* Borderless Floating Apple Visual Chapter Nav (restored from d3c3458) */}
         {!isSearching ? (
-          <div className="mx-auto max-w-5xl px-4 pt-2.5">
-            <div
-              className="relative overflow-hidden rounded-[22px] bg-white py-4"
-              style={{ boxShadow: "0 2px 14px rgba(0,0,0,0.03)" }}
+          <div className="relative mx-auto max-w-5xl py-4">
+            <button
+              type="button"
+              onClick={() => scrollChapters(1)}
+              aria-label="الأقسام السابقة"
+              className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/90 shadow-sm sm:flex"
+              style={{ color: APPLE_MUTED }}
             >
-              <div
-                ref={chapterStripRef}
-                data-category-strip
-                className="flex snap-x items-start gap-2 overflow-x-auto px-3 pe-11 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {chapterCategories.map((cat) => {
-                  const isCatering = cat.id === CATERING_ID
-                  const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
-                  const thumbSrc = chapterThumbnails.get(cat.id)
-                  return (
-                    <button
-                      key={cat.id}
-                      data-cat-id={cat.id}
-                      type="button"
-                      onClick={() => selectCategory(cat.id)}
-                      aria-label={cat.label}
-                      aria-pressed={isActive}
-                      className="flex w-[98px] flex-shrink-0 snap-start flex-col items-center border-none bg-transparent p-0 text-center transition-transform active:scale-95"
-                    >
-                      <span
-                        className="relative block h-[76px] w-[76px] overflow-hidden rounded-[18px] transition-all"
-                        style={{
-                          background: APPLE_GRAY,
-                          boxShadow: isActive ? `0 0 0 2px ${APPLE_INK}` : "0 2px 10px rgba(0,0,0,0.05)",
-                          transform: isActive ? "scale(1.03)" : "none",
-                        }}
-                      >
-                        <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="76px" />
-                      </span>
-                      <span
-                        className="mt-2.5 line-clamp-2 w-full px-1 text-[13px] leading-[1.35]"
-                        style={{
-                          color: isActive ? APPLE_INK : APPLE_MUTED,
-                          fontWeight: isActive ? 600 : 400,
-                        }}
-                      >
-                        {cat.label}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 h-[2px] w-6 rounded-full transition-opacity"
-                        style={{
-                          background: APPLE_INK,
-                          opacity: isActive ? 1 : 0,
-                        }}
-                      />
-                    </button>
-                  )
-                })}
-              </div>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollChapters(-1)}
+              aria-label="الأقسام التالية"
+              className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/90 shadow-sm sm:flex"
+              style={{ color: APPLE_MUTED }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
 
-              {/* Trailing Soft White Fade + Clean Chevron Scroll Button (RTL-mirrored) */}
-              <button
-                type="button"
-                onClick={scrollChaptersForward}
-                aria-label="المزيد من الأقسام"
-                className="absolute inset-y-0 end-0 flex w-11 items-center justify-end border-none pe-2.5"
-                style={{
-                  background: "linear-gradient(to right, #FFFFFF 58%, rgba(255,255,255,0))",
-                  color: APPLE_MUTED,
-                }}
-              >
-                <ChevronLeft className="h-5 w-5" strokeWidth={1.7} />
-              </button>
+            <div
+              ref={chapterStripRef}
+              data-category-strip
+              className="flex gap-5 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {chapterCategories.map((cat) => {
+                const isCatering = cat.id === CATERING_ID
+                const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
+                const thumbSrc = chapterThumbnails.get(cat.id)
+                return (
+                  <button
+                    key={cat.id}
+                    data-cat-id={cat.id}
+                    type="button"
+                    onClick={() => selectCategory(cat.id)}
+                    aria-label={cat.label}
+                    aria-pressed={isActive}
+                    className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center transition-transform active:scale-95"
+                  >
+                    <span
+                      className="relative block h-16 w-16 overflow-hidden rounded-[14px] transition-transform"
+                      style={{
+                        background: APPLE_WHITE,
+                        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+                        transform: isActive ? "scale(1.04)" : "none",
+                      }}
+                    >
+                      <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
+                    </span>
+                    <span
+                      className="line-clamp-2 w-full pb-1 text-[12px] leading-[1.3]"
+                      style={{
+                        color: isActive ? APPLE_INK : APPLE_MUTED,
+                        fontWeight: isActive ? 600 : 400,
+                        borderBottom: isActive ? `2px solid ${APPLE_INK}` : "2px solid transparent",
+                      }}
+                    >
+                      {cat.label}
+                    </span>
+                    {cat.id === BEST_ID ? (
+                      <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
+                        الأكثر
+                      </span>
+                    ) : isCatering ? (
+                      <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
+                        جديد
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
             </div>
           </div>
         ) : null}

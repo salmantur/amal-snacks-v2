@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   ImageIcon,
   Minus,
   Plus,
@@ -944,8 +945,8 @@ export function HomeEasyDesign() {
     setMenuOpen(false)
   }, [])
 
-  const scrollCategoriesForward = () => {
-    categoryStripRef.current?.scrollBy({ left: -200, behavior: "smooth" })
+  const scrollCategories = (dir: 1 | -1) => {
+    categoryStripRef.current?.scrollBy({ left: dir * 220, behavior: "smooth" })
   }
 
   const showCateringView = !isSearching && activeCategory === CATERING_ID
@@ -1048,18 +1049,35 @@ export function HomeEasyDesign() {
       </div>
 
       <main className="mx-auto max-w-4xl px-4 pt-2.5">
-        {/* Apple-Style Visual Photo Category Bar (3 crisp photo tiles + trailing chevron) */}
+        {/* Borderless Floating Visual Chapter Nav (restored from d3c3458) */}
         {!isSearching ? (
-          <div
-            className="relative overflow-hidden rounded-[20px] bg-white py-4"
-            style={{ boxShadow: "0 2px 14px rgba(26,23,24,0.035)" }}
-          >
+          <div className="relative -mx-4 py-3">
+            <button
+              type="button"
+              onClick={() => scrollCategories(1)}
+              aria-label="الأقسام السابقة"
+              className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/90 shadow-sm sm:flex"
+              style={{ color: MUTED }}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollCategories(-1)}
+              aria-label="الأقسام التالية"
+              className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/90 shadow-sm sm:flex"
+              style={{ color: MUTED }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
             <div
               ref={categoryStripRef}
               data-category-strip
-              className="flex snap-x items-start gap-2 overflow-x-auto px-3 pe-11 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex gap-5 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {categories.map((cat) => {
+                const isCatering = cat.id === CATERING_ID
                 const active = activeCategory === cat.id
                 const thumbSrc = categoryThumbnails.get(cat.id)
                 return (
@@ -1070,18 +1088,18 @@ export function HomeEasyDesign() {
                     aria-label={cat.label}
                     aria-pressed={active}
                     onClick={() => selectCategory(cat.id)}
-                    className="flex w-[98px] flex-shrink-0 snap-start flex-col items-center border-none bg-transparent p-0 text-center transition-transform active:scale-95"
+                    className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center transition-transform active:scale-95"
                   >
                     <span
-                      className="relative block h-[76px] w-[76px] overflow-hidden rounded-[16px] transition-all"
+                      className="relative block h-16 w-16 overflow-hidden rounded-[14px] transition-transform"
                       style={{
-                        background: SAND,
-                        boxShadow: active ? `0 0 0 2px ${BERRY}` : "0 2px 10px rgba(26,23,24,0.06)",
-                        transform: active ? "scale(1.03)" : "none",
+                        background: SURFACE,
+                        boxShadow: "0 2px 10px rgba(26,23,24,0.06)",
+                        transform: active ? "scale(1.04)" : "none",
                       }}
                     >
                       {thumbSrc ? (
-                        <Image src={thumbSrc} alt="" fill sizes="76px" className="object-cover" />
+                        <Image src={thumbSrc} alt="" fill sizes="64px" className="object-cover" />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center" style={{ color: MUTED }}>
                           <ImageIcon className="h-6 w-6 opacity-40" aria-hidden="true" />
@@ -1089,39 +1107,28 @@ export function HomeEasyDesign() {
                       )}
                     </span>
                     <span
-                      className="mt-2.5 line-clamp-2 w-full px-1 text-[13px] leading-[1.35]"
+                      className="line-clamp-2 w-full pb-1 text-[12px] leading-[1.3]"
                       style={{
                         color: active ? INK : MUTED,
                         fontWeight: active ? 700 : 500,
+                        borderBottom: active ? `2px solid ${BERRY}` : "2px solid transparent",
                       }}
                     >
                       {cat.label}
                     </span>
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 h-[2px] w-6 rounded-full transition-opacity"
-                      style={{
-                        background: BERRY,
-                        opacity: active ? 1 : 0,
-                      }}
-                    />
+                    {cat.id === BEST_ID ? (
+                      <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: BERRY }}>
+                        الأكثر
+                      </span>
+                    ) : isCatering ? (
+                      <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: BERRY }}>
+                        جديد
+                      </span>
+                    ) : null}
                   </button>
                 )
               })}
             </div>
-
-            <button
-              type="button"
-              onClick={scrollCategoriesForward}
-              aria-label="المزيد من الأقسام"
-              className="absolute inset-y-0 end-0 flex w-11 items-center justify-end border-none pe-2.5"
-              style={{
-                background: "linear-gradient(to right, #FFFFFF 58%, rgba(255,255,255,0))",
-                color: MUTED,
-              }}
-            >
-              <ChevronLeft className="h-5 w-5" strokeWidth={1.7} />
-            </button>
           </div>
         ) : null}
 

@@ -4,6 +4,7 @@ import { formatOrderSelections } from "@/lib/data"
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
+import { ChevronDown } from "lucide-react"
 import type { CartItem, DeliveryInfo } from "@/components/cart-provider"
 import { TimePicker } from "@/components/time-picker"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
@@ -334,6 +335,17 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
           </div>
         ) : null}
 
+        <details className="group rounded-[18px] md:hidden" style={{ border: `1.5px solid ${DF_BORDER}` }}>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-[18px] px-4 py-3 text-sm font-bold [&::-webkit-details-marker]:hidden" style={{ color: DF_INK }}>
+            <span aria-live="polite" className="flex flex-1 flex-wrap items-center justify-between gap-x-3">
+              {props.isFinalTotalReady ? "الإجمالي" : "المجموع قبل التوصيل"}
+              <PriceWithRiyalLogo value={props.isFinalTotalReady ? props.grandTotal : props.totalPrice} />
+            </span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+          </summary>
+          <OrderSummary {...props} embedded />
+        </details>
+
         <div className="flex flex-col gap-2">
           <button
             type="button"
@@ -430,9 +442,12 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
   )
 }
 
-function OrderSummary({ isPickup, items, totalPrice, deliveryFee, totalDiscount, grandTotal, isFinalTotalReady }: DeliveryFlowEditorialProps) {
+function OrderSummary({ isPickup, items, totalPrice, deliveryFee, totalDiscount, grandTotal, isFinalTotalReady, embedded = false }: DeliveryFlowEditorialProps & { embedded?: boolean }) {
   return (
-    <div className="flex flex-col gap-3.5 rounded-[18px] p-5" style={{ border: `1.5px solid ${DF_BORDER}` }}>
+    <div
+      className={embedded ? "flex flex-col gap-3.5 border-t px-4 py-3" : "flex flex-col gap-3.5 rounded-[18px] border-[1.5px] p-5"}
+      style={{ borderColor: DF_BORDER }}
+    >
       <span className="text-right text-[10.5px] font-extrabold uppercase tracking-[1.5px]" style={{ color: DF_ACCENT }}>
         الطلب ({items.length})
       </span>
@@ -471,14 +486,14 @@ function OrderSummary({ isPickup, items, totalPrice, deliveryFee, totalDiscount,
           </span>
         </div>
       ) : null}
-      <div className="flex items-center justify-between">
+      {!embedded ? <div className="flex items-center justify-between">
         <span className="font-serif-text text-[18px] font-black" style={{ color: DF_INK }}>
           {isFinalTotalReady ? <PriceWithRiyalLogo value={grandTotal} /> : <PriceWithRiyalLogo value={totalPrice} />}
         </span>
         <span className="text-[14px] font-bold" style={{ color: DF_INK }}>
           {isFinalTotalReady ? "الإجمالي" : "المجموع قبل التوصيل"}
         </span>
-      </div>
+      </div> : null}
     </div>
   )
 }

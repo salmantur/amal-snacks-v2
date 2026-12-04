@@ -44,8 +44,10 @@ test("the tray back button returns to the menu from a shared product link", asyn
 
 test("the tray back button restores the menu search", async ({ page }) => {
   await page.goto("/")
+  await expect(page.getByRole("heading", { name: tray.name, exact: true })).toBeVisible()
   const search = page.getByRole("textbox", { name: "البحث في القائمة" })
   await search.fill(tray.name)
+  await expect(page).toHaveURL((url) => url.searchParams.get("q") === tray.name)
   await page.getByRole("button", { name: `اختر الخيارات: ${tray.name}`, exact: true }).click()
   await page.getByRole("button", { name: "رجوع" }).click()
   await expect(search).toHaveValue(tray.name)

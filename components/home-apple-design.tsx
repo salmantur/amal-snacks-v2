@@ -7,14 +7,14 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   ImageIcon,
+  PlusCircle,
   Search,
   ShoppingBag,
   Truck,
   X,
 } from "lucide-react"
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useCart, type MenuItem } from "@/components/cart-provider"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
@@ -33,14 +33,16 @@ import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurat
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
 const APPLE_WHITE = "#FFFFFF"
 const APPLE_GRAY = "#F5F5F7"
+const APPLE_CAPSULE = "#E8E8ED"
 const APPLE_INK = "#1D1D1F"
 const APPLE_MUTED = "#6E6E73"
 const APPLE_BLUE = "#0071E3" // WCAG AA 4.71:1 with white
-const APPLE_ORANGE = "#BF4800" // Apple's exact "New" eyebrow burnt-orange
+const APPLE_ORANGE = "#BF4800" // Apple's exact eyebrow burnt-orange
 const APPLE_BORDER = "#D2D2D7"
 const APPLE_BORDER_SOFT = "#E8E8ED"
-const APPLE_BORDER_STRONG = "#86868B"
 const APPLE_GREEN = "#1E6B45"
+
+const OPTION_DOT_SWATCHES = ["#9E5B6B", "#C5A880", "#7D8C75", "#5B6C82", "#3A3A3C"]
 
 const BEST_ID = "editorial_best"
 const CATERING_ID = "editorial_catering"
@@ -118,224 +120,231 @@ function updateMenuUrl(category: string | null, query: string) {
 }
 
 /**
- * Apple "iPhone Duo" Full-Width Hero Showcase Card (Apple Screenshot 5):
- * Calm #F5F5F7 rounded-[28px], generous top breathing room, SF Pro Semibold 600,
- * calm regular-weight dual pills ("اطلب الآن" + "التفاصيل"), and flush studio photo.
+ * Pure White Borderless Hero Showcase Card directly beneath the Capsule Switcher
+ * (Apple Store Screenshot 2): spacious white card on #F5F5F7 canvas.
  */
-const AppleHeroShowcase = memo(function AppleHeroShowcase({
+const AppleCleanHeroCard = memo(function AppleCleanHeroCard({
   item,
-  isFlashed,
+  inCartQty,
   onOpen,
-  onQuickAdd,
 }: {
   item: MenuItem
-  isFlashed: boolean
+  inCartQty: number
   onOpen: (item: MenuItem) => void
-  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
 }) {
   const isOutOfStock = item.inStock === false
   return (
     <article
       onClick={() => onOpen(item)}
-      className="cursor-pointer overflow-hidden rounded-[28px] pt-10 transition-transform duration-200 active:scale-[0.995]"
-      style={{ background: APPLE_GRAY }}
+      className="cursor-pointer overflow-hidden rounded-[26px] bg-white p-5 transition-transform duration-200 active:scale-[0.992]"
+      style={{ boxShadow: "0 2px 16px rgba(0,0,0,0.035)" }}
     >
-      <div className="flex flex-col items-center px-6 text-center">
-        <span className="mb-1.5 text-[12px] font-semibold" style={{ color: APPLE_ORANGE }}>
-          الأكثر طلبًا
-        </span>
-        <h2 className="m-0 text-[32px] font-semibold leading-[1.12] sm:text-[40px]" style={{ color: APPLE_INK }}>
-          {item.name}
-        </h2>
-        {item.description ? (
-          <p className="mt-2.5 max-w-[30ch] text-[16px] font-normal leading-[1.5]" style={{ color: APPLE_INK }}>
-            {item.description}
-          </p>
-        ) : null}
-        <p className="mt-2 text-[14px] font-normal" style={{ color: APPLE_MUTED }}>
-          ابتداءً من <PriceWithRiyalLogo value={item.price} className="font-semibold text-[#1D1D1F]" />
-        </p>
-
-        {/* Exact Apple Dual Pill Row (Screenshot 5 & 6: Buy + Learn more) */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={(e) => onQuickAdd(item, e)}
-            aria-label={`إضافة ${item.name}`}
-            className="flex min-h-11 items-center justify-center rounded-full border-none px-6 text-[14.5px] font-normal text-white transition-opacity active:opacity-85 disabled:opacity-45"
-            style={{ background: isOutOfStock ? APPLE_MUTED : isFlashed ? APPLE_INK : APPLE_BLUE }}
-          >
-            {isOutOfStock ? "نفذت الكمية" : isFlashed ? "أُضيف ✓" : "اطلب الآن"}
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onOpen(item)
-            }}
-            className="flex min-h-11 items-center justify-center rounded-full bg-transparent px-6 text-[14.5px] font-normal transition-colors active:bg-black/5"
-            style={{ border: `1px solid ${APPLE_BLUE}`, color: APPLE_BLUE }}
-          >
-            التفاصيل
-          </button>
-        </div>
-      </div>
-
-      <div className="relative mx-4 mt-8 aspect-[4/3] overflow-hidden rounded-t-[20px]">
+      <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-[18px]">
         <ApplePhoto
           src={item.image}
           alt={item.name}
           priority
           className={cn("absolute inset-0", isOutOfStock && "opacity-55")}
-          sizes="(min-width: 1024px) 920px, 94vw"
+          sizes="(min-width: 1024px) 920px, 92vw"
         />
-      </div>
-    </article>
-  )
-})
-
-/**
- * Apple "iPhone essentials." Tall Swipe Carousel Card (Apple Screenshot 4)
- */
-const AppleEssentialsCard = memo(function AppleEssentialsCard({
-  item,
-  isFlashed,
-  onOpen,
-  onQuickAdd,
-}: {
-  item: MenuItem
-  isFlashed: boolean
-  onOpen: (item: MenuItem) => void
-  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
-}) {
-  const isOutOfStock = item.inStock === false
-  return (
-    <article
-      onClick={() => onOpen(item)}
-      className="flex w-[80vw] max-w-[330px] flex-shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] pt-8 transition-transform duration-200 active:scale-[0.99]"
-      style={{ background: APPLE_GRAY }}
-    >
-      <div className="flex flex-col items-center px-6 text-center">
-        <h3 className="m-0 text-[22px] font-semibold leading-[1.22]" style={{ color: APPLE_INK }}>
-          {item.name}
-        </h3>
-        {item.description ? (
-          <p className="mt-2 line-clamp-3 text-[14px] font-normal leading-[1.55]" style={{ color: APPLE_INK }}>
-            {item.description}
-          </p>
-        ) : null}
-        <p className="mt-2 text-[14px] font-medium" style={{ color: APPLE_MUTED }}>
-          <PriceWithRiyalLogo value={item.price} className="font-semibold text-[#1D1D1F]" />
-        </p>
-
-        <div className="mt-3.5 flex items-center justify-center gap-4">
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={(e) => onQuickAdd(item, e)}
-            aria-label={`إضافة ${item.name}`}
-            className="flex min-h-11 items-center justify-center rounded-full border-none px-5 text-[14px] font-normal text-white disabled:opacity-45"
-            style={{ background: isOutOfStock ? APPLE_MUTED : isFlashed ? APPLE_INK : APPLE_BLUE }}
+        {inCartQty > 0 ? (
+          <span
+            className="absolute end-3 top-3 flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[11px] font-semibold text-white tabular-nums"
+            style={{ background: APPLE_INK }}
           >
-            {isOutOfStock ? "نفذت الكمية" : isFlashed ? "أُضيف ✓" : "اطلب الآن"}
-          </button>
-          <span className="inline-flex items-center gap-0.5 text-[14px] font-normal" style={{ color: APPLE_BLUE }}>
-            التفاصيل
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {inCartQty}
           </span>
+        ) : null}
+      </div>
+
+      <div className="mt-4 flex items-end justify-between gap-3 px-1 text-start">
+        <div className="min-w-0 flex-1">
+          <span className="block text-[11.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
+            الأكثر طلبًا
+          </span>
+          <h2 className="m-0 mt-0.5 text-[22px] font-semibold leading-snug sm:text-[26px]" style={{ color: APPLE_INK }}>
+            {item.name}
+          </h2>
+          {item.description ? (
+            <p className="m-0 mt-1 line-clamp-2 text-[13.5px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
+              {item.description}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex-shrink-0 text-end">
+          <p className="m-0 text-[16px] font-semibold" style={{ color: APPLE_INK }}>
+            <PriceWithRiyalLogo value={item.price} />
+          </p>
         </div>
       </div>
-
-      <div className="relative mx-4 mt-7 aspect-[4/3.1] overflow-hidden rounded-t-[18px]">
-        <ApplePhoto
-          src={item.image}
-          alt={item.name}
-          className={cn("absolute inset-0", isOutOfStock && "opacity-55")}
-          sizes="330px"
-        />
-      </div>
     </article>
   )
 })
 
 /**
- * Apple Store Elevated White Shelf Card (apple.com/store product card style):
- * Pure #FFFFFF card on #F5F5F7 shelf with soft ambient Apple shadow, clean eyebrow,
- * SF Pro Semibold title, tabular price, and blue pill CTA.
+ * Pure Apple Store 2-Column Borderless White Grid Card (Screenshot 3):
+ * Airy photo, optional subtle option-count dots, quiet burnt-orange eyebrow,
+ * crisp 2-line title, and quiet bottom-aligned price — zero clutter.
  */
-const AppleStoreShelfCard = memo(function AppleStoreShelfCard({
+const AppleCleanGridCard = memo(function AppleCleanGridCard({
   item,
-  isFlashed,
+  inCartQty,
+  isBestSeller,
   onOpen,
-  onQuickAdd,
+  priority = false,
 }: {
   item: MenuItem
-  isFlashed: boolean
+  inCartQty: number
+  isBestSeller: boolean
   onOpen: (item: MenuItem) => void
-  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
+  priority?: boolean
 }) {
   const isOutOfStock = item.inStock === false
-  const hasOptions =
-    isTraySizeVariantItem(item) ||
-    (item.ingredients?.length ?? 0) > 0 ||
-    item.category === "trays" ||
-    item.category === "eid"
+  const optionCount = item.ingredients?.length ?? 0
+  const isTray = isTraySizeVariantItem(item)
+  const hasOptions = isTray || optionCount > 0 || item.category === "trays" || item.category === "eid"
+  const dotCount = isTray ? 3 : Math.min(optionCount, 5)
 
   return (
     <article
       onClick={() => onOpen(item)}
-      className="flex cursor-pointer flex-col overflow-hidden rounded-[22px] bg-white p-5 transition-all duration-200 hover:shadow-[0_8px_28px_rgba(0,0,0,0.08)] active:scale-[0.99]"
-      style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}
+      className={cn(
+        "flex cursor-pointer flex-col overflow-hidden rounded-[22px] bg-white p-3.5 transition-transform duration-200 active:scale-[0.985]",
+        isOutOfStock && "opacity-60"
+      )}
+      style={{ boxShadow: "0 2px 14px rgba(0,0,0,0.03)" }}
     >
-      <div className="text-start">
-        {hasOptions ? (
-          <span className="mb-1 block text-[11.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
-            خيارات متعددة
-          </span>
-        ) : null}
-        <h3 className="m-0 text-[19px] font-semibold leading-snug" style={{ color: APPLE_INK }}>
-          {item.name}
-        </h3>
-        {item.description ? (
-          <p className="mt-1 line-clamp-2 text-[13.5px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
-            {item.description}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="relative my-4 aspect-[4/3] w-full overflow-hidden rounded-[16px]">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[16px]">
         <ApplePhoto
           src={item.image}
           alt={item.name}
-          className={cn("absolute inset-0", isOutOfStock && "opacity-55")}
-          sizes="(min-width: 1024px) 300px, (min-width: 640px) 46vw, 92vw"
+          priority={priority}
+          className="absolute inset-0"
+          sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 44vw"
         />
+        {inCartQty > 0 ? (
+          <span
+            className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold text-white tabular-nums"
+            style={{ background: APPLE_INK }}
+          >
+            {inCartQty}
+          </span>
+        ) : null}
         {isOutOfStock ? (
-          <span className="absolute start-2.5 top-2.5 rounded-full bg-[#1D1D1F]/80 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+          <span className="absolute inset-x-0 bottom-0 bg-[#1D1D1F]/75 py-1 text-center text-[11px] font-medium text-white backdrop-blur-sm">
             نفذت الكمية
           </span>
         ) : null}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[15.5px] font-semibold" style={{ color: APPLE_INK }}>
+      {/* Subtle Apple-style indicator dots when options exist */}
+      {dotCount > 1 ? (
+        <div className="mt-3 flex items-center justify-center gap-1.5" aria-hidden="true">
+          {Array.from({ length: dotCount }).map((_, idx) => (
+            <span
+              key={idx}
+              className="h-2.5 w-2.5 rounded-full"
+              style={{
+                background: OPTION_DOT_SWATCHES[idx % OPTION_DOT_SWATCHES.length],
+                boxShadow: "inset 0 1px 1px rgba(0,0,0,0.14)",
+              }}
+            />
+          ))}
+          {optionCount > 5 ? (
+            <span className="text-[10px] font-medium" style={{ color: APPLE_MUTED }}>
+              +
+            </span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-2.5" />
+      )}
+
+      <div className="mt-2 flex flex-1 flex-col text-start">
+        {hasOptions ? (
+          <span className="mb-0.5 text-[11px] font-medium" style={{ color: APPLE_ORANGE }}>
+            خيارات متعددة
+          </span>
+        ) : isBestSeller ? (
+          <span className="mb-0.5 text-[11px] font-medium" style={{ color: APPLE_ORANGE }}>
+            الأكثر طلبًا
+          </span>
+        ) : null}
+
+        <h3 className="m-0 line-clamp-2 text-[14.5px] font-semibold leading-[1.38]" style={{ color: APPLE_INK }}>
+          {item.name}
+        </h3>
+
+        <p className="m-0 mt-auto pt-3 text-[13.5px] font-normal" style={{ color: APPLE_INK }}>
           <PriceWithRiyalLogo value={item.price} />
-        </span>
-        <button
-          type="button"
-          disabled={isOutOfStock}
-          onClick={(e) => onQuickAdd(item, e)}
-          aria-label={`إضافة ${item.name}`}
-          className="flex min-h-11 items-center justify-center rounded-full border-none px-5 text-[13.5px] font-normal text-white transition-opacity active:opacity-85 disabled:opacity-45"
-          style={{ background: isOutOfStock ? APPLE_MUTED : isFlashed ? APPLE_INK : APPLE_BLUE }}
-        >
-          {isOutOfStock ? "نفذت" : isFlashed ? "أُضيف ✓" : "اطلب"}
-        </button>
+        </p>
       </div>
     </article>
   )
 })
+
+/**
+ * Full-Width Editorial Spotlight Banner interspersed inside the 2-column grid
+ * (Apple Store Screenshot 3: "Crossbody Straps & Wristlets / Close at hand. Or by your side.")
+ */
+function AppleEditorialSpotlight({
+  photos,
+  onOpenCatering,
+}: {
+  photos: (string | null)[]
+  onOpenCatering: () => void
+}) {
+  const realPhotos = photos.filter((p): p is string => Boolean(p)).slice(0, 3)
+
+  return (
+    <article
+      onClick={onOpenCatering}
+      className="col-span-2 cursor-pointer overflow-hidden rounded-[24px] bg-white px-5 pb-5 pt-6 text-start transition-transform duration-200 active:scale-[0.992] sm:col-span-3 lg:col-span-4"
+      style={{ boxShadow: "0 2px 16px rgba(0,0,0,0.035)" }}
+    >
+      <p className="m-0 text-[12px] font-semibold" style={{ color: APPLE_MUTED }}>
+        كاترينج المناسبات
+      </p>
+      <h2 className="m-0 mt-1.5 text-[24px] font-semibold leading-[1.2] sm:text-[28px]" style={{ color: APPLE_INK }}>
+        سفرة تبيّض الوجه.
+        <br />
+        جاهزة من أول دقيقة.
+      </h2>
+      <span
+        className="mt-2.5 inline-flex items-center gap-0.5 text-[13.5px] font-normal"
+        style={{ color: APPLE_BLUE }}
+      >
+        استكشف باقات الضيافة
+        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+
+      {realPhotos.length > 0 ? (
+        <div
+          className={cn(
+            "mt-5 grid gap-2.5",
+            realPhotos.length === 1 ? "grid-cols-1" : realPhotos.length === 2 ? "grid-cols-2" : "grid-cols-3"
+          )}
+        >
+          {realPhotos.map((url, idx) => (
+            <div
+              key={url}
+              className="relative aspect-[4/4.6] overflow-hidden rounded-[16px]"
+              style={{ background: APPLE_GRAY }}
+            >
+              <Image
+                src={url}
+                alt={`ضيافة مناسبات أمل سناك ${idx + 1}`}
+                fill
+                sizes="(min-width: 768px) 280px, 32vw"
+                className="object-cover"
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </article>
+  )
+}
 
 function AppleCateringSection({
   onSelectTier,
@@ -345,23 +354,23 @@ function AppleCateringSection({
   photos: (string | null)[]
 }) {
   return (
-    <div className="space-y-10 pb-14 pt-4">
-      <section>
-        <div className="mb-4 px-5 text-start">
-          <h2 className="m-0 text-[26px] font-semibold leading-tight" style={{ color: APPLE_INK }}>
+    <div className="space-y-8 pb-14 pt-3">
+      <section className="mx-auto max-w-5xl">
+        <div className="mb-3.5 px-4 text-start">
+          <h2 className="m-0 text-[24px] font-semibold leading-tight" style={{ color: APPLE_INK }}>
             من مناسباتنا.{" "}
             <span style={{ color: APPLE_MUTED }}>ضيافة تليق بضيوفك.</span>
           </h2>
         </div>
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {photos.map((url, i) => (
             <div
               key={i}
-              className="relative h-[265px] w-[215px] flex-shrink-0 snap-start overflow-hidden rounded-[22px]"
-              style={{ background: APPLE_GRAY, boxShadow: "0 4px 18px rgba(0,0,0,0.06)" }}
+              className="relative h-[250px] w-[205px] flex-shrink-0 snap-start overflow-hidden rounded-[22px] bg-white"
+              style={{ boxShadow: "0 2px 14px rgba(0,0,0,0.04)" }}
             >
               {url ? (
-                <Image src={url} alt="صورة حقيقية من إحدى مناسباتنا" fill sizes="215px" className="object-cover" />
+                <Image src={url} alt="صورة حقيقية من إحدى مناسباتنا" fill sizes="205px" className="object-cover" />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
                   <ImageIcon className="h-6 w-6" style={{ color: APPLE_BORDER }} />
@@ -375,62 +384,60 @@ function AppleCateringSection({
         </div>
       </section>
 
-      <section className="px-4 py-8" style={{ background: APPLE_GRAY }}>
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-5 px-1 text-start">
-            <h2 className="m-0 text-[26px] font-semibold leading-tight" style={{ color: APPLE_INK }}>
-              اختر باقتك.{" "}
-              <span style={{ color: APPLE_MUTED }}>أحجام تناسب كل مناسبة.</span>
-            </h2>
-          </div>
+      <section className="mx-auto max-w-5xl px-4">
+        <div className="mb-4 px-1 text-start">
+          <h2 className="m-0 text-[24px] font-semibold leading-tight" style={{ color: APPLE_INK }}>
+            اختر باقتك.{" "}
+            <span style={{ color: APPLE_MUTED }}>أحجام تناسب كل مناسبة.</span>
+          </h2>
+        </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {CATERING_TIERS.map((tier) => {
-              const popular = tier.highlighted
-              return (
-                <div
-                  key={tier.id}
-                  className="flex flex-col rounded-[22px] bg-white p-6"
-                  style={{
-                    border: popular ? `2px solid ${APPLE_BLUE}` : "1px solid transparent",
-                    boxShadow: "0 4px 20px rgba(0,0,0,0.05)",
-                  }}
-                >
-                  {popular ? (
-                    <span className="mb-1.5 text-[12px] font-semibold" style={{ color: APPLE_ORANGE }}>
-                      الأكثر طلبًا
-                    </span>
-                  ) : null}
-                  <h3 className="m-0 text-[22px] font-semibold" style={{ color: APPLE_INK }}>
-                    {tier.label}
-                  </h3>
-                  <p className="mt-1 text-[13.5px] font-normal" style={{ color: APPLE_MUTED }}>
-                    تكفي {tier.guestLabel ?? `${tier.guestMin}–${tier.guestMax} ضيف`}
-                  </p>
-                  <p className="mt-3 text-[26px] font-semibold" style={{ color: APPLE_INK }}>
-                    <PriceWithRiyalLogo value={tier.price.toLocaleString("ar-SA")} />
-                  </p>
-                  <div className="my-4 h-px" style={{ background: APPLE_BORDER_SOFT }} />
-                  <div className="flex flex-1 flex-col gap-2.5">
-                    {tier.features.map((f) => (
-                      <div key={f} className="flex items-center gap-2 text-[13.5px] font-normal" style={{ color: APPLE_INK }}>
-                        <Check className="h-4 w-4 flex-shrink-0" style={{ color: APPLE_BLUE }} />
-                        <span>{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTier(tier.id)}
-                    className="mt-6 flex h-12 w-full items-center justify-center rounded-[10px] border-none text-[15px] font-normal text-white"
-                    style={{ background: popular ? APPLE_BLUE : APPLE_INK }}
-                  >
-                    اختر هذه الباقة
-                  </button>
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+          {CATERING_TIERS.map((tier) => {
+            const popular = tier.highlighted
+            return (
+              <div
+                key={tier.id}
+                className="flex flex-col rounded-[22px] bg-white p-5"
+                style={{
+                  border: popular ? `1.5px solid ${APPLE_BLUE}` : "1px solid transparent",
+                  boxShadow: "0 2px 14px rgba(0,0,0,0.035)",
+                }}
+              >
+                {popular ? (
+                  <span className="mb-1 text-[11.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
+                    الأكثر طلبًا
+                  </span>
+                ) : null}
+                <h3 className="m-0 text-[21px] font-semibold" style={{ color: APPLE_INK }}>
+                  {tier.label}
+                </h3>
+                <p className="mt-1 text-[13.5px] font-normal" style={{ color: APPLE_MUTED }}>
+                  تكفي {tier.guestLabel ?? `${tier.guestMin}–${tier.guestMax} ضيف`}
+                </p>
+                <p className="mt-3 text-[25px] font-semibold" style={{ color: APPLE_INK }}>
+                  <PriceWithRiyalLogo value={tier.price.toLocaleString("ar-SA")} />
+                </p>
+                <div className="my-4 h-px" style={{ background: APPLE_BORDER_SOFT }} />
+                <div className="flex flex-1 flex-col gap-2.5">
+                  {tier.features.map((f) => (
+                    <div key={f} className="flex items-center gap-2 text-[13.5px] font-normal" style={{ color: APPLE_INK }}>
+                      <Check className="h-4 w-4 flex-shrink-0" style={{ color: APPLE_BLUE }} />
+                      <span>{f}</span>
+                    </div>
+                  ))}
                 </div>
-              )
-            })}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => onSelectTier(tier.id)}
+                  className="mt-5 flex h-12 w-full items-center justify-center rounded-[12px] border-none text-[15px] font-normal text-white"
+                  style={{ background: popular ? APPLE_BLUE : APPLE_INK }}
+                >
+                  اختر هذه الباقة
+                </button>
+              </div>
+            )
+          })}
         </div>
       </section>
     </div>
@@ -463,14 +470,14 @@ export function HomeAppleDesign() {
   const [activeImageIdx, setActiveImageIdx] = useState(0)
   const [drawerQty, setDrawerQty] = useState(1)
   const [drawerIngredients, setDrawerIngredients] = useState<string[]>([])
-  const [flashId, setFlashId] = useState<string | null>(null)
+  const [showDeliveryDetails, setShowDeliveryDetails] = useState(false)
+  const [showPickupDetails, setShowPickupDetails] = useState(false)
   const [addedPopup, setAddedPopup] = useState<{ key: number; item: MenuItem; totalItems: number; totalPrice: number } | null>(null)
   const [addedPopupClosing, setAddedPopupClosing] = useState(false)
 
   const addedPopupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const addedPopupExitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const chapterStripRef = useRef<HTMLDivElement | null>(null)
-  const essentialsRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -547,22 +554,15 @@ export function HomeAppleDesign() {
   )
   const isBestCategory = selectedCategory === BEST_ID
   const featuredItems = useMemo(() => getBestSellerCandidates(menuItems, bestSellerOrder), [menuItems, bestSellerOrder])
+  const bestSellerIds = useMemo(() => new Set(featuredItems.slice(0, 8).map((i) => i.id)), [featuredItems])
 
-  const chapterThumbnails = useMemo(() => {
-    const map = new Map<string, string>()
-    const bestImg = featuredItems.find((i) => i.image)?.image ?? menuItems.find((i) => i.image)?.image
-    if (bestImg) map.set(BEST_ID, bestImg)
-    const cateringImg = cateringPhotosConfig.photos.find((p): p is string => Boolean(p))
-    if (cateringImg) map.set(CATERING_ID, cateringImg)
-    for (const cat of chapterCategories) {
-      if (cat.id === BEST_ID || cat.id === CATERING_ID) continue
-      const match =
-        menuItems.find((i) => i.image && i.inStock !== false && (cat.dbCategories || []).includes(i.category)) ??
-        menuItems.find((i) => i.image && (cat.dbCategories || []).includes(i.category))
-      if (match?.image) map.set(cat.id, match.image)
+  const cartQtyById = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const entry of cartItems) {
+      map.set(entry.id, (map.get(entry.id) ?? 0) + entry.quantity)
     }
     return map
-  }, [featuredItems, menuItems, chapterCategories, cateringPhotosConfig.photos])
+  }, [cartItems])
 
   const activeCategory = chapterCategories.find((c) => c.id === selectedCategory)
   const baseGrid = useMemo(
@@ -573,8 +573,8 @@ export function HomeAppleDesign() {
     [isBestCategory, featuredItems, menuItems, activeCategory]
   )
   const gridItems = isSearching ? searchResults : baseGrid
-  const heroItem = isBestCategory ? gridItems[0] : undefined
-  const carouselItems = isBestCategory ? gridItems.slice(1) : []
+  const heroItem = isBestCategory && !isSearching ? gridItems[0] : undefined
+  const remainingGridItems = isBestCategory && !isSearching ? gridItems.slice(1) : gridItems
 
   const drawerGallery = useMemo(() => {
     if (!selectedProduct) return []
@@ -612,6 +612,8 @@ export function HomeAppleDesign() {
       setSelectedProduct(item)
       setActiveImageIdx(0)
       setDrawerQty(1)
+      setShowDeliveryDetails(false)
+      setShowPickupDetails(false)
       const firstOption = item.ingredients?.[0]
       setDrawerIngredients(item.limit === 1 && firstOption && !getTrayAddonPrice(firstOption) ? [firstOption] : [])
       setDrawerOpen(true)
@@ -644,27 +646,6 @@ export function HomeAppleDesign() {
     [totalItems, totalPrice, closeAddedPopup]
   )
 
-  const quickAdd = useCallback(
-    (item: MenuItem, e: MouseEvent) => {
-      e.stopPropagation()
-      if (item.inStock === false) return
-      if (
-        isTraySizeVariantItem(item) ||
-        (item.ingredients?.length ?? 0) > 0 ||
-        item.category === "trays" ||
-        item.category === "eid"
-      ) {
-        openProduct(item)
-        return
-      }
-      addItem(item, 1)
-      setFlashId(item.id)
-      window.setTimeout(() => setFlashId((cur) => (cur === item.id ? null : cur)), 900)
-      showAddedToCartPopup(item, 1)
-    },
-    [addItem, openProduct, showAddedToCartPopup]
-  )
-
   const goCheckout = useCallback(() => {
     closeAddedPopup()
     rememberMenuPosition()
@@ -683,43 +664,52 @@ export function HomeAppleDesign() {
     })
   }
 
-  const addFromDrawer = () => {
+  const addFromDrawer = (expressCheckout = false) => {
     if (!selectedProduct || selectedProduct.inStock === false) return
     const selectedLabels = drawerIngredients.map((raw) => parseVariantOption(raw, selectedProduct.price).label).filter(Boolean)
     const itemToAdd = { ...selectedProduct, price: drawerUnitPrice }
     addItem(itemToAdd, drawerQty, selectedLabels.length > 0 ? selectedLabels : undefined)
     setDrawerOpen(false)
+    if (expressCheckout) {
+      rememberMenuPosition()
+      router.push("/checkout?design=apple")
+      return
+    }
     showAddedToCartPopup(itemToAdd, drawerQty)
   }
 
-  const scrollEssentials = (dir: 1 | -1) => {
-    essentialsRef.current?.scrollBy({ left: dir * 290, behavior: "smooth" })
-  }
-
-  const scrollChapters = (dir: 1 | -1) => {
-    chapterStripRef.current?.scrollBy({ left: dir * 220, behavior: "smooth" })
+  const scrollChaptersForward = () => {
+    chapterStripRef.current?.scrollBy({ left: -200, behavior: "smooth" })
   }
 
   const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
 
+  const floatingTitle = isCateringMode
+    ? "كاترينج المناسبات"
+    : isSearching
+      ? "نتائج البحث"
+      : isBestCategory
+        ? "أمل سناك"
+        : activeCategory?.label ?? "القائمة"
+
   return (
     <div
       className="min-h-dvh motion-safe:animate-fade-in"
       dir="rtl"
-      style={{ background: APPLE_WHITE, color: APPLE_INK, fontFamily: APPLE_FONT }}
+      style={{ background: APPLE_GRAY, color: APPLE_INK, fontFamily: APPLE_FONT }}
     >
-      {/* Pure Apple.com 48px Slim Frosted Global Nav (Apple Screenshot 6) */}
+      {/* Pure Seamless Borderless Top Bar (Apple Screenshot 1) */}
       <header
         className="sticky top-0 z-40 backdrop-blur-xl"
-        style={{ background: "rgba(250,250,252,0.86)", borderBottom: `1px solid ${APPLE_BORDER_SOFT}` }}
+        style={{ background: "rgba(245,245,247,0.88)" }}
       >
         <div className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4">
           <button
             type="button"
             onClick={() => selectCategory(BEST_ID)}
-            className="border-none bg-transparent p-0 text-[17px] font-semibold"
+            className="border-none bg-transparent p-0 text-[17px] font-semibold tracking-tight"
             style={{ color: APPLE_INK }}
           >
             أمل سناك
@@ -737,7 +727,7 @@ export function HomeAppleDesign() {
                 className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
                 style={{ color: APPLE_INK }}
               >
-                <Search className="h-[17px] w-[17px]" strokeWidth={1.6} />
+                <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
               </button>
             ) : null}
 
@@ -748,10 +738,10 @@ export function HomeAppleDesign() {
               className="relative flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
               style={{ color: APPLE_INK }}
             >
-              <ShoppingBag className="h-[17px] w-[17px]" strokeWidth={1.6} />
+              <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.6} />
               {totalItems > 0 ? (
                 <span
-                  className="absolute end-1.5 top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white tabular-nums"
+                  className="absolute bottom-2 end-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white tabular-nums"
                   style={{ background: APPLE_INK }}
                 >
                   {totalItems}
@@ -766,36 +756,47 @@ export function HomeAppleDesign() {
               className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
             >
               <span className="flex flex-col items-center justify-center gap-[5px]">
-                <span className="h-[1.35px] w-[15px]" style={{ background: APPLE_INK }} />
-                <span className="h-[1.35px] w-[15px]" style={{ background: APPLE_INK }} />
+                <span className="h-[1.4px] w-[16px] rounded-full" style={{ background: APPLE_INK }} />
+                <span className="h-[1.4px] w-[16px] rounded-full" style={{ background: APPLE_INK }} />
               </span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Apple Thin Centered Announcement Ribbon (Apple Screenshot 5) */}
-      <div className="px-4 py-2.5 text-center text-[12px] font-normal leading-relaxed" style={{ background: APPLE_GRAY, color: APPLE_INK }}>
-        <button
-          type="button"
-          onClick={() => selectCategory(isCateringMode ? BEST_ID : CATERING_ID)}
-          className="inline-flex items-center gap-0.5 border-none bg-transparent p-0 font-normal"
-          style={{ color: APPLE_BLUE }}
+      {/* Floating Frosted Glass Section Pill (Apple Screenshot 3: "iPhone Accessories | Explore") */}
+      <div className="sticky top-12 z-30 mx-auto max-w-5xl px-4 pb-2 pt-1">
+        <div
+          className="flex items-center justify-between gap-3 rounded-2xl px-4 py-2 backdrop-blur-xl"
+          style={{
+            background: "rgba(255,255,255,0.86)",
+            border: "1px solid rgba(29,29,31,0.06)",
+            boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
+          }}
         >
-          {isCateringMode ? "تصفح القائمة اليومية" : "اكتشف باقات كاترينج المناسبات"}
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+          <span className="truncate text-[15.5px] font-semibold" style={{ color: APPLE_INK }}>
+            {floatingTitle}
+          </span>
+          <button
+            type="button"
+            onClick={() => selectCategory(isCateringMode ? BEST_ID : CATERING_ID)}
+            className="flex h-8 flex-shrink-0 items-center justify-center rounded-full border-none px-3.5 text-[12.5px] font-medium text-white transition-opacity active:opacity-85"
+            style={{ background: APPLE_BLUE }}
+          >
+            {isCateringMode ? "القائمة اليومية" : "الباقات"}
+          </button>
+        </div>
       </div>
 
       {/* Added-to-Bag Notification */}
       {addedPopup ? (
-        <div className="pointer-events-none fixed inset-x-0 top-16 z-40 mx-auto max-w-5xl px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-24 z-40 mx-auto max-w-5xl px-4">
           <div
             className={cn(
-              "pointer-events-auto ms-auto w-[250px] rounded-[18px] border p-4",
+              "pointer-events-auto ms-auto w-[250px] rounded-[20px] border p-4",
               addedPopupClosing ? "motion-safe:animate-drop-out" : "motion-safe:animate-drop-in"
             )}
-            style={{ background: APPLE_WHITE, borderColor: APPLE_BORDER, boxShadow: "0 18px 40px rgba(0,0,0,0.14)" }}
+            style={{ background: APPLE_WHITE, borderColor: APPLE_BORDER_SOFT, boxShadow: "0 18px 40px rgba(0,0,0,0.12)" }}
           >
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-[12px] font-semibold" style={{ color: APPLE_GREEN }}>
@@ -825,7 +826,7 @@ export function HomeAppleDesign() {
             <button
               type="button"
               onClick={goCheckout}
-              className="flex h-11 w-full items-center justify-center rounded-[10px] border-none text-[14px] font-normal text-white"
+              className="flex h-11 w-full items-center justify-center rounded-[12px] border-none text-[14px] font-normal text-white"
               style={{ background: APPLE_BLUE }}
             >
               إتمام الطلب
@@ -834,115 +835,71 @@ export function HomeAppleDesign() {
         </div>
       ) : null}
 
-      <main className="pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      <main className="pb-[max(3rem,env(safe-area-inset-bottom))]">
         {error ? (
-          <div className="mx-auto mt-4 max-w-5xl px-4">
+          <div className="mx-auto mt-3 max-w-5xl px-4">
             <div className="rounded-[14px] p-3.5 text-sm font-medium text-white" style={{ background: APPLE_INK }}>
               {error}
             </div>
           </div>
         ) : null}
 
-        {/* Signature Apple Two-Tone Store Display Heading (apple.com/sa-ar/store + Screenshot 5) */}
-        <div className="mx-auto max-w-5xl px-5 pb-3 pt-9 text-start">
-          <h1 className="m-0 text-[34px] font-semibold leading-[1.16] sm:text-[44px]" style={{ color: APPLE_INK }}>
-            {isCateringMode ? (
-              <>
-                كاترينج المناسبات.{" "}
-                <span style={{ color: APPLE_MUTED }}>ضيافة تُحضّر بحب.</span>
-              </>
-            ) : (
-              <>
-                أمل سناك.{" "}
-                <span style={{ color: APPLE_MUTED }}>أفضل طريقة لطلب ضيافتك.</span>
-              </>
-            )}
-          </h1>
-        </div>
-
-        {/* Pure White Apple Visual Chapter Nav (Apple Screenshot 5: borderless floating studio thumbnails + < > arrows) */}
+        {/* Single Sleek Capsule Category Switcher (Apple Screenshot 2: "Mix & Match | Power Picks | Travel Ready >") */}
         {!isSearching ? (
-          <div className="relative mx-auto max-w-5xl py-4">
-            <button
-              type="button"
-              onClick={() => scrollChapters(1)}
-              aria-label="الأقسام السابقة"
-              className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/90 shadow-sm sm:flex"
-              style={{ color: APPLE_MUTED }}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollChapters(-1)}
-              aria-label="الأقسام التالية"
-              className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/90 shadow-sm sm:flex"
-              style={{ color: APPLE_MUTED }}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-
-            <div
-              ref={chapterStripRef}
-              data-category-strip
-              className="flex gap-5 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {chapterCategories.map((cat) => {
-                const isCatering = cat.id === CATERING_ID
-                const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
-                const thumbSrc = chapterThumbnails.get(cat.id)
-                return (
-                  <button
-                    key={cat.id}
-                    data-cat-id={cat.id}
-                    type="button"
-                    onClick={() => selectCategory(cat.id)}
-                    aria-label={cat.label}
-                    aria-pressed={isActive}
-                    className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center transition-transform active:scale-95"
-                  >
-                    <span
-                      className="relative block h-16 w-16 overflow-hidden rounded-[14px] transition-transform"
+          <div className="mx-auto max-w-5xl px-4 pt-2.5">
+            <div className="relative overflow-hidden rounded-full p-1" style={{ background: APPLE_CAPSULE }}>
+              <div
+                ref={chapterStripRef}
+                data-category-strip
+                className="flex items-center gap-1 overflow-x-auto pe-9 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {chapterCategories.map((cat) => {
+                  const isCatering = cat.id === CATERING_ID
+                  const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
+                  return (
+                    <button
+                      key={cat.id}
+                      data-cat-id={cat.id}
+                      type="button"
+                      onClick={() => selectCategory(cat.id)}
+                      aria-label={cat.label}
+                      aria-pressed={isActive}
+                      className="flex min-h-10 flex-shrink-0 items-center justify-center whitespace-nowrap rounded-full border-none px-4 text-[13.5px] transition-all active:scale-[0.98]"
                       style={{
-                        background: APPLE_GRAY,
-                        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-                        transform: isActive ? "scale(1.04)" : "none",
-                      }}
-                    >
-                      <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
-                    </span>
-                    <span
-                      className="line-clamp-2 w-full pb-1 text-[12px] leading-[1.3]"
-                      style={{
-                        color: isActive ? APPLE_INK : APPLE_MUTED,
-                        fontWeight: isActive ? 600 : 400,
-                        borderBottom: isActive ? `2px solid ${APPLE_INK}` : "2px solid transparent",
+                        background: isActive ? APPLE_INK : "transparent",
+                        color: isActive ? APPLE_WHITE : APPLE_INK,
+                        fontWeight: isActive ? 500 : 400,
                       }}
                     >
                       {cat.label}
-                    </span>
-                    {cat.id === BEST_ID ? (
-                      <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
-                        الأكثر
-                      </span>
-                    ) : isCatering ? (
-                      <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: APPLE_ORANGE }}>
-                        جديد
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Trailing Soft Fade + Scroll Chevron Hint (RTL-mirrored) */}
+              <button
+                type="button"
+                onClick={scrollChaptersForward}
+                aria-label="المزيد من الأقسام"
+                className="absolute inset-y-1 end-1 flex w-10 items-center justify-end rounded-e-full border-none pe-2"
+                style={{
+                  background: `linear-gradient(to right, ${APPLE_CAPSULE} 55%, rgba(232,232,237,0))`,
+                  color: APPLE_MUTED,
+                }}
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+              </button>
             </div>
           </div>
         ) : null}
 
-        {/* Refined Quiet Apple Search Bar (below Chapter Nav so above-the-fold mirrors Apple Screenshot 5) */}
+        {/* Whisper-Quiet Borderless Search Pill (keeps 16px iOS font + E2E textbox contract) */}
         {!isCateringMode ? (
-          <div className="mx-auto max-w-5xl px-5 pb-3 pt-1">
+          <div className="mx-auto max-w-5xl px-4 pt-3">
             <div
-              className="flex h-11 items-center gap-2.5 rounded-[12px] px-3.5 transition-shadow focus-within:ring-2 focus-within:ring-[#0071E3]/25"
-              style={{ background: APPLE_GRAY }}
+              className="flex h-11 items-center gap-2.5 rounded-full bg-white/85 px-4 transition-shadow focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0071E3]/20"
+              style={{ boxShadow: "0 1px 6px rgba(0,0,0,0.025)" }}
             >
               <Search className="h-4 w-4 flex-shrink-0" style={{ color: APPLE_MUTED }} aria-hidden="true" />
               <input
@@ -951,8 +908,8 @@ export function HomeAppleDesign() {
                 value={searchQuery}
                 onChange={(e) => changeSearch(e.target.value)}
                 aria-label="البحث في القائمة"
-                placeholder="ابحث عن صنف في أمل سناك"
-                className="h-full min-w-0 flex-1 border-none bg-transparent p-0 text-base font-normal outline-none placeholder:text-[#6E6E73]"
+                placeholder="ابحث في أمل سناك..."
+                className="h-full min-w-0 flex-1 border-none bg-transparent p-0 text-base font-normal outline-none placeholder:text-[#86868B]"
                 style={{ color: APPLE_INK }}
               />
               {isSearching ? (
@@ -960,7 +917,7 @@ export function HomeAppleDesign() {
                   type="button"
                   onClick={() => changeSearch("")}
                   aria-label="مسح البحث"
-                  className="flex h-11 w-11 -me-2 items-center justify-center rounded-full border-none bg-transparent"
+                  className="flex h-11 w-11 -me-2.5 items-center justify-center rounded-full border-none bg-transparent"
                   style={{ color: APPLE_MUTED }}
                 >
                   <X className="h-4 w-4" />
@@ -972,40 +929,38 @@ export function HomeAppleDesign() {
 
         {/* Main Content */}
         {isSearching ? (
-          <section className="mt-2 py-6" style={{ background: APPLE_GRAY }}>
-            <div className="mx-auto max-w-5xl px-4">
-              <div className="mb-4 flex items-center justify-between px-1">
-                <h2 className="m-0 text-[22px] font-semibold" style={{ color: APPLE_INK }}>
-                  نتائج البحث{" "}
-                  <span style={{ color: APPLE_MUTED }}>({gridItems.length})</span>
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => changeSearch("")}
-                  className="min-h-11 border-none bg-transparent px-2 text-sm font-normal"
-                  style={{ color: APPLE_BLUE }}
-                >
-                  عرض الكل
-                </button>
-              </div>
-              {gridItems.length === 0 ? (
-                <div className="rounded-[22px] bg-white px-6 py-12 text-center text-sm" style={{ color: APPLE_MUTED }}>
-                  لا توجد نتائج مطابقة لبحثك
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {gridItems.map((item) => (
-                    <AppleStoreShelfCard
-                      key={item.id}
-                      item={item}
-                      isFlashed={flashId === item.id}
-                      onOpen={openProduct}
-                      onQuickAdd={quickAdd}
-                    />
-                  ))}
-                </div>
-              )}
+          <section className="mx-auto max-w-5xl px-4 pt-4">
+            <div className="mb-3 flex items-center justify-between px-1">
+              <h2 className="m-0 text-[18px] font-semibold" style={{ color: APPLE_INK }}>
+                نتائج البحث{" "}
+                <span className="font-normal" style={{ color: APPLE_MUTED }}>({gridItems.length})</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => changeSearch("")}
+                className="min-h-11 border-none bg-transparent px-2 text-sm font-normal"
+                style={{ color: APPLE_BLUE }}
+              >
+                عرض الكل
+              </button>
             </div>
+            {gridItems.length === 0 ? (
+              <div className="rounded-[22px] bg-white px-6 py-12 text-center text-sm" style={{ color: APPLE_MUTED }}>
+                لا توجد نتائج مطابقة لبحثك
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {gridItems.map((item) => (
+                  <AppleCleanGridCard
+                    key={item.id}
+                    item={item}
+                    inCartQty={cartQtyById.get(item.id) ?? 0}
+                    isBestSeller={bestSellerIds.has(item.id)}
+                    onOpen={openProduct}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         ) : isCateringMode ? (
           <AppleCateringSection
@@ -1013,120 +968,65 @@ export function HomeAppleDesign() {
             photos={cateringPhotosConfig.photos}
           />
         ) : isLoading ? (
-          <div className="mx-auto max-w-5xl space-y-5 px-4 pt-4">
-            <div className="aspect-[4/4.2] rounded-[28px] motion-safe:animate-pulse" style={{ background: APPLE_GRAY }} />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="aspect-[4/3.5] rounded-[24px] motion-safe:animate-pulse" style={{ background: APPLE_GRAY }} />
-              <div className="aspect-[4/3.5] rounded-[24px] motion-safe:animate-pulse" style={{ background: APPLE_GRAY }} />
+          <div className="mx-auto max-w-5xl space-y-3.5 px-4 pt-4">
+            <div className="aspect-[4/3.6] rounded-[26px] bg-white/80 motion-safe:animate-pulse" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="aspect-[3/4.2] rounded-[22px] bg-white/80 motion-safe:animate-pulse" />
+              <div className="aspect-[3/4.2] rounded-[22px] bg-white/80 motion-safe:animate-pulse" />
             </div>
           </div>
         ) : gridItems.length === 0 ? (
-          <div className="mx-auto mt-6 max-w-5xl px-4">
-            <div className="rounded-[24px] px-6 py-14 text-center text-sm" style={{ background: APPLE_GRAY, color: APPLE_MUTED }}>
+          <div className="mx-auto mt-5 max-w-5xl px-4">
+            <div className="rounded-[24px] bg-white px-6 py-14 text-center text-sm" style={{ color: APPLE_MUTED }}>
               لا توجد أصناف في هذا القسم حاليًا
             </div>
           </div>
-        ) : isBestCategory ? (
-          <div key={selectedCategory} className="space-y-12 pt-3 motion-safe:animate-fade-in">
-            {/* Hero Showcase (#1 Best Seller — Apple Screenshot 5 "iPhone Duo") */}
-            {heroItem ? (
-              <div className="mx-auto max-w-5xl px-4">
-                <AppleHeroShowcase
-                  item={heroItem}
-                  isFlashed={flashId === heroItem.id}
-                  onOpen={openProduct}
-                  onQuickAdd={quickAdd}
-                />
-              </div>
-            ) : null}
-
-            {/* Horizontal "Essentials" Carousel (Apple Screenshot 4 "iPhone essentials.") */}
-            {carouselItems.length > 0 ? (
-              <section className="mx-auto max-w-5xl">
-                <div className="mb-5 px-5 text-start">
-                  <h2 className="m-0 text-[28px] font-semibold leading-tight" style={{ color: APPLE_INK }}>
-                    مختارات أمل سناك.{" "}
-                    <span style={{ color: APPLE_MUTED }}>الأطباق التي يحبها الجميع.</span>
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => selectCategory(CATERING_ID)}
-                    className="mt-1.5 inline-flex items-center gap-0.5 border-none bg-transparent p-0 text-[14.5px] font-normal"
-                    style={{ color: APPLE_BLUE }}
-                  >
-                    استكشف باقات كاترينج المناسبات
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div
-                  ref={essentialsRef}
-                  className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                  {carouselItems.map((item) => (
-                    <AppleEssentialsCard
-                      key={item.id}
-                      item={item}
-                      isFlashed={flashId === item.id}
-                      onOpen={openProduct}
-                      onQuickAdd={quickAdd}
-                    />
-                  ))}
-                </div>
-
-                {/* Exact Apple Carousel Prev/Next Circular Arrows (Apple Screenshot 4) */}
-                <div className="mt-4 flex items-center justify-end gap-2.5 px-5">
-                  <button
-                    type="button"
-                    onClick={() => scrollEssentials(1)}
-                    aria-label="السابق"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border-none"
-                    style={{ background: APPLE_BORDER_SOFT, color: APPLE_INK }}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollEssentials(-1)}
-                    aria-label="التالي"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border-none"
-                    style={{ background: APPLE_BORDER_SOFT, color: APPLE_INK }}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                </div>
-              </section>
-            ) : null}
-          </div>
         ) : (
-          /* Apple Store Elevated White Shelf Band for Category Browsing */
-          <section key={selectedCategory} className="mt-2 py-7 motion-safe:animate-fade-in" style={{ background: APPLE_GRAY }}>
-            <div className="mx-auto max-w-5xl px-4">
-              <div className="mb-5 flex items-baseline justify-between px-1">
-                <h2 className="m-0 text-[26px] font-semibold" style={{ color: APPLE_INK }}>
-                  {activeCategory?.label}.
-                </h2>
-                <span className="text-xs font-medium tabular-nums" style={{ color: APPLE_MUTED }}>
-                  {gridItems.length} صنف
-                </span>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {gridItems.map((item) => (
-                  <AppleStoreShelfCard
-                    key={item.id}
-                    item={item}
-                    isFlashed={flashId === item.id}
-                    onOpen={openProduct}
-                    onQuickAdd={quickAdd}
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
+          <div key={selectedCategory} className="mx-auto max-w-5xl space-y-3.5 px-4 pt-3.5 motion-safe:animate-fade-in">
+            {/* Pure White Hero Showcase Card right beneath Capsule Switcher (Screenshot 2) */}
+            {heroItem ? (
+              <AppleCleanHeroCard
+                item={heroItem}
+                inCartQty={cartQtyById.get(heroItem.id) ?? 0}
+                onOpen={openProduct}
+              />
+            ) : null}
+
+            {/* Clean Borderless 2-Column White Grid + Mid-Grid Editorial Banner (Screenshot 3) */}
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {remainingGridItems.slice(0, 4).map((item, idx) => (
+                <AppleCleanGridCard
+                  key={item.id}
+                  item={item}
+                  inCartQty={cartQtyById.get(item.id) ?? 0}
+                  isBestSeller={bestSellerIds.has(item.id)}
+                  onOpen={openProduct}
+                  priority={idx < 2}
+                />
+              ))}
+
+              {remainingGridItems.length >= 2 ? (
+                <AppleEditorialSpotlight
+                  photos={cateringPhotosConfig.photos}
+                  onOpenCatering={() => selectCategory(CATERING_ID)}
+                />
+              ) : null}
+
+              {remainingGridItems.slice(4).map((item) => (
+                <AppleCleanGridCard
+                  key={item.id}
+                  item={item}
+                  inCartQty={cartQtyById.get(item.id) ?? 0}
+                  isBestSeller={bestSellerIds.has(item.id)}
+                  onOpen={openProduct}
+                />
+              ))}
+            </section>
+          </div>
         )}
       </main>
 
-      {/* Pixel-Faithful Apple "AirPods 5" Product Configurator Sheet (Apple Screenshots 1 & 3) */}
+      {/* Pure White Airy Product Sheet + Stacked Dual CTAs (Apple Screenshot 4) */}
       {drawerOpen && selectedProduct ? (
         <div className="fixed inset-0 z-50" dir="rtl" style={{ fontFamily: APPLE_FONT }}>
           <div onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-black/45 backdrop-blur-sm motion-safe:animate-fade-in" />
@@ -1137,14 +1037,14 @@ export function HomeAppleDesign() {
             aria-labelledby="apple-product-title"
             tabIndex={-1}
             onKeyDown={(e) => trapFocusOnTab(e, drawerDialogRef.current)}
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] max-w-[520px] flex-col overflow-hidden rounded-t-[24px] bg-white outline-none motion-safe:animate-slide-up"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-white outline-none motion-safe:animate-slide-up"
           >
-            {/* Sticky Translucent Apple Sub-Header ("AirPods 5" + ChevronDown) */}
+            {/* Minimal Translucent Sheet Sub-Header */}
             <div
               className="flex h-12 flex-shrink-0 items-center justify-between border-b px-5 backdrop-blur-xl"
-              style={{ borderColor: APPLE_BORDER, background: "rgba(255,255,255,0.92)" }}
+              style={{ borderColor: APPLE_BORDER_SOFT, background: "rgba(255,255,255,0.92)" }}
             >
-              <h2 id="apple-product-title" className="m-0 truncate text-[18px] font-semibold" style={{ color: APPLE_INK }}>
+              <h2 id="apple-product-title" className="m-0 truncate text-[17px] font-semibold" style={{ color: APPLE_INK }}>
                 {selectedProduct.name}
               </h2>
               <button
@@ -1158,49 +1058,58 @@ export function HomeAppleDesign() {
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {/* Studio Hero Photo + 3-Tile Horizontal Gallery Strip (Apple Screenshot 3) */}
-              <div className="bg-white pb-2 pt-3">
-                <div className="relative mx-auto aspect-[4/3] w-full max-w-[420px] overflow-hidden">
-                  <ApplePhoto
-                    src={drawerGallery[activeImageIdx] ?? selectedProduct.image}
-                    alt={selectedProduct.name}
-                    className="absolute inset-0"
-                    sizes="420px"
-                  />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
+              {/* Airy Studio Photo + Optional Thumbnail Strip */}
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-[420px] overflow-hidden rounded-[20px]">
+                <ApplePhoto
+                  src={drawerGallery[activeImageIdx] ?? selectedProduct.image}
+                  alt={selectedProduct.name}
+                  className="absolute inset-0"
+                  sizes="420px"
+                />
+              </div>
+
+              {drawerGallery.length > 1 ? (
+                <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+                  {drawerGallery.slice(0, 3).map((url, idx) => (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setActiveImageIdx(idx)}
+                      aria-label={`صورة ${idx + 1}`}
+                      className="relative aspect-[4/3] overflow-hidden rounded-[12px] border-none p-0"
+                      style={{
+                        background: APPLE_GRAY,
+                        outline: idx === activeImageIdx ? `2px solid ${APPLE_BLUE}` : "none",
+                        outlineOffset: -2,
+                      }}
+                    >
+                      <Image src={url} alt="" fill sizes="160px" className="object-cover" />
+                    </button>
+                  ))}
                 </div>
-                {drawerGallery.length > 1 ? (
-                  <div className="mt-2 grid grid-cols-3 gap-1">
-                    {drawerGallery.slice(0, 3).map((url, idx) => (
-                      <button
-                        key={url}
-                        type="button"
-                        onClick={() => setActiveImageIdx(idx)}
-                        aria-label={`صورة ${idx + 1}`}
-                        className="relative aspect-[4/3] overflow-hidden border-none p-0"
-                        style={{
-                          background: APPLE_GRAY,
-                          outline: idx === activeImageIdx ? `2px solid ${APPLE_BLUE}` : "none",
-                          outlineOffset: -2,
-                        }}
-                      >
-                        <Image src={url} alt="" fill sizes="160px" className="object-cover" />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
+              ) : null}
+
+              {/* Title, Description & Price on Clean White Canvas */}
+              <div className="mt-5 flex items-baseline justify-between gap-3 text-start">
+                <h3 className="m-0 text-[21px] font-semibold leading-snug" style={{ color: APPLE_INK }}>
+                  {selectedProduct.name}
+                </h3>
+                <span aria-live="polite" className="flex-shrink-0 text-[20px] font-semibold" style={{ color: APPLE_INK }}>
+                  <PriceWithRiyalLogo value={drawerUnitPrice} />
+                </span>
               </div>
 
               {selectedProduct.description ? (
-                <p className="m-0 px-5 pt-4 text-start text-[14.5px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
+                <p className="m-0 mt-2 text-start text-[14px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
                   {selectedProduct.description}
                 </p>
               ) : null}
 
-              {/* Exact Apple "Choose your model" Pure White Stacked Option Cards (Screenshot 3) */}
+              {/* Clean Option Selector */}
               {(drawerHasSingleVariant ? drawerVariantOptions : drawerMultiOptions).length > 0 ? (
-                <fieldset className="mt-6 grid gap-3 border-none px-5">
-                  <legend className="mb-3 p-0 text-[17px] font-semibold" style={{ color: APPLE_INK }}>
+                <fieldset className="mt-6 grid gap-2.5 border-none p-0">
+                  <legend className="mb-2.5 p-0 text-[15px] font-semibold" style={{ color: APPLE_INK }}>
                     اختر خيارك
                   </legend>
                   {(drawerHasSingleVariant ? drawerVariantOptions : drawerMultiOptions).map((option) => {
@@ -1212,13 +1121,13 @@ export function HomeAppleDesign() {
                         type="button"
                         onClick={() => toggleDrawerIngredient(option.raw)}
                         aria-pressed={isSelected}
-                        className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-[12px] bg-white px-4 py-4 text-start transition-all"
+                        className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-[14px] bg-white px-4 py-3 text-start transition-all"
                         style={{
-                          border: isSelected ? `2px solid ${APPLE_BLUE}` : `1px solid ${APPLE_BORDER_STRONG}`,
+                          border: isSelected ? `2px solid ${APPLE_BLUE}` : `1px solid ${APPLE_BORDER}`,
                           color: APPLE_INK,
                         }}
                       >
-                        <span className="min-w-0 flex-1 text-[16px] font-semibold">
+                        <span className="min-w-0 flex-1 text-[15px] font-semibold">
                           {surcharge ? "مع الصينية" : option.label}
                         </span>
                         <span className="shrink-0 text-[14px] font-normal" style={{ color: APPLE_INK }}>
@@ -1238,91 +1147,130 @@ export function HomeAppleDesign() {
                 </fieldset>
               ) : null}
 
-              {/* Exact Apple #F5F5F7 Buy-Box Summary (Apple Screenshot 1) */}
-              <div className="mt-7 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7" style={{ background: APPLE_GRAY }}>
-                <h3 className="m-0 text-start text-[21px] font-semibold" style={{ color: APPLE_INK }}>
-                  {selectedProduct.name}
-                </h3>
+              {/* Single Crisp Hairline Divider (Screenshot 4) */}
+              <div className="my-6 h-px" style={{ background: APPLE_BORDER_SOFT }} />
 
-                <div className="mt-5 space-y-4 text-start text-[14px]">
-                  <div className="flex items-start gap-3">
-                    <Truck className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={1.5} style={{ color: APPLE_INK }} />
-                    <div>
-                      <p className="m-0 font-semibold" style={{ color: APPLE_INK }}>التوصيل:</p>
-                      <p className="m-0 mt-0.5 font-normal" style={{ color: APPLE_INK }}>متاح للطلب</p>
-                      <p className="m-0 font-normal" style={{ color: APPLE_MUTED }}>الدمام، الخبر، الظهران</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <ShoppingBag className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={1.5} style={{ color: APPLE_INK }} />
-                    <div>
-                      <p className="m-0 font-semibold" style={{ color: APPLE_INK }}>الاستلام من المحل:</p>
-                      <p className="m-0 mt-0.5 font-normal" style={{ color: APPLE_MUTED }}>بدون رسوم توصيل · جاهز في موعدك</p>
-                    </div>
+              {/* Scannable Delivery & Pickup Rows with Inline ⊕ Triggers (Screenshot 4) */}
+              <div className="space-y-4 text-start text-[14px]">
+                <div className="flex items-start gap-3">
+                  <Truck className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={1.5} style={{ color: APPLE_INK }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 font-semibold" style={{ color: APPLE_INK }}>التوصيل:</p>
+                    <p className="m-0 mt-0.5 font-normal" style={{ color: APPLE_INK }}>متاح اليوم</p>
+                    <p className="m-0 font-normal" style={{ color: APPLE_MUTED }}>الدمام، الخبر، الظهران</p>
+                    <button
+                      type="button"
+                      onClick={() => setShowDeliveryDetails((v) => !v)}
+                      className="mt-1 inline-flex min-h-[32px] items-center gap-1 border-none bg-transparent p-0 text-[13.5px] font-normal"
+                      style={{ color: APPLE_BLUE }}
+                    >
+                      <span>عرض مناطق ورسوم التوصيل</span>
+                      <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    </button>
+                    {showDeliveryDetails ? (
+                      <p className="m-0 mt-1.5 rounded-[12px] p-3 text-[12.5px] leading-relaxed" style={{ background: APPLE_GRAY, color: APPLE_MUTED }}>
+                        غرب الدمام ٣٠ ﷼ · شرق الدمام ٣٥ ﷼ · الظهران والراكة ٤٠ ﷼ · الخبر ٥٠ ﷼ · العزيزية ٦٠ ﷼. التوصيل مجاني لجميع باقات الكاترينج.
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 
-                {/* Big Apple Price + Quantity Stepper */}
-                <div className="mt-7 flex items-center justify-between gap-3">
-                  <p aria-live="polite" className="m-0 text-[28px] font-semibold" style={{ color: APPLE_INK }}>
-                    <PriceWithRiyalLogo value={drawerTotal} />
-                  </p>
-                  <div className="flex h-11 items-center rounded-[10px] bg-white px-1" style={{ border: `1px solid ${APPLE_BORDER}` }}>
+                <div className="flex items-start gap-3">
+                  <ShoppingBag className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={1.5} style={{ color: APPLE_INK }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 font-semibold" style={{ color: APPLE_INK }}>الاستلام من المحل:</p>
                     <button
                       type="button"
-                      onClick={() => setDrawerQty((q) => q + 1)}
-                      aria-label="زيادة"
-                      className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
-                      style={{ color: APPLE_INK }}
+                      onClick={() => setShowPickupDetails((v) => !v)}
+                      className="mt-0.5 inline-flex min-h-[32px] items-center gap-1 border-none bg-transparent p-0 text-[13.5px] font-normal"
+                      style={{ color: APPLE_BLUE }}
                     >
-                      +
+                      <span>تفاصيل أوقات الاستلام</span>
+                      <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.8} />
                     </button>
-                    <span className="min-w-[20px] text-center text-[15px] font-semibold tabular-nums">{drawerQty}</span>
-                    <button
-                      type="button"
-                      onClick={() => setDrawerQty((q) => Math.max(1, q - 1))}
-                      aria-label="تقليل"
-                      className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
-                      style={{ color: APPLE_INK }}
-                    >
-                      –
-                    </button>
+                    {showPickupDetails ? (
+                      <p className="m-0 mt-1.5 rounded-[12px] p-3 text-[12.5px] leading-relaxed" style={{ background: APPLE_GRAY, color: APPLE_MUTED }}>
+                        بدون رسوم توصيل · الفطور ٨–١١ صباحًا (الطلب قبل ١:٠٠ ص) · الغداء والعشاء ٣–١٠ مساءً.
+                      </p>
+                    ) : null}
                   </div>
                 </div>
+              </div>
 
-                {/* Exact Apple Full-Width #0071E3 "Add to Bag" Button (Screenshot 1) */}
+              {/* Clean Quantity Row */}
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <span className="text-[14.5px] font-medium" style={{ color: APPLE_MUTED }}>
+                  الكمية
+                </span>
+                <div className="flex h-11 items-center rounded-[12px] px-1" style={{ background: APPLE_GRAY }}>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerQty((q) => q + 1)}
+                    aria-label="زيادة"
+                    className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
+                    style={{ color: APPLE_INK }}
+                  >
+                    +
+                  </button>
+                  <span className="min-w-[24px] text-center text-[15px] font-semibold tabular-nums">{drawerQty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerQty((q) => Math.max(1, q - 1))}
+                    aria-label="تقليل"
+                    className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
+                    style={{ color: APPLE_INK }}
+                  >
+                    –
+                  </button>
+                </div>
+              </div>
+
+              {/* Stacked Dual Full-Width CTAs (Apple Screenshot 4: Dark Express + Accent Add to Bag) */}
+              <div className="mt-6 space-y-2.5">
                 <button
                   type="button"
                   disabled={drawerOutOfStock}
-                  onClick={addFromDrawer}
-                  className="mt-6 flex h-[48px] w-full items-center justify-center gap-2 rounded-[10px] border-none text-[15.5px] font-normal text-white transition-opacity active:opacity-90 disabled:opacity-45"
+                  onClick={() => addFromDrawer(true)}
+                  className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] border-none text-[15.5px] font-medium text-white transition-opacity active:opacity-90 disabled:opacity-45"
+                  style={{ background: APPLE_INK }}
+                >
+                  <span>{drawerOutOfStock ? "نفذت الكمية" : "اطلب الآن — إتمام سريع"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={drawerOutOfStock}
+                  onClick={() => addFromDrawer(false)}
+                  className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] border-none text-[15.5px] font-normal text-white transition-opacity active:opacity-90 disabled:opacity-45"
                   style={{ background: drawerOutOfStock ? APPLE_MUTED : APPLE_BLUE }}
                 >
                   {drawerOutOfStock ? (
                     "نفذت الكمية"
                   ) : (
                     <>
-                      أضف إلى السلة · <PriceWithRiyalLogo value={drawerTotal} />
+                      <span>أضف إلى السلة</span>
+                      <span aria-hidden="true">·</span>
+                      <PriceWithRiyalLogo value={drawerTotal} />
                     </>
                   )}
                 </button>
+              </div>
 
-                {/* Calm Apple Reassurance Footer ("Need a moment?" — Screenshot 1) */}
-                <div className="mt-6 text-start">
-                  <p className="m-0 text-[13.5px] font-semibold" style={{ color: APPLE_INK }}>
-                    هل تحتاج وقتًا للتفكير؟
-                  </p>
-                  <p className="mt-1 text-[13px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
-                    تُحفظ اختياراتك تلقائيًا داخل السلة لتعود إليها وتعدلها في أي وقت قبل تأكيد الطلب.
-                  </p>
-                </div>
+              {/* Calm Apple Reassurance Footer ("Need a moment?" — Screenshot 4) */}
+              <div className="mt-6 text-start">
+                <p className="m-0 text-[13.5px] font-semibold" style={{ color: APPLE_INK }}>
+                  هل تحتاج وقتًا للتفكير؟
+                </p>
+                <p className="mt-1 text-[13px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
+                  تُحفظ اختياراتك تلقائيًا داخل السلة لتعود إليها وتعدلها في أي وقت قبل تأكيد الطلب.
+                </p>
               </div>
             </div>
           </div>
         </div>
       ) : null}
 
-      {/* Pure Apple Bag Sheet (Apple Screenshot 2) */}
+      {/* Pure Apple Bag Sheet */}
       {cartOpen ? (
         <div className="fixed inset-0 z-50" dir="rtl" style={{ fontFamily: APPLE_FONT }}>
           <div onClick={() => setCartOpen(false)} className="absolute inset-0 bg-black/45 backdrop-blur-sm motion-safe:animate-fade-in" />
@@ -1333,7 +1281,7 @@ export function HomeAppleDesign() {
             aria-labelledby="apple-bag-title"
             tabIndex={-1}
             onKeyDown={(e) => trapFocusOnTab(e, cartDialogRef.current)}
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] max-w-[520px] flex-col overflow-hidden rounded-t-[24px] bg-white outline-none motion-safe:animate-slide-up"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-white outline-none motion-safe:animate-slide-up"
           >
             <div className="flex flex-shrink-0 items-center justify-between border-b px-5 py-3.5" style={{ borderColor: APPLE_BORDER_SOFT }}>
               <h2 id="apple-bag-title" className="m-0 text-[20px] font-semibold" style={{ color: APPLE_INK }}>
@@ -1400,7 +1348,7 @@ export function HomeAppleDesign() {
             </div>
 
             {cartItems.length > 0 ? (
-              <div className="flex-shrink-0 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4" style={{ borderColor: APPLE_BORDER }}>
+              <div className="flex-shrink-0 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4" style={{ borderColor: APPLE_BORDER_SOFT }}>
                 <div className="space-y-1.5 text-[14.5px] font-normal">
                   <div className="flex items-center justify-between">
                     <span style={{ color: APPLE_INK }}>المجموع الفرعي</span>
@@ -1411,7 +1359,7 @@ export function HomeAppleDesign() {
                     <span className="text-[13.5px]" style={{ color: APPLE_MUTED }}>يُحدد عند الإتمام</span>
                   </div>
                 </div>
-                <div className="my-3.5 h-px" style={{ background: APPLE_BORDER }} />
+                <div className="my-3.5 h-px" style={{ background: APPLE_BORDER_SOFT }} />
                 <div className="mb-4 flex items-center justify-between">
                   <span className="text-[19px] font-semibold" style={{ color: APPLE_INK }}>الإجمالي</span>
                   <span className="text-[22px] font-semibold" style={{ color: APPLE_INK }}>
@@ -1421,7 +1369,7 @@ export function HomeAppleDesign() {
                 <button
                   type="button"
                   onClick={goCheckout}
-                  className="flex h-[50px] w-full items-center justify-center rounded-[10px] border-none text-[15.5px] font-normal text-white"
+                  className="flex h-[50px] w-full items-center justify-center rounded-[12px] border-none text-[15.5px] font-normal text-white"
                   style={{ background: APPLE_BLUE }}
                 >
                   إتمام الطلب
@@ -1489,7 +1437,7 @@ export function HomeAppleDesign() {
                     setMenuOpen(false)
                     goCheckout()
                   }}
-                  className="flex h-[48px] w-full items-center justify-center rounded-[10px] border-none text-[15px] font-normal text-white"
+                  className="flex h-[48px] w-full items-center justify-center rounded-[12px] border-none text-[15px] font-normal text-white"
                   style={{ background: APPLE_BLUE }}
                 >
                   إتمام الطلب · <PriceWithRiyalLogo value={totalPrice} />

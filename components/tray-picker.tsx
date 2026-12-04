@@ -50,10 +50,8 @@ const BERRY_INK = "#1A1718"
 const BERRY_MUTED = "#6B6566"
 const BERRY_ACCENT = "#C23862"
 const BERRY_BLUSH = "#FDF1F4"
-const BERRY_BLUSH_BORDER = "#E8B5C4"
 const BERRY_BORDER = "#E5DFD6"
 const BERRY_GREEN = "#2E6F52"
-const BERRY_GREEN_SOFT = "#EEF6F2"
 
 // Senior-Friendly AAA High-Contrast Warm Paper Tokens
 const EASY_CANVAS = "#FFFDF9"
@@ -1017,20 +1015,9 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           </p>
         ) : null}
 
-        {/* Compact 3-Column Warm Berry Size Cards */}
+        {/* Clean 3-Column Warm Berry Size Cards */}
         {sizeOptions.length > 0 ? (
-          <section className="px-4 pt-5">
-            <div className="mb-3 flex items-baseline justify-between px-1">
-              <h2 className="m-0 text-[16px] font-bold" style={{ color: BERRY_INK }}>
-                اختر الحجم
-              </h2>
-              {piecesTotal ? (
-                <span className="text-[12px] font-semibold tabular-nums" style={{ color: BERRY_ACCENT }}>
-                  {Math.round(Number(piecesTotal) / TRAY_REQUIRED)} قطعة من كل صنف
-                </span>
-              ) : null}
-            </div>
-
+          <section className="px-4 pt-4">
             <div className="grid grid-cols-3 gap-2.5">
               {sizeOptions.map((option, index) => {
                 const on = index === safeSizeIndex
@@ -1041,34 +1028,30 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                     type="button"
                     onClick={() => setSizeIndex(index)}
                     aria-pressed={on}
-                    className="relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-[16px] px-2 py-3 text-center transition-all"
+                    className="flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-[22px] px-2 py-3.5 text-center transition-all"
                     style={{
                       background: on ? BERRY_BLUSH : APPLE_WHITE,
                       border: on ? `2px solid ${BERRY_ACCENT}` : `1px solid ${BERRY_BORDER}`,
-                      boxShadow: on ? "0 8px 20px -12px rgba(194,56,98,0.38)" : "0 2px 6px rgba(0,0,0,0.03)",
+                      boxShadow: on
+                        ? "0 8px 20px -12px rgba(194,56,98,0.34)"
+                        : "0 2px 8px rgba(26,23,24,0.04)",
                     }}
                   >
-                    {on ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute end-2 top-2 flex h-4 w-4 items-center justify-center rounded-full text-white"
-                        style={{ background: BERRY_ACCENT }}
-                      >
-                        <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                      </span>
-                    ) : null}
-                    <span className="text-[15px] font-bold" style={{ color: on ? BERRY_ACCENT : BERRY_INK }}>
+                    <span
+                      className="text-[16px] font-bold leading-tight"
+                      style={{ color: on ? BERRY_ACCENT : BERRY_INK }}
+                    >
                       {getTraySizeChipLabel(option.parsed.label)}
                     </span>
-                    <span className="text-[11.5px] font-medium tabular-nums" style={{ color: BERRY_MUTED }}>
+                    <span
+                      className="text-[12px] font-medium tabular-nums"
+                      style={{ color: on ? BERRY_ACCENT : BERRY_MUTED }}
+                    >
                       {pieces ? `${pieces} قطعة` : option.parsed.label}
                     </span>
                     <span
-                      className="mt-0.5 rounded-full px-2.5 py-0.5 text-[12.5px] font-bold"
-                      style={{
-                        background: on ? BERRY_ACCENT : BERRY_SAND,
-                        color: on ? "#FFFFFF" : BERRY_INK,
-                      }}
+                      className="mt-1 text-[17px] font-extrabold leading-none"
+                      style={{ color: on ? BERRY_ACCENT : BERRY_INK }}
                     >
                       <PriceWithRiyalLogo value={option.parsed.price} />
                     </span>
@@ -1079,15 +1062,15 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           </section>
         ) : null}
 
-        {/* Sticky Warm Berry 7-Item Picker */}
-        <section className="mt-6">
+        {/* Clean 3-Column Pill Grid for All 20 Flavors */}
+        <section className="mt-5">
           <div
-            className="sticky top-0 z-20 border-y px-4 pb-3 pt-3 backdrop-blur-xl"
-            style={{ background: BERRY_CANVAS, borderColor: BERRY_BORDER }}
+            className="sticky top-0 z-20 px-4 pb-3 pt-2.5 backdrop-blur-xl"
+            style={{ background: "rgba(250,248,245,0.96)" }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="m-0 text-[16px] font-bold" style={{ color: BERRY_INK }}>
-                اختر {TRAY_REQUIRED} أصناف
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="m-0 text-[16.5px] font-bold" style={{ color: BERRY_INK }}>
+                اختر الأصناف
               </h2>
 
               <div className="flex items-center gap-3">
@@ -1104,50 +1087,27 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                 <span
                   role="status"
                   aria-live="polite"
-                  className="rounded-full px-2.5 py-0.5 text-[12px] font-bold tabular-nums"
-                  style={{
-                    background: full ? BERRY_GREEN_SOFT : BERRY_BLUSH,
-                    color: full ? BERRY_GREEN : BERRY_ACCENT,
-                  }}
+                  className="text-[13.5px] font-bold tabular-nums"
+                  style={{ color: full ? BERRY_GREEN : BERRY_ACCENT }}
                 >
-                  {full ? `مكتملة (${TRAY_REQUIRED}/${TRAY_REQUIRED}) ✓` : `${pickedCount} من ${TRAY_REQUIRED}`}
+                  {full ? `مكتملة (${TRAY_REQUIRED}/${TRAY_REQUIRED}) ✓` : `باقي ${remaining} من ${TRAY_REQUIRED}`}
                 </span>
               </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-7 gap-1.5" aria-hidden="true">
-              {Array.from({ length: TRAY_REQUIRED }).map((_, i) => (
-                <span
-                  key={i}
-                  className="h-1.5 rounded-full transition-colors duration-200"
-                  style={{
-                    background: i < pickedCount ? (full ? BERRY_GREEN : BERRY_ACCENT) : BERRY_BORDER,
-                  }}
-                />
-              ))}
+            <div
+              className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full"
+              style={{ background: BERRY_BORDER }}
+              aria-hidden="true"
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300 ease-out"
+                style={{
+                  width: `${progressPercent}%`,
+                  background: full ? BERRY_GREEN : BERRY_ACCENT,
+                }}
+              />
             </div>
-
-            {pickedCount > 0 ? (
-              <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {pickedEntries.map((entry) => (
-                  <button
-                    key={entry.en}
-                    type="button"
-                    onClick={() => togglePick(entry.index)}
-                    aria-label={`إزالة ${entry.ar}`}
-                    className="inline-flex h-8 flex-shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-bold"
-                    style={{
-                      background: full ? BERRY_GREEN_SOFT : BERRY_BLUSH,
-                      borderColor: full ? "transparent" : BERRY_BLUSH_BORDER,
-                      color: full ? BERRY_GREEN : BERRY_ACCENT,
-                    }}
-                  >
-                    <span>{entry.ar}</span>
-                    <X className="h-3 w-3 opacity-75" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            ) : null}
 
             {nudgeMessage ? (
               <p className="m-0 mt-2 text-start text-[12px] font-bold" style={{ color: BERRY_ACCENT }}>
@@ -1156,7 +1116,12 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
             ) : null}
           </div>
 
-          <div className={cn("grid grid-cols-2 gap-2.5 px-4 pt-4", full ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-[max(2rem,env(safe-area-inset-bottom))]")}>
+          <div
+            className={cn(
+              "grid grid-cols-3 gap-2.5 px-4 pt-2",
+              full ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-[max(2rem,env(safe-area-inset-bottom))]"
+            )}
+          >
             {indexedItems.map((snack) => {
               const isOn = !!picked[snack.index]
               const locked = full && !isOn
@@ -1167,28 +1132,20 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                   onClick={() => togglePick(snack.index)}
                   aria-pressed={isOn}
                   className={cn(
-                    "flex min-h-[54px] items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-start transition-all",
+                    "flex min-h-[54px] items-center justify-center rounded-[20px] px-2.5 py-2 text-center transition-all",
                     locked && "opacity-40"
                   )}
                   style={{
                     background: isOn ? BERRY_BLUSH : APPLE_WHITE,
-                    border: isOn ? `1.5px solid ${BERRY_ACCENT}` : `1px solid ${BERRY_BORDER}`,
+                    border: isOn ? `2px solid ${BERRY_ACCENT}` : `1px solid ${BERRY_BORDER}`,
                     color: isOn ? BERRY_ACCENT : BERRY_INK,
+                    boxShadow: isOn
+                      ? "0 6px 14px -10px rgba(194,56,98,0.4)"
+                      : "0 2px 8px rgba(26,23,24,0.04)",
                   }}
                 >
-                  <span className={cn("min-w-0 flex-1 text-[13.5px] leading-snug", isOn ? "font-bold" : "font-medium")}>
+                  <span className="text-[13px] font-bold leading-snug">
                     {snack.ar}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full transition-colors"
-                    style={
-                      isOn
-                        ? { background: BERRY_ACCENT, color: "#FFFFFF" }
-                        : { border: `1.5px solid ${BERRY_BORDER}`, color: "transparent" }
-                    }
-                  >
-                    <Check className="h-3 w-3" strokeWidth={3} />
                   </span>
                 </button>
               )

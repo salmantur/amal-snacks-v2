@@ -950,8 +950,6 @@ export function HomeEasyDesign() {
   }
 
   const showCateringView = !isSearching && activeCategory === CATERING_ID
-  const activeCatLabel = categories.find((c) => c.id === activeCategory)?.label ?? "أمل سناك"
-  const floatingTitle = isSearching ? "نتائج البحث" : activeCategory === BEST_ID ? "أمل سناك" : activeCatLabel
 
   return (
     <div
@@ -1023,30 +1021,6 @@ export function HomeEasyDesign() {
           </div>
         </div>
       </header>
-
-      {/* Floating Frosted Warm Glass Section Pill (Screenshot 3) */}
-      <div className="sticky top-12 z-30 mx-auto max-w-4xl px-4 pb-2 pt-1">
-        <div
-          className="flex items-center justify-between gap-3 rounded-2xl px-4 py-2 backdrop-blur-xl"
-          style={{
-            background: "rgba(255,255,255,0.88)",
-            border: `1px solid ${LINE}`,
-            boxShadow: "0 4px 20px rgba(26,23,24,0.04)",
-          }}
-        >
-          <span className="truncate text-[15.5px] font-bold" style={{ color: INK }}>
-            {floatingTitle}
-          </span>
-          <button
-            type="button"
-            onClick={() => selectCategory(showCateringView ? BEST_ID : CATERING_ID)}
-            className="flex h-8 flex-shrink-0 items-center justify-center rounded-full border-none px-3.5 text-[12.5px] font-semibold text-white transition-opacity active:opacity-85"
-            style={{ background: BERRY }}
-          >
-            {showCateringView ? "القائمة اليومية" : "الباقات"}
-          </button>
-        </div>
-      </div>
 
       <main className="mx-auto max-w-4xl px-4 pt-2.5">
         {/* Borderless Floating Visual Chapter Nav (restored from d3c3458) */}

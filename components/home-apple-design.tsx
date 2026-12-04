@@ -702,14 +702,6 @@ export function HomeAppleDesign() {
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
 
-  const floatingTitle = isCateringMode
-    ? "كاترينج المناسبات"
-    : isSearching
-      ? "نتائج البحث"
-      : isBestCategory
-        ? "أمل سناك"
-        : activeCategory?.label ?? "القائمة"
-
   return (
     <div
       className="min-h-dvh motion-safe:animate-fade-in"
@@ -780,33 +772,9 @@ export function HomeAppleDesign() {
         </div>
       </header>
 
-      {/* Floating Frosted Glass Section Pill (Apple Screenshot 3: "iPhone Accessories | Explore") */}
-      <div className="sticky top-12 z-30 mx-auto max-w-5xl px-4 pb-2 pt-1">
-        <div
-          className="flex items-center justify-between gap-3 rounded-2xl px-4 py-2 backdrop-blur-xl"
-          style={{
-            background: "rgba(255,255,255,0.86)",
-            border: "1px solid rgba(29,29,31,0.06)",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
-          }}
-        >
-          <span className="truncate text-[15.5px] font-semibold" style={{ color: APPLE_INK }}>
-            {floatingTitle}
-          </span>
-          <button
-            type="button"
-            onClick={() => selectCategory(isCateringMode ? BEST_ID : CATERING_ID)}
-            className="flex h-8 flex-shrink-0 items-center justify-center rounded-full border-none px-3.5 text-[12.5px] font-medium text-white transition-opacity active:opacity-85"
-            style={{ background: APPLE_BLUE }}
-          >
-            {isCateringMode ? "القائمة اليومية" : "الباقات"}
-          </button>
-        </div>
-      </div>
-
       {/* Added-to-Bag Notification */}
       {addedPopup ? (
-        <div className="pointer-events-none fixed inset-x-0 top-24 z-40 mx-auto max-w-5xl px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-40 mx-auto max-w-5xl px-4">
           <div
             className={cn(
               "pointer-events-auto ms-auto w-[250px] rounded-[20px] border p-4",

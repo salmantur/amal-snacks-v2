@@ -776,7 +776,6 @@ export function HomeAppleDesign() {
 
       {/* Apple Thin Centered Announcement Ribbon (Apple Screenshot 5) */}
       <div className="px-4 py-2.5 text-center text-[12px] font-normal leading-relaxed" style={{ background: APPLE_GRAY, color: APPLE_INK }}>
-        <span>توصيل للدمام والخبر والظهران · </span>
         <button
           type="button"
           onClick={() => selectCategory(isCateringMode ? BEST_ID : CATERING_ID)}

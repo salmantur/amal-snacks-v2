@@ -326,7 +326,12 @@ const EditorialProductCard = memo(function EditorialProductCard({
       className="cursor-pointer transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
     >
       <div className="relative overflow-hidden rounded-[20px]" style={{ aspectRatio: "1" }}>
-        <EditorialProductImage src={item.image} alt={item.name} className="absolute inset-0" />
+        <EditorialProductImage
+          src={item.image}
+          alt={item.name}
+          className="absolute inset-0"
+          sizes="(min-width: 1024px) 236px, (min-width: 640px) calc(33.333vw - 22.667px), calc(50vw - 27px)"
+        />
         <button
           type="button"
           onClick={(e) => onQuickAdd(item, e)}

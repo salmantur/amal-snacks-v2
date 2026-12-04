@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react"
+import { useState, useEffect, useRef, useCallback, useMemo, type FormEvent } from "react"
 import { AlertTriangle, ChevronDown, X } from "lucide-react"
 import { type Order } from "@/lib/data"
 import { fetchAdminOrderPage, subscribeToOrders, fetchFailedOrders, resolveFailedOrder, type FailedOrder } from "@/lib/orders"
@@ -11,7 +11,7 @@ import { OrderDetailPanel } from "@/components/order-detail-panel"
 import { InvoiceModal } from "@/components/invoice-modal"
 import { AdminMenuButton } from "./admin-shell"
 import { cn } from "@/lib/utils"
-import { getOrderDayTabs, ORDER_PAGE_SIZE } from "@/lib/admin-order-queue"
+import { getOrderDayTabs, ORDER_PAGE_SIZE, parseOrderNumber } from "@/lib/admin-order-queue"
 
 const ORDERS_POLL_INTERVAL_MS = 60000
 
@@ -31,6 +31,9 @@ export default function AdminOrdersPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [dayFilter, setDayFilter] = useState<string>("0")
   const [page, setPage] = useState(0)
+  const [searchInput, setSearchInput] = useState("")
+  const [orderNumber, setOrderNumber] = useState<number | null>(null)
+  const [searchError, setSearchError] = useState(false)
   const [count, setCount] = useState(0)
   const refreshRef = useRef<() => void>(() => {})
   const [calendar, setCalendar] = useState(() => new Date())
@@ -100,7 +103,7 @@ export default function AdminOrdersPage() {
       const now = new Date()
       const tab = getOrderDayTabs(now).find((entry) => entry.key === dayFilter)!
       try {
-        const result = await fetchAdminOrderPage(tab.date, dayFilter === "0", page)
+        const result = await fetchAdminOrderPage(tab.date, dayFilter === "0", page, orderNumber)
         if (!active) return
         const lastPage = Math.max(0, Math.ceil(result.count / ORDER_PAGE_SIZE) - 1)
         if (page > lastPage) {
@@ -146,7 +149,7 @@ export default function AdminOrdersPage() {
       window.removeEventListener("online", scheduleRefresh)
       document.removeEventListener("visibilitychange", scheduleRefresh)
     }
-  }, [dayFilter, page])
+  }, [dayFilter, page, orderNumber])
 
   useEffect(() => {
     let alertTimer: number | undefined
@@ -178,6 +181,22 @@ export default function AdminOrdersPage() {
     }
   }, [printerConfig.ip])
 
+  function clearSearch() {
+    setSearchInput("")
+    setOrderNumber(null)
+    setSearchError(false)
+    setPage(0)
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const number = parseOrderNumber(searchInput)
+    setSearchError(number === null)
+    if (number === null) return
+    setOrderNumber(number)
+    setPage(0)
+  }
+
   return (
     <>
       <audio ref={audioRef} preload="auto">
@@ -197,15 +216,18 @@ export default function AdminOrdersPage() {
             <button
               key={tab.key}
               type="button"
-              aria-pressed={dayFilter === tab.key}
-              onClick={() => { setDayFilter(tab.key); setPage(0) }}
+              aria-pressed={orderNumber === null && dayFilter === tab.key}
+              onClick={() => {
+                clearSearch()
+                setDayFilter(tab.key)
+              }}
               className={cn(
                 "flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3.5 py-2 font-sans text-[13px] font-semibold transition-colors",
-                dayFilter === tab.key ? "bg-admin-ink text-white" : "text-admin-muted hover:bg-black/5"
+                orderNumber === null && dayFilter === tab.key ? "bg-admin-ink text-white" : "text-admin-muted hover:bg-black/5"
               )}
             >
               {tab.label}
-              {dayFilter === tab.key && !loading && !loadError && <span className="font-admin-mono text-[11px] opacity-60">{count}</span>}
+              {orderNumber === null && dayFilter === tab.key && !loading && !loadError && <span className="font-admin-mono text-[11px] opacity-60">{count}</span>}
             </button>
           ))}
         </div>
@@ -213,6 +235,39 @@ export default function AdminOrdersPage() {
       </div>
 
       <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-8">
+        <form role="search" onSubmit={submitSearch} className="mb-5 max-w-lg">
+          <label htmlFor="admin-order-number" className="mb-2 block text-sm font-semibold text-admin-ink">
+            البحث برقم الطلب
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <input
+              id="admin-order-number"
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={(event) => {
+                setSearchInput(event.target.value)
+                setSearchError(false)
+              }}
+              placeholder="#1234"
+              aria-invalid={searchError}
+              aria-describedby={searchError ? "admin-order-number-error" : undefined}
+              className="min-h-11 min-w-28 flex-1 rounded-lg border border-admin-border-soft px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            />
+            <button type="submit" className="min-h-11 rounded-lg bg-admin-ink px-4 text-sm font-semibold text-white">
+              بحث
+            </button>
+            {orderNumber !== null ? (
+              <button type="button" onClick={clearSearch} className="min-h-11 rounded-lg border border-admin-border-soft px-3 text-sm font-semibold">
+                مسح البحث
+              </button>
+            ) : null}
+          </div>
+          {searchError ? <p id="admin-order-number-error" role="alert" className="mt-2 text-sm text-red-700">أدخل رقم طلب صالحًا.</p> : null}
+        </form>
+
         {unresolvedFailedOrders.length > 0 ? (
           <div className="mb-4 overflow-hidden rounded-2xl border border-red-200 bg-red-50">
             <button
@@ -274,8 +329,8 @@ export default function AdminOrdersPage() {
             </button>
           </div>
         ) : orders.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-admin-muted">لا توجد طلبات</p>
+          <div role="status" className="py-16 text-center">
+            <p className="text-admin-muted">{orderNumber === null ? "لا توجد طلبات" : `لم يتم العثور على الطلب رقم ${orderNumber}`}</p>
           </div>
         ) : (
           <>

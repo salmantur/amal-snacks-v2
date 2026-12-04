@@ -5,14 +5,14 @@ import { Printer, Download } from "lucide-react"
 import { formatOrderSelections, type Order } from "@/lib/data"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { getTimeAgo } from "./order-card"
+import { OrderPrintFeedback, type PrintFeedback } from "./order-print-feedback"
 
 interface OrderDetailPanelProps {
   order: Order | null
   onOpenChange: (open: boolean) => void
   onPrint: (order: Order) => void
   onInvoice: (order: Order) => void
-  printing: boolean
-  printError: string | null
+  printFeedback?: PrintFeedback
   printerIp: string
   onSavePrinterIp: (ip: string) => void
 }
@@ -27,8 +27,7 @@ export function OrderDetailPanel({
   onOpenChange,
   onPrint,
   onInvoice,
-  printing,
-  printError,
+  printFeedback,
   printerIp,
   onSavePrinterIp,
 }: OrderDetailPanelProps) {
@@ -43,6 +42,7 @@ export function OrderDetailPanel({
 
   const type = TYPE_META[order.orderType]
   const isPickup = order.orderType === "pickup"
+  const printing = printFeedback?.status === "printing"
 
   return (
     <Sheet open={Boolean(order)} onOpenChange={onOpenChange}>
@@ -120,9 +120,7 @@ export function OrderDetailPanel({
             تحميل الفاتورة
           </button>
 
-          {printError ? (
-            <div className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{printError}</div>
-          ) : null}
+          <OrderPrintFeedback feedback={printFeedback} />
 
           {showIpEdit ? (
             <div className="flex gap-2">

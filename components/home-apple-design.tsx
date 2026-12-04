@@ -33,7 +33,6 @@ import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurat
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
 const APPLE_WHITE = "#FFFFFF"
 const APPLE_GRAY = "#F5F5F7"
-const APPLE_CAPSULE = "#E8E8ED"
 const APPLE_INK = "#1D1D1F"
 const APPLE_MUTED = "#6E6E73"
 const APPLE_BLUE = "#0071E3" // WCAG AA 4.71:1 with white
@@ -556,6 +555,22 @@ export function HomeAppleDesign() {
   const featuredItems = useMemo(() => getBestSellerCandidates(menuItems, bestSellerOrder), [menuItems, bestSellerOrder])
   const bestSellerIds = useMemo(() => new Set(featuredItems.slice(0, 8).map((i) => i.id)), [featuredItems])
 
+  const chapterThumbnails = useMemo(() => {
+    const map = new Map<string, string>()
+    const bestImg = featuredItems.find((i) => i.image)?.image ?? menuItems.find((i) => i.image)?.image
+    if (bestImg) map.set(BEST_ID, bestImg)
+    const cateringImg = cateringPhotosConfig.photos.find((p): p is string => Boolean(p))
+    if (cateringImg) map.set(CATERING_ID, cateringImg)
+    for (const cat of chapterCategories) {
+      if (cat.id === BEST_ID || cat.id === CATERING_ID) continue
+      const match =
+        menuItems.find((i) => i.image && i.inStock !== false && (cat.dbCategories || []).includes(i.category)) ??
+        menuItems.find((i) => i.image && (cat.dbCategories || []).includes(i.category))
+      if (match?.image) map.set(cat.id, match.image)
+    }
+    return map
+  }, [featuredItems, menuItems, chapterCategories, cateringPhotosConfig.photos])
+
   const cartQtyById = useMemo(() => {
     const map = new Map<string, number>()
     for (const entry of cartItems) {
@@ -844,18 +859,22 @@ export function HomeAppleDesign() {
           </div>
         ) : null}
 
-        {/* Single Sleek Capsule Category Switcher (Apple Screenshot 2: "Mix & Match | Power Picks | Travel Ready >") */}
+        {/* Apple Accessories Visual Photo Category Bar (3 crisp photo tiles + trailing chevron) */}
         {!isSearching ? (
           <div className="mx-auto max-w-5xl px-4 pt-2.5">
-            <div className="relative overflow-hidden rounded-full p-1" style={{ background: APPLE_CAPSULE }}>
+            <div
+              className="relative overflow-hidden rounded-[22px] bg-white py-4"
+              style={{ boxShadow: "0 2px 14px rgba(0,0,0,0.03)" }}
+            >
               <div
                 ref={chapterStripRef}
                 data-category-strip
-                className="flex items-center gap-1 overflow-x-auto pe-9 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex snap-x items-start gap-2 overflow-x-auto px-3 pe-11 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {chapterCategories.map((cat) => {
                   const isCatering = cat.id === CATERING_ID
                   const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
+                  const thumbSrc = chapterThumbnails.get(cat.id)
                   return (
                     <button
                       key={cat.id}
@@ -864,31 +883,52 @@ export function HomeAppleDesign() {
                       onClick={() => selectCategory(cat.id)}
                       aria-label={cat.label}
                       aria-pressed={isActive}
-                      className="flex min-h-10 flex-shrink-0 items-center justify-center whitespace-nowrap rounded-full border-none px-4 text-[13.5px] transition-all active:scale-[0.98]"
-                      style={{
-                        background: isActive ? APPLE_INK : "transparent",
-                        color: isActive ? APPLE_WHITE : APPLE_INK,
-                        fontWeight: isActive ? 500 : 400,
-                      }}
+                      className="flex w-[98px] flex-shrink-0 snap-start flex-col items-center border-none bg-transparent p-0 text-center transition-transform active:scale-95"
                     >
-                      {cat.label}
+                      <span
+                        className="relative block h-[76px] w-[76px] overflow-hidden rounded-[18px] transition-all"
+                        style={{
+                          background: APPLE_GRAY,
+                          boxShadow: isActive ? `0 0 0 2px ${APPLE_INK}` : "0 2px 10px rgba(0,0,0,0.05)",
+                          transform: isActive ? "scale(1.03)" : "none",
+                        }}
+                      >
+                        <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="76px" />
+                      </span>
+                      <span
+                        className="mt-2.5 line-clamp-2 w-full px-1 text-[13px] leading-[1.35]"
+                        style={{
+                          color: isActive ? APPLE_INK : APPLE_MUTED,
+                          fontWeight: isActive ? 600 : 400,
+                        }}
+                      >
+                        {cat.label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 h-[2px] w-6 rounded-full transition-opacity"
+                        style={{
+                          background: APPLE_INK,
+                          opacity: isActive ? 1 : 0,
+                        }}
+                      />
                     </button>
                   )
                 })}
               </div>
 
-              {/* Trailing Soft Fade + Scroll Chevron Hint (RTL-mirrored) */}
+              {/* Trailing Soft White Fade + Clean Chevron Scroll Button (RTL-mirrored) */}
               <button
                 type="button"
                 onClick={scrollChaptersForward}
                 aria-label="المزيد من الأقسام"
-                className="absolute inset-y-1 end-1 flex w-10 items-center justify-end rounded-e-full border-none pe-2"
+                className="absolute inset-y-0 end-0 flex w-11 items-center justify-end border-none pe-2.5"
                 style={{
-                  background: `linear-gradient(to right, ${APPLE_CAPSULE} 55%, rgba(232,232,237,0))`,
+                  background: "linear-gradient(to right, #FFFFFF 58%, rgba(255,255,255,0))",
                   color: APPLE_MUTED,
                 }}
               >
-                <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+                <ChevronLeft className="h-5 w-5" strokeWidth={1.7} />
               </button>
             </div>
           </div>

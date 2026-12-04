@@ -866,6 +866,22 @@ export function HomeEasyDesign() {
     ]
   }, [dbCategories])
 
+  const categoryThumbnails = useMemo(() => {
+    const map = new Map<string, string>()
+    const bestImg = bestSellers.find((i) => i.image)?.image ?? menuItems.find((i) => i.image)?.image
+    if (bestImg) map.set(BEST_ID, bestImg)
+    const cateringImg = cateringPhotosConfig.photos.find((p): p is string => Boolean(p))
+    if (cateringImg) map.set(CATERING_ID, cateringImg)
+    for (const cat of categories) {
+      if (cat.id === BEST_ID || cat.id === CATERING_ID) continue
+      const match =
+        menuItems.find((i) => i.image && i.inStock !== false && (cat.dbCategories || []).includes(i.category)) ??
+        menuItems.find((i) => i.image && (cat.dbCategories || []).includes(i.category))
+      if (match?.image) map.set(cat.id, match.image)
+    }
+    return map
+  }, [bestSellers, menuItems, categories, cateringPhotosConfig.photos])
+
   useEffect(() => {
     const strip = categoryStripRef.current
     const pill = strip?.querySelector<HTMLButtonElement>(`[data-cat-id="${activeCategory}"]`)
@@ -1032,16 +1048,20 @@ export function HomeEasyDesign() {
       </div>
 
       <main className="mx-auto max-w-4xl px-4 pt-2.5">
-        {/* Single Warm Sand Capsule Category Switcher (Screenshot 2) */}
+        {/* Apple-Style Visual Photo Category Bar (3 crisp photo tiles + trailing chevron) */}
         {!isSearching ? (
-          <div className="relative overflow-hidden rounded-full p-1" style={{ background: SAND }}>
+          <div
+            className="relative overflow-hidden rounded-[20px] bg-white py-4"
+            style={{ boxShadow: "0 2px 14px rgba(26,23,24,0.035)" }}
+          >
             <div
               ref={categoryStripRef}
               data-category-strip
-              className="flex items-center gap-1 overflow-x-auto pe-9 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex snap-x items-start gap-2 overflow-x-auto px-3 pe-11 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {categories.map((cat) => {
                 const active = activeCategory === cat.id
+                const thumbSrc = categoryThumbnails.get(cat.id)
                 return (
                   <button
                     key={cat.id}
@@ -1050,14 +1070,41 @@ export function HomeEasyDesign() {
                     aria-label={cat.label}
                     aria-pressed={active}
                     onClick={() => selectCategory(cat.id)}
-                    className="flex min-h-10 flex-shrink-0 items-center justify-center whitespace-nowrap rounded-full border-none px-4 text-[13.5px] transition-all active:scale-[0.98]"
-                    style={{
-                      background: active ? INK : "transparent",
-                      color: active ? SURFACE : INK,
-                      fontWeight: active ? 600 : 500,
-                    }}
+                    className="flex w-[98px] flex-shrink-0 snap-start flex-col items-center border-none bg-transparent p-0 text-center transition-transform active:scale-95"
                   >
-                    {cat.label}
+                    <span
+                      className="relative block h-[76px] w-[76px] overflow-hidden rounded-[16px] transition-all"
+                      style={{
+                        background: SAND,
+                        boxShadow: active ? `0 0 0 2px ${BERRY}` : "0 2px 10px rgba(26,23,24,0.06)",
+                        transform: active ? "scale(1.03)" : "none",
+                      }}
+                    >
+                      {thumbSrc ? (
+                        <Image src={thumbSrc} alt="" fill sizes="76px" className="object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center" style={{ color: MUTED }}>
+                          <ImageIcon className="h-6 w-6 opacity-40" aria-hidden="true" />
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className="mt-2.5 line-clamp-2 w-full px-1 text-[13px] leading-[1.35]"
+                      style={{
+                        color: active ? INK : MUTED,
+                        fontWeight: active ? 700 : 500,
+                      }}
+                    >
+                      {cat.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-[2px] w-6 rounded-full transition-opacity"
+                      style={{
+                        background: BERRY,
+                        opacity: active ? 1 : 0,
+                      }}
+                    />
                   </button>
                 )
               })}
@@ -1067,13 +1114,13 @@ export function HomeEasyDesign() {
               type="button"
               onClick={scrollCategoriesForward}
               aria-label="المزيد من الأقسام"
-              className="absolute inset-y-1 end-1 flex w-10 items-center justify-end rounded-e-full border-none pe-2"
+              className="absolute inset-y-0 end-0 flex w-11 items-center justify-end border-none pe-2.5"
               style={{
-                background: `linear-gradient(to right, ${SAND} 55%, rgba(242,237,228,0))`,
+                background: "linear-gradient(to right, #FFFFFF 58%, rgba(255,255,255,0))",
                 color: MUTED,
               }}
             >
-              <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+              <ChevronLeft className="h-5 w-5" strokeWidth={1.7} />
             </button>
           </div>
         ) : null}

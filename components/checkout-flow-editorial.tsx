@@ -8,6 +8,7 @@ import type { ServiceWindow } from "@/lib/order-schedule-config"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 import { CheckoutFlowApple } from "@/components/checkout-flow-apple"
 import { CheckoutFlowAsos } from "@/components/checkout-flow-asos"
+import { CheckoutFlowEasy } from "@/components/checkout-flow-easy"
 
 type FlowStep = 2 | 3
 
@@ -76,14 +77,20 @@ export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white">
+    <div className={design === "easy" ? "flex h-dvh flex-col overflow-hidden bg-[#FFFDF9]" : "flex h-dvh flex-col overflow-hidden bg-white"}>
       <PreviewDesignSwitcher
         design={design}
         onChange={setDesign}
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      {design === "asos" ? <CheckoutFlowAsos {...props} /> : <CheckoutFlowApple {...props} />}
+      {design === "easy" ? (
+        <CheckoutFlowEasy {...props} />
+      ) : design === "asos" ? (
+        <CheckoutFlowAsos {...props} />
+      ) : (
+        <CheckoutFlowApple {...props} />
+      )}
     </div>
   )
 }

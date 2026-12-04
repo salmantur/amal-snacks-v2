@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic"
 import { HomeAppleDesign } from "@/components/home-apple-design"
 import { HomeAsosDesign } from "@/components/home-asos-design"
+import { HomeEasyDesign } from "@/components/home-easy-design"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 
 export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
 
-function DualDesignPreview() {
+function MultiDesignPreview() {
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
 
   return (
@@ -18,7 +19,13 @@ function DualDesignPreview() {
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      {design === "asos" ? <HomeAsosDesign /> : <HomeAppleDesign />}
+      {design === "asos" ? (
+        <HomeAsosDesign />
+      ) : design === "easy" ? (
+        <HomeEasyDesign />
+      ) : (
+        <HomeAppleDesign />
+      )}
     </>
   )
 }
@@ -35,6 +42,6 @@ export function HomeLayoutPreview({
 }) {
   if (variant === "soft") return <SoftPreview />
   if (variant === "market") return <MarketPreview />
-  if (variant === "editorial") return <DualDesignPreview />
+  if (variant === "editorial") return <MultiDesignPreview />
   return <StudioPreview />
 }

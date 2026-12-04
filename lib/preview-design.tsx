@@ -4,16 +4,20 @@ import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { X } from "lucide-react"
 
-export type PreviewDesignMode = "apple" | "asos"
+export type PreviewDesignMode = "apple" | "asos" | "easy"
 
 const STORAGE_KEY = "amal_preview_design_mode"
 const BANNER_HIDDEN_KEY = "amal_preview_switcher_hidden"
+
+function isDesignMode(val: string | null): val is PreviewDesignMode {
+  return val === "apple" || val === "asos" || val === "easy"
+}
 
 function readStoredDesign(): PreviewDesignMode {
   if (typeof window === "undefined") return "apple"
   try {
     const val = window.localStorage.getItem(STORAGE_KEY)
-    if (val === "apple" || val === "asos") return val
+    if (isDesignMode(val)) return val
   } catch {
     // ignore storage errors
   }
@@ -24,13 +28,13 @@ export function usePreviewDesign() {
   const searchParams = useSearchParams()
   const paramDesign = searchParams.get("design")
   const [design, setDesignState] = useState<PreviewDesignMode>(() => {
-    if (paramDesign === "apple" || paramDesign === "asos") return paramDesign
+    if (isDesignMode(paramDesign)) return paramDesign
     return readStoredDesign()
   })
   const [bannerHidden, setBannerHidden] = useState(false)
 
   useEffect(() => {
-    if (paramDesign === "apple" || paramDesign === "asos") {
+    if (isDesignMode(paramDesign)) {
       setDesignState(paramDesign)
       try {
         window.localStorage.setItem(STORAGE_KEY, paramDesign)
@@ -50,9 +54,9 @@ export function usePreviewDesign() {
     }
   }, [])
 
-  // Keep browser chrome theme-color synced with the clean white storefront canvas
+  // Keep browser chrome theme-color synced cleanly
   useEffect(() => {
-    const color = "#FFFFFF"
+    const color = design === "easy" ? "#FFFDF9" : "#FFFFFF"
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement("meta")
@@ -86,6 +90,12 @@ export function usePreviewDesign() {
   return { design, setDesign, bannerHidden, hideBanner }
 }
 
+const DESIGN_TABS: { id: PreviewDesignMode; label: string }[] = [
+  { id: "apple", label: "١ · Apple" },
+  { id: "asos", label: "٢ · ASOS" },
+  { id: "easy", label: "٣ · سهل ومريح" },
+]
+
 export function PreviewDesignSwitcher({
   design,
   onChange,
@@ -98,47 +108,39 @@ export function PreviewDesignSwitcher({
   onHide: () => void
 }) {
   if (hidden) return null
-  const isAsos = design === "asos"
 
   return (
     <div
       dir="rtl"
-      className="relative z-50 flex h-10 items-center justify-between gap-2 px-3 text-[11.5px]"
+      className="relative z-50 flex h-10 items-center justify-between gap-2 px-2.5 text-[11.5px]"
       style={{
-        background: isAsos ? "#000000" : "#1D1D1F",
+        background: "#1D1D1F",
         color: "#FFFFFF",
         borderBottom: "1px solid rgba(255,255,255,0.12)",
       }}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="hidden text-white/60 sm:inline">معاينة التصميم:</span>
+      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <span className="hidden text-white/60 sm:inline">التصميم:</span>
         <div className="inline-flex rounded-full bg-white/10 p-0.5">
-          <button
-            type="button"
-            onClick={() => onChange("apple")}
-            aria-pressed={design === "apple"}
-            className="rounded-full border-none px-3 py-1 text-[11.5px] font-extrabold transition-colors"
-            style={
-              design === "apple"
-                ? { background: "#FFFFFF", color: "#1D1D1F" }
-                : { background: "transparent", color: "rgba(255,255,255,0.75)" }
-            }
-          >
-            ١ · Apple
-          </button>
-          <button
-            type="button"
-            onClick={() => onChange("asos")}
-            aria-pressed={design === "asos"}
-            className="rounded-full border-none px-3 py-1 text-[11.5px] font-extrabold transition-colors"
-            style={
-              design === "asos"
-                ? { background: "#FFFFFF", color: "#000000" }
-                : { background: "transparent", color: "rgba(255,255,255,0.75)" }
-            }
-          >
-            ٢ · ASOS
-          </button>
+          {DESIGN_TABS.map((tab) => {
+            const active = design === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onChange(tab.id)}
+                aria-pressed={active}
+                className="whitespace-nowrap rounded-full border-none px-2.5 py-1 text-[11.5px] font-bold transition-colors"
+                style={
+                  active
+                    ? { background: "#FFFFFF", color: "#111111" }
+                    : { background: "transparent", color: "rgba(255,255,255,0.78)" }
+                }
+              >
+                {tab.label}
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -146,7 +148,7 @@ export function PreviewDesignSwitcher({
         type="button"
         onClick={onHide}
         aria-label="إخفاء شريط المعاينة"
-        className="flex h-8 w-8 items-center justify-center rounded-full border-none bg-transparent text-white/70 hover:text-white"
+        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border-none bg-transparent text-white/70 hover:text-white"
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -109,6 +109,7 @@ test("Telegram test rejects anonymous requests", async ({ request }) => {
 
 test("delivery shows the area's fee and the next bookable day before contact details", async ({ page }) => {
   await preparePickupCheckout(page)
+  await page.setViewportSize({ width: 320, height: 568 })
   await page.route("**/rest/v1/app_settings?*", async (route) => {
     const key = new URL(route.request().url()).searchParams.get("key")
     if (key === "eq.delivery_areas") {
@@ -122,12 +123,21 @@ test("delivery shows the area's fee and the next bookable day before contact det
 
   await page.goto("/checkout?type=delivery")
   await page.getByRole("button", { name: /الاستمرار/ }).click()
+  const total = page.locator("summary").filter({ hasText: "المجموع قبل التوصيل" })
+  await expect(total).toBeInViewport({ ratio: 1 })
+  await expect(total).toContainText("20")
   await page.getByRole("button", { name: /اختر منطقة التوصيل/ }).click()
   await page.getByRole("button", { name: /الخبر/ }).click()
 
+  const finalTotal = page.locator("summary").filter({ hasText: "الإجمالي" })
+  await expect(finalTotal).toContainText("70")
   await expect(page.getByRole("status").filter({ hasText: /^رسوم التوصيل/ })).toContainText("50")
   await expect(page.getByRole("status").filter({ hasText: "أقرب موعد للتوصيل" })).toContainText("3 ديسمبر")
   await expect(page.getByLabel("الاسم الكامل")).toHaveValue("")
+  const tea = page.locator("details").getByText("شاي × 2", { exact: true })
+  await expect(tea).toBeHidden()
+  await finalTotal.click()
+  await expect(tea).toBeVisible()
 })
 
 test("checkout offers pickup when delivery has no active areas", async ({ page }) => {

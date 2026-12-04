@@ -8,6 +8,7 @@ import { printOrder } from "@/lib/print-order-client"
 import { usePrinterConfig } from "@/hooks/use-printer-config"
 import { OrderCard } from "@/components/order-card"
 import { OrderDetailPanel } from "@/components/order-detail-panel"
+import type { PrintFeedback } from "@/components/order-print-feedback"
 import { InvoiceModal } from "@/components/invoice-modal"
 import { AdminMenuButton } from "./admin-shell"
 import { cn } from "@/lib/utils"
@@ -39,8 +40,8 @@ export default function AdminOrdersPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
-  const [printingOrderId, setPrintingOrderId] = useState<string | null>(null)
-  const [printError, setPrintError] = useState<string | null>(null)
+  const [printFeedback, setPrintFeedback] = useState<Partial<Record<string, PrintFeedback>>>({})
+  const printingOrders = useRef(new Set<string>())
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null)
   const { config: printerConfig, saveConfig: savePrinterConfig } = usePrinterConfig()
 
@@ -167,14 +168,19 @@ export default function AdminOrdersPage() {
   }, [playNotificationSound])
 
   const handlePrint = useCallback(async (order: Order) => {
-    setPrintingOrderId(order.id)
-    setPrintError(null)
+    const inFlight = printingOrders.current
+    if (inFlight.has(order.id)) return
+    inFlight.add(order.id)
+    setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "printing" } }))
+
     try {
       await printOrder(order, { ip: printerConfig.ip })
+      setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "sent" } }))
     } catch (err) {
-      setPrintError(err instanceof Error ? err.message : "فشل الاتصال بالطابعة")
+      const message = err instanceof Error && err.message ? err.message : "فشل الاتصال بالطابعة"
+      setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "error", message } }))
     } finally {
-      setPrintingOrderId(null)
+      inFlight.delete(order.id)
     }
   }, [printerConfig.ip])
 
@@ -292,7 +298,7 @@ export default function AdminOrdersPage() {
                   onOpen={setSelectedOrder}
                   onPrint={handlePrint}
                   onInvoice={setInvoiceOrder}
-                  printing={printingOrderId === order.id}
+                  printFeedback={printFeedback[order.id]}
                 />
               ))}
             </div>
@@ -314,8 +320,7 @@ export default function AdminOrdersPage() {
         }}
         onPrint={handlePrint}
         onInvoice={setInvoiceOrder}
-        printing={selectedOrder !== null && printingOrderId === selectedOrder.id}
-        printError={printError}
+        printFeedback={selectedOrder ? printFeedback[selectedOrder.id] : undefined}
         printerIp={printerConfig.ip}
         onSavePrinterIp={(ip) => void savePrinterConfig({ ip })}
       />

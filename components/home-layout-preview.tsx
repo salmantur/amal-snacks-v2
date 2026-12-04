@@ -6,7 +6,7 @@ import dynamic from "next/dynamic"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Check, ImageIcon } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react"
-import { useCart, type MenuItem } from "@/components/cart-provider"
+import { useCart, type CartItem, type MenuItem } from "@/components/cart-provider"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { useCategories, type Category } from "@/hooks/use-categories"
@@ -19,7 +19,7 @@ import type { CateringCardColors } from "@/lib/catering-card-config"
 import { trapFocusOnTab } from "@/lib/dialog-focus"
 import { smartFilterMenuItems } from "@/lib/smart-search"
 import { cn } from "@/lib/utils"
-import { getSelectedTrayAddonTotal, getTrayAddonPrice } from "@/lib/tray-addons"
+import { getSelectedTrayAddonTotal, getTrayAddonPrice, resolveTrayAddonSelections } from "@/lib/tray-addons"
 import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurator"
 
 /**
@@ -578,7 +578,7 @@ function EditorialPreview() {
   const { orderIds: bestSellerOrder } = useBestSellersConfig()
   const { config: cateringCardColors } = useCateringCardConfig()
   const { config: cateringPhotosConfig } = useCateringPhotosConfig()
-  const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
+  const { items: cartItems, addItem, replaceItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
 
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "")
   useEffect(() => {
@@ -588,6 +588,7 @@ function EditorialPreview() {
   }, [])
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
+  const [editingCartKey, setEditingCartKey] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null)
   const [drawerQty, setDrawerQty] = useState(1)
@@ -744,6 +745,26 @@ function EditorialPreview() {
     [router]
   )
 
+  function editCartItem(line: CartItem, product: MenuItem) {
+    const options = product.ingredients ?? []
+    const selected = new Set(resolveTrayAddonSelections(options, line.selectedIngredients ?? []))
+    const matching = options.filter((option) => selected.has(parseVariantOption(option, product.price).label))
+    setEditingCartKey(line.cartKey)
+    setSelectedProduct(product)
+    setDrawerQty(line.quantity)
+    setDrawerIngredients((product.limit ?? 0) > 0 ? matching.slice(0, product.limit) : matching)
+    setCartOpen(false)
+    setDrawerOpen(true)
+  }
+
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false)
+    if (editingCartKey !== null) {
+      setEditingCartKey(null)
+      setCartOpen(true)
+    }
+  }, [editingCartKey])
+
   // Plays the drop-out animation before unmounting instead of just disappearing.
   const closeAddedPopup = useCallback(() => {
     if (addedPopupExitTimeoutRef.current) return
@@ -824,15 +845,20 @@ function EditorialPreview() {
     if (!selectedProduct || drawerOutOfStock || drawerNeedsOption) return
     const selectedLabels = drawerIngredients.map((raw) => parseVariantOption(raw, selectedProduct.price).label).filter(Boolean)
     const itemToAdd = { ...selectedProduct, price: drawerUnitPrice }
+    if (editingCartKey !== null) {
+      replaceItem(editingCartKey, itemToAdd, drawerQty, selectedLabels)
+      closeDrawer()
+      return
+    }
     launchFlyToCart(itemToAdd.image, drawerImageRef.current)
     addItem(itemToAdd, drawerQty, selectedLabels.length > 0 ? selectedLabels : undefined)
-    setDrawerOpen(false)
+    closeDrawer()
     showAddedToCartPopup(itemToAdd, drawerQty)
   }
 
   const drawerTotal = selectedProduct ? drawerUnitPrice * drawerQty : 0
 
-  const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
+  const drawerDialogRef = useDialogA11y(drawerOpen, closeDrawer)
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
 
@@ -1108,7 +1134,7 @@ function EditorialPreview() {
       {drawerOpen && selectedProduct ? (
         <div className="fixed inset-0 z-50" dir="rtl">
           <div
-            onClick={() => setDrawerOpen(false)}
+            onClick={closeDrawer}
             className="absolute inset-0 motion-safe:animate-fade-in"
             style={{ background: "rgba(15,10,8,0.4)" }}
           />
@@ -1133,7 +1159,7 @@ function EditorialPreview() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDrawerOpen(false)}
+                  onClick={closeDrawer}
                   aria-label="إغلاق"
                   className="absolute left-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border-none text-[15px] font-bold"
                   style={{ background: "rgba(255,255,255,0.92)", color: EDITORIAL_INK }}
@@ -1222,7 +1248,7 @@ function EditorialPreview() {
                 style={{ background: drawerOutOfStock || drawerNeedsOption ? EDITORIAL_MUTED : EDITORIAL_INK }}
               >
                 {drawerOutOfStock ? SOLD_OUT_LABEL : drawerNeedsOption ? "اختر أحد الخيارات" : (
-                  <>أضف إلى السلة · <PriceWithRiyalLogo value={drawerTotal} /></>
+                  <>{editingCartKey === null ? "أضف إلى السلة" : "حفظ التعديلات"} · <PriceWithRiyalLogo value={drawerTotal} /></>
                 )}
               </button>
             </div>
@@ -1264,50 +1290,65 @@ function EditorialPreview() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-1.5">
               {cartItems.length > 0 ? (
                 <div className="flex flex-col">
-                  {cartItems.map((ci) => (
-                    <div
-                      key={ci.cartKey}
-                      className="flex items-center gap-3 py-3"
-                      style={{ borderBottom: `1px solid ${EDITORIAL_BORDER}` }}
-                    >
-                      <div className="min-w-0 flex-1 text-right">
-                        <p className="m-0 text-[13.5px] font-bold" style={{ color: EDITORIAL_INK }}>
-                          {ci.name}
-                        </p>
-                        {ci.selectedIngredients?.length ? (
-                          <p className="mt-1 break-words text-[11.5px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
-                            {ci.selectedIngredients.map((s) => (s.includes("||") ? s.split("||")[0] : s)).join("، ")}
+                  {cartItems.map((ci) => {
+                    const product = menuItems.find((item) => item.id === ci.id)
+                    const canEdit = product && product.inStock !== false && product.ingredients?.length && !isTraySizeVariantItem(product)
+                    return (
+                      <div
+                        key={ci.cartKey}
+                        className="flex items-center gap-3 py-3"
+                        style={{ borderBottom: `1px solid ${EDITORIAL_BORDER}` }}
+                      >
+                        <div className="min-w-0 flex-1 text-right">
+                          <p className="m-0 text-[13.5px] font-bold" style={{ color: EDITORIAL_INK }}>
+                            {ci.name}
                           </p>
-                        ) : null}
-                        <p className="mt-1 text-[12.5px] font-bold" style={{ color: EDITORIAL_MUTED }}>
-                          <PriceWithRiyalLogo value={ci.price * ci.quantity} />
-                        </p>
+                          {ci.selectedIngredients?.length ? (
+                            <p className="mt-1 break-words text-[11.5px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
+                              {ci.selectedIngredients.map((s) => (s.includes("||") ? s.split("||")[0] : s)).join("، ")}
+                            </p>
+                          ) : null}
+                          {canEdit ? (
+                            <button
+                              type="button"
+                              onClick={() => editCartItem(ci, product)}
+                              aria-label={`تعديل خيارات ${ci.name}`}
+                              className="mt-1 min-h-11 rounded-lg border-0 bg-transparent px-1 text-[13px] font-bold underline"
+                              style={{ color: EDITORIAL_ACCENT }}
+                            >
+                              تعديل الخيارات
+                            </button>
+                          ) : null}
+                          <p className="mt-1 text-[12.5px] font-bold" style={{ color: EDITORIAL_MUTED }}>
+                            <PriceWithRiyalLogo value={ci.price * ci.quantity} />
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(ci.cartKey, ci.quantity + 1)}
+                            aria-label="زيادة الكمية"
+                            className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[14px] font-black"
+                            style={{ color: EDITORIAL_INK }}
+                          >
+                            +
+                          </button>
+                          <span className="min-w-[14px] text-center text-[13px] font-extrabold">{ci.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              ci.quantity === 1 ? removeItem(ci.cartKey) : updateQuantity(ci.cartKey, ci.quantity - 1)
+                            }
+                            aria-label={ci.quantity === 1 ? "حذف العنصر" : "تقليل الكمية"}
+                            className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[14px] font-black"
+                            style={{ color: ci.quantity === 1 ? "oklch(55% 0.18 25)" : EDITORIAL_INK }}
+                          >
+                            {ci.quantity === 1 ? "×" : "–"}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(ci.cartKey, ci.quantity + 1)}
-                          aria-label="زيادة الكمية"
-                          className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[14px] font-black"
-                          style={{ color: EDITORIAL_INK }}
-                        >
-                          +
-                        </button>
-                        <span className="min-w-[14px] text-center text-[13px] font-extrabold">{ci.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            ci.quantity === 1 ? removeItem(ci.cartKey) : updateQuantity(ci.cartKey, ci.quantity - 1)
-                          }
-                          aria-label={ci.quantity === 1 ? "حذف العنصر" : "تقليل الكمية"}
-                          className="flex h-11 w-11 items-center justify-center border-none bg-transparent text-[14px] font-black"
-                          style={{ color: ci.quantity === 1 ? "oklch(55% 0.18 25)" : EDITORIAL_INK }}
-                        >
-                          {ci.quantity === 1 ? "×" : "–"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <div className="px-5 py-[50px] text-center text-[13px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>

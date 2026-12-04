@@ -101,3 +101,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and a public Supabase key. `NEXT_PUBLIC_SUPABASE_
 `scripts/print-daemon/` (the kitchen auto-print daemon, not part of the Vercel deploy) has its own separate `.env.example` — see its README.
 
 `next.config.mjs` allows public storage images from the configured HTTPS Supabase host and the original production host for existing image URLs.
+
+## UI/UX, Website Design & Workflow Standards
+
+Read and strictly follow `./AGENTS.md` for all storefront design, color tokens, Arabic RTL layout rules, and UX workflow decisions.

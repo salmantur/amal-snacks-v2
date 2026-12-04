@@ -109,7 +109,7 @@ const SUPABASE_HOST = (() => {
 })()
 
 export const viewport: Viewport = {
-  themeColor: '#FB7185',
+  themeColor: '#FFFFFF',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,

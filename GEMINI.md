@@ -1,0 +1,1 @@
+Read and strictly follow both ./CLAUDE.md (technical architecture) and ./AGENTS.md (UI/UX, website design, and workflow standards) before planning or editing any file.

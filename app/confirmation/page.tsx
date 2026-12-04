@@ -7,7 +7,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
   CheckCircle2,
-  ChevronLeft,
+  ChevronRight,
   Clock3,
   Copy,
   MapPin,
@@ -44,7 +44,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
     setWhatsAppOpened(order?.whatsAppOpened ?? false)
   }, [confirmationId])
 
-  const legacyParam = (key: string) => confirmationId ? "" : searchParams.get(key) || ""
+  const legacyParam = (key: string) => (confirmationId ? "" : searchParams.get(key) || "")
   const name = storedOrder?.name ?? decodePossibleMojibake(legacyParam("name"))
   const area = storedOrder?.area ?? decodePossibleMojibake(legacyParam("area"))
   const totalValue = storedOrder?.total ?? Number(legacyParam("total"))
@@ -67,27 +67,23 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
     setFeedback(message)
     window.setTimeout(
       () => setFeedback((current) => (current === message ? null : current)),
-      1800,
+      2200
     )
   }
 
   const orderSummary = useMemo(() => {
     const lines = [
       `الاسم: ${name || "-"}`,
-      `نوع الطلب: ${
-        isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`
-      }`,
+      `نوع الطلب: ${isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`}`,
       `${isPickup ? "وقت الاستلام" : "موعد التوصيل"}: ${time || "-"}`,
-      discountValue > 0
-        ? `الخصم: ${discountValue}${couponCode ? ` (${couponCode})` : ""}`
-        : null,
+      discountValue > 0 ? `الخصم: ${discountValue}${couponCode ? ` (${couponCode})` : ""}` : null,
       `الإجمالي: ${totalValue > 0 ? `${totalValue} ريال` : "-"}`,
     ]
 
     return lines.filter(Boolean).join("\n")
   }, [area, couponCode, discountValue, isPickup, name, time, totalValue])
 
-  const handleOpenWhatsApp = () => {
+  const handleOpenWhatsApp = (isManual = false) => {
     if (!finalWaUrl) {
       showFeedback("تعذر تجهيز رابط واتساب")
       return
@@ -100,13 +96,16 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
       return
     }
 
-    window.open(finalWaUrl, "_blank", "noopener,noreferrer")
+    const opened = window.open(finalWaUrl, "_blank", "noopener,noreferrer")
+    if (!opened && isManual) {
+      showFeedback("يبدو أن المتصفح حظر النافذة المنبثقة — اسمح بفتح واتساب أو انسخ الملخص.")
+    }
   }
 
   // Try the handoff if checkout has not attempted it. The button also works when a popup is blocked.
   useEffect(() => {
     if (!finalWaUrl || whatsAppOpened) return
-    handleOpenWhatsApp()
+    handleOpenWhatsApp(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalWaUrl])
 
@@ -123,93 +122,96 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
   return (
     <main
-      className="min-h-screen bg-background px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-8"
+      className="min-h-dvh bg-white px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]"
       dir="rtl"
     >
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <section className="overflow-hidden rounded-[2rem] border border-border/70 bg-card/80 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl">
+        {/* Apple-style Confirmation Header Card */}
+        <section className="rounded-[24px] bg-[#F5F5F7] p-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="text-right">
-              <h1 className="mt-2 text-[1.9rem] font-black tracking-tight text-foreground">
+            <div className="text-start">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECF6F0] px-3 py-1 text-[11.5px] font-extrabold text-[#1E6B45]">
+                تم حفظ الطلب بنجاح
+              </span>
+              <h1 className="font-serif-text mt-2.5 text-[28px] font-black leading-[1.15] text-[#1D1D1F]">
                 طلبك جاهز للإرسال
               </h1>
-              <p className="mt-2 text-sm leading-7 text-muted-foreground">
+              <p className="mt-1.5 text-sm leading-6 text-[#6E6E73]">
                 اضغط «إرسال» داخل واتساب لإتمام الطلب.
               </p>
             </div>
 
-            <div className="relative flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-[1.4rem] bg-[#25D366]/12 text-[var(--whatsapp-green-dark)]">
-              <CheckCircle2 className="h-9 w-9" strokeWidth={1.7} />
+            <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px] bg-[#ECF6F0] text-[#1E6B45]">
+              <CheckCircle2 className="h-8 w-8" strokeWidth={1.8} />
             </div>
           </div>
 
           {feedback ? (
-            <div className="mt-4 rounded-2xl border border-[#25D366]/20 bg-[#25D366]/10 px-4 py-3 text-right text-sm font-semibold text-[var(--whatsapp-green-dark)]">
+            <div
+              role="status"
+              className="mt-4 rounded-[14px] border border-[#CBE6D6] bg-[#ECF6F0] px-4 py-3 text-start text-sm font-bold text-[#1E6B45]"
+            >
               {feedback}
             </div>
           ) : null}
         </section>
 
-        <section className="rounded-[2rem] border border-border/70 bg-card/78 p-4 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-xl">
+        {/* Apple Order Ledger Summary */}
+        <section className="rounded-[22px] border border-[#E8E8ED] bg-white p-5">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-right">
-              <h2 className="text-lg font-black text-foreground">ملخص الطلب</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                راجع المعلومات بسرعة قبل الإرسال.
-              </p>
+            <div className="text-start">
+              <h2 className="font-serif-text m-0 text-[18px] font-black text-[#1D1D1F]">ملخص الطلب</h2>
+              <p className="mt-0.5 text-[13px] text-[#6E6E73]">راجع المعلومات بسرعة قبل الإرسال.</p>
             </div>
-            <div className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+            <span className="rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-extrabold text-[#1D1D1F]">
               {isPickup ? "استلام" : "توصيل"}
-            </div>
+            </span>
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-2.5">
             {name ? (
-              <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-card text-muted-foreground">
+              <div className="flex items-center gap-3 rounded-[14px] bg-[#F5F5F7] px-3.5 py-3">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white text-[#1D1D1F]">
                   <ShoppingBag className="h-4 w-4" />
                 </div>
-                <div className="text-right">
-                  <p className="text-xs font-semibold text-muted-foreground">الاسم</p>
-                  <p className="font-bold text-foreground">{name}</p>
+                <div className="text-start">
+                  <p className="m-0 text-xs font-semibold text-[#6E6E73]">الاسم</p>
+                  <p className="m-0 mt-0.5 text-[14.5px] font-bold text-[#1D1D1F]">{name}</p>
                 </div>
               </div>
             ) : null}
 
-            <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-card text-muted-foreground">
+            <div className="flex items-center gap-3 rounded-[14px] bg-[#F5F5F7] px-3.5 py-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white text-[#1D1D1F]">
                 <MapPin className="h-4 w-4" />
               </div>
-              <div className="text-right">
-                <p className="text-xs font-semibold text-muted-foreground">نوع الطلب</p>
-                <p className="font-bold text-foreground">
+              <div className="text-start">
+                <p className="m-0 text-xs font-semibold text-[#6E6E73]">نوع الطلب</p>
+                <p className="m-0 mt-0.5 text-[14.5px] font-bold text-[#1D1D1F]">
                   {isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+            <div className="flex items-center gap-3 rounded-[14px] bg-[#F5F5F7] px-3.5 py-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white text-[#B84B2B]">
                 <Clock3 className="h-4 w-4" />
               </div>
-              <div className="text-right">
-                <p className="text-xs font-semibold text-muted-foreground">
+              <div className="text-start">
+                <p className="m-0 text-xs font-semibold text-[#6E6E73]">
                   {isPickup ? "وقت الاستلام" : "موعد التوصيل"}
                 </p>
-                <p className="font-bold text-foreground">{time}</p>
+                <p className="m-0 mt-0.5 text-[14.5px] font-bold text-[#1D1D1F]">{time}</p>
               </div>
             </div>
 
-            <div className="rounded-[1.6rem] border border-[#25D366]/15 bg-[linear-gradient(135deg,rgba(37,211,102,0.12),rgba(255,255,255,0.8))] px-4 py-4">
+            <div className="rounded-[16px] border border-[#CBE6D6] bg-[#ECF6F0] px-4 py-3.5">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-bold text-slate-900">الإجمالي النهائي</span>
-                <PriceWithRiyalLogo
-                  value={totalValue}
-                  className="text-lg font-black text-[var(--whatsapp-green-dark)]"
-                />
+                <span className="font-extrabold text-[#1D1D1F]">الإجمالي النهائي</span>
+                <PriceWithRiyalLogo value={totalValue} className="text-[19px] font-black text-[#1E6B45]" />
               </div>
               {discountValue > 0 ? (
-                <p className="mt-2 flex items-center justify-end gap-1 text-right text-xs font-semibold text-green-700">
+                <p className="m-0 mt-2 flex items-center justify-start gap-1 text-start text-xs font-bold text-[#1E6B45]">
                   تم تطبيق خصم بقيمة <PriceWithRiyalLogo value={discountValue} />
                   {couponCode ? ` عبر الكود ${couponCode}` : ""}
                 </p>
@@ -220,25 +222,24 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
           <button
             type="button"
             onClick={handleCopySummary}
-            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-bold text-foreground transition-transform active:scale-[0.99]"
+            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-[#D2D2D7] bg-white text-sm font-extrabold text-[#1D1D1F] transition-transform active:scale-[0.99]"
           >
             <Copy className="h-4 w-4" />
             {copied ? "تم النسخ" : "نسخ ملخص الطلب"}
           </button>
         </section>
 
-        <section className="rounded-[2rem] border border-border/70 bg-card/78 p-4 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-xl">
+        {/* WhatsApp Message Card */}
+        <section className="rounded-[22px] border border-[#E8E8ED] bg-white p-5">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-right">
-              <h2 className="text-lg font-black text-foreground">رسالة واتساب</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                عدل الرسالة فقط إذا احتجت قبل الإرسال.
-              </p>
+            <div className="text-start">
+              <h2 className="font-serif-text m-0 text-[18px] font-black text-[#1D1D1F]">رسالة واتساب</h2>
+              <p className="mt-0.5 text-[13px] text-[#6E6E73]">عدل الرسالة فقط إذا احتجت قبل الإرسال.</p>
             </div>
             <button
               type="button"
               onClick={() => setShowEditor((value) => !value)}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-muted px-4 text-xs font-bold text-foreground transition-colors hover:bg-muted/70"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#F5F5F7] px-4 text-xs font-extrabold text-[#1D1D1F] transition-colors hover:bg-[#EAEAEF]"
             >
               <Pencil className="h-3.5 w-3.5" />
               {showEditor ? "إخفاء" : "تعديل"}
@@ -255,11 +256,11 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 value={messageText}
                 onChange={(event) => setMessageText(event.target.value)}
                 rows={8}
-                className="w-full resize-none rounded-[1.6rem] border border-border bg-muted p-3 text-right text-sm leading-7 text-foreground outline-none transition-colors focus:border-[#25D366]/35 focus:bg-card"
+                className="w-full resize-none rounded-[14px] border border-[#D2D2D7] bg-[#F5F5F7] p-3.5 text-start text-base leading-7 text-[#1D1D1F] outline-none transition-colors focus:border-[#1E6B45] focus:bg-white"
               />
             </div>
           ) : (
-            <div className="mt-4 rounded-[1.6rem] bg-muted p-3 text-right text-sm leading-7 text-muted-foreground">
+            <div className="mt-4 whitespace-pre-line rounded-[14px] bg-[#F5F5F7] p-3.5 text-start text-sm leading-7 text-[#3A3A3C]">
               {messageText || "سيظهر نص الرسالة هنا"}
             </div>
           )}
@@ -268,27 +269,25 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
             type="button"
             onClick={() => {
               recordCheckoutEvent("whatsapp_manual_clicked")
-              handleOpenWhatsApp()
+              handleOpenWhatsApp(true)
             }}
             disabled={!finalWaUrl}
             className={cn(
-              "mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-base font-black text-white shadow-[0_18px_36px_rgba(37,211,102,0.26)] transition-transform active:scale-[0.99]",
-              finalWaUrl
-                ? "bg-[var(--whatsapp-green)]"
-                : "cursor-not-allowed bg-[#25D366]/60",
+              "mt-4 flex h-[54px] w-full items-center justify-center gap-2 rounded-[12px] border-none text-[15.5px] font-extrabold text-white transition-transform active:scale-[0.98]",
+              finalWaUrl ? "bg-[#1E6B45] hover:bg-[#175537]" : "cursor-not-allowed bg-[#1E6B45]/45"
             )}
           >
-            <MessageCircle className="h-5 w-5 fill-white" />
+            <MessageCircle className="h-5 w-5" />
             فتح واتساب
           </button>
         </section>
 
         <Link
           href={menuReturnHref}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-base font-black text-background"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-[12px] bg-[#1D1D1F] px-4 text-[15px] font-extrabold text-white no-underline transition-transform active:scale-[0.99]"
         >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
           العودة للقائمة
-          <ChevronLeft className="h-4 w-4" />
         </Link>
       </div>
     </main>

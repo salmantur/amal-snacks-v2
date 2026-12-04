@@ -57,7 +57,10 @@ export function TimePicker({
   })
   const hoursText = [...windows]
     .sort((a, b) => a.openHour - b.openHour)
-    .map((w) => `${w.openHour > 12 ? w.openHour - 12 : w.openHour}${w.openHour >= 12 ? "م" : "ص"}-${w.closeHour > 12 ? w.closeHour - 12 : w.closeHour}${w.closeHour >= 12 ? "م" : "ص"}`)
+    .map(
+      (w) =>
+        `${w.openHour > 12 ? w.openHour - 12 : w.openHour}${w.openHour >= 12 ? "م" : "ص"}-${w.closeHour > 12 ? w.closeHour - 12 : w.closeHour}${w.closeHour >= 12 ? "م" : "ص"}`
+    )
     .join("، ")
 
   useEffect(() => {
@@ -110,12 +113,12 @@ export function TimePicker({
   const displayValue = value
     ? value
     : days.length === 0
-    ? "لا توجد مواعيد متاحة الآن"
-    : required
-    ? "اختر موعدًا"
-    : isOpen
-    ? "في أقرب وقت ممكن"
-    : "لا يوجد توصيل الآن - اختر موعدًا"
+      ? "لا توجد مواعيد متاحة الآن"
+      : required
+        ? "اختر موعدًا"
+        : isOpen
+          ? "في أقرب وقت ممكن"
+          : "لا يوجد توصيل الآن - اختر موعدًا"
 
   return (
     <div dir="rtl">
@@ -125,12 +128,12 @@ export function TimePicker({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "w-full flex items-center justify-between p-4 rounded-2xl transition-all border-2",
+          "flex w-full items-center justify-between rounded-[14px] border-[1.5px] p-4 transition-all",
           value
-            ? "bg-primary/5 border-primary"
+            ? "border-[#B84B2B] bg-[#FDF4F1]"
             : required && !value
-            ? "bg-red-50 border-red-200"
-            : "bg-[#f5f5f5] border-transparent"
+              ? "border-[#B84B2B]/50 bg-[#FDF4F1]/60"
+              : "border-[#D2D2D7] bg-white"
         )}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -139,39 +142,46 @@ export function TimePicker({
         aria-hidden={hideTrigger || undefined}
       >
         <div className="flex items-center gap-3">
-          <div className="text-right">
-            <p className="text-xs text-gray-500 mb-0.5">{required ? "وقت الاستلام" : "موعد التوصيل"}</p>
-            <p className={cn("font-semibold text-sm", !value && "text-gray-500")}>
+          <div className="text-start">
+            <p className="mb-0.5 text-xs font-semibold text-[#6E6E73]">{required ? "وقت الاستلام" : "موعد التوصيل"}</p>
+            <p className={cn("text-sm font-bold", value ? "text-[#1D1D1F]" : "text-[#6E6E73]")}>
               {displayValue}
             </p>
           </div>
         </div>
-        <ChevronLeft className="h-5 w-5 text-gray-400" />
+        <ChevronLeft className="h-5 w-5 text-[#6E6E73]" />
       </button>
 
       {/* Open/closed badge */}
       {!required && (
-        <div className={cn(
-          "mt-2 mx-1 flex items-center gap-1.5 text-xs font-medium",
-          isOpen ? "text-green-600" : isClosedToday ? "text-red-500" : "text-orange-500"
-        )}>
-          <span className={cn("w-1.5 h-1.5 rounded-full", isOpen ? "bg-green-500" : isClosedToday ? "bg-red-500" : "bg-orange-400")} />
+        <div
+          className={cn(
+            "mx-1 mt-2 flex items-center gap-1.5 text-xs font-semibold",
+            isOpen ? "text-[#1E6B45]" : isClosedToday ? "text-[#B84B2B]" : "text-[#6E6E73]"
+          )}
+        >
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              isOpen ? "bg-[#1E6B45]" : isClosedToday ? "bg-[#B84B2B]" : "bg-[#6E6E73]"
+            )}
+          />
           {isOpen && activeWindow
             ? `متاح الآن (${activeWindow.label}) - نغلق ${activeWindow.closeHour > 12 ? activeWindow.closeHour - 12 : activeWindow.closeHour}:00 ${activeWindow.closeHour >= 12 ? "م" : "ص"}`
             : isClosedToday
-            ? "اليوم مغلق لاستقبال الطلبات"
-            : `ساعات العمل: ${hoursText}`}
+              ? "اليوم مغلق لاستقبال الطلبات"
+              : `ساعات العمل: ${hoursText}`}
         </div>
       )}
 
-      {/* Drawer */}
+      {/* Apple Bottom Sheet */}
       {open && (
         <div className="fixed inset-0 z-[200]" dir="rtl">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <div
             id="time-picker-dialog"
             ref={dialogRef}
-            className="absolute bottom-0 left-0 right-0 flex max-h-[min(85vh,42rem)] flex-col rounded-t-3xl bg-white"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[min(85dvh,42rem)] max-w-[500px] flex-col rounded-t-[24px] bg-white outline-none"
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
             role="dialog"
             aria-modal="true"
@@ -179,101 +189,115 @@ export function TimePicker({
             tabIndex={-1}
             onKeyDown={(event) => trapFocusOnTab(event, dialogRef.current)}
           >
-
-            {/* Handle */}
-            <div className="flex justify-center pt-3 pb-2">
-              <div className="w-10 h-1 rounded-full bg-gray-200" />
+            {/* Drag Handle */}
+            <div className="flex justify-center pb-2 pt-3">
+              <div className="h-1 w-10 rounded-full bg-[#D2D2D7]" />
             </div>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 pb-4 border-b border-gray-100">
+            <div className="flex items-center justify-between border-b border-[#E8E8ED] px-5 pb-3.5">
+              <div className="flex items-center gap-2.5 text-start">
+                <CalendarDays className="h-5 w-5 text-[#1D1D1F]" aria-hidden="true" />
+                <div>
+                  <h3 id="time-picker-title" className="font-serif-text m-0 text-[18px] font-black text-[#1D1D1F]">
+                    اختر الموعد
+                  </h3>
+                  <p className="m-0 text-xs font-medium text-[#6E6E73]">ساعات العمل {hoursText}</p>
+                </div>
+              </div>
               <button
                 ref={closeButtonRef}
+                type="button"
                 onClick={() => setOpen(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F5F5F7] text-[#1D1D1F]"
                 aria-label="إغلاق اختيار الموعد"
               >
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="h-5 w-5" />
               </button>
-              <div className="text-right">
-                <h3 id="time-picker-title" className="font-bold text-lg">اختر الموعد</h3>
-                <p className="text-xs text-gray-400">ساعات العمل {hoursText}</p>
-              </div>
-              <CalendarDays className="h-5 w-5 text-gray-300" />
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
-
-              {/* ASAP option */}
+            <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-4">
+              {/* ASAP option (only when not required) */}
               {!required && isOpen && (
                 <button
+                  type="button"
                   onClick={handleAsap}
                   className={cn(
-                    "w-full p-4 rounded-2xl text-right transition-all border-2 flex items-center justify-between",
+                    "flex w-full items-center justify-between rounded-[14px] border-[1.5px] p-4 text-start transition-all",
                     !value
-                      ? "bg-primary border-primary text-primary-foreground"
-                      : "bg-[#f5f5f5] border-transparent hover:border-gray-200"
+                      ? "border-[#B84B2B] bg-[#FDF4F1] text-[#1D1D1F]"
+                      : "border-[#D2D2D7] bg-white text-[#1D1D1F] hover:border-[#1D1D1F]/40"
                   )}
                 >
-                  <div className={cn("text-xs px-2 py-1 rounded-full font-bold", !value ? "bg-white/20" : "bg-green-100 text-green-700")}>
-                    {!value ? "✓ محدد" : "جاهز"}
-                  </div>
                   <div>
-                    <p className="font-bold">في أقرب وقت ممكن</p>
-                    <p className={cn("text-xs mt-0.5", !value ? "opacity-80" : "text-gray-500")}>
+                    <p className="m-0 font-bold">في أقرب وقت ممكن</p>
+                    <p className="mt-0.5 text-xs text-[#6E6E73]">
                       {minMinutes > 0
                         ? `وقت التحضير ~${formatArabicDuration(minMinutes)} + التوصيل`
                         : "خلال 30-60 دقيقة تقريبًا"}
                     </p>
+                  </div>
+                  <div
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-xs font-extrabold",
+                      !value ? "bg-[#B84B2B] text-white" : "bg-[#ECF6F0] text-[#1E6B45]"
+                    )}
+                  >
+                    {!value ? "✓ محدد" : "جاهز"}
                   </div>
                 </button>
               )}
 
               {/* Day tabs */}
               {days.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-right">
-                  <p className="font-semibold text-gray-700">لا توجد مواعيد متاحة داخل نافذة الحجز الحالية</p>
-                  <p className="mt-1 text-xs text-gray-500">احذف بعض الأيام المغلقة أو أعد المحاولة لاحقًا.</p>
+                <div className="rounded-[16px] border border-dashed border-[#D2D2D7] bg-[#F5F5F7] p-4 text-start">
+                  <p className="m-0 font-bold text-[#1D1D1F]">لا توجد مواعيد متاحة داخل نافذة الحجز الحالية</p>
+                  <p className="mt-1 text-xs text-[#6E6E73]">احذف بعض الأيام المغلقة أو أعد المحاولة لاحقًا.</p>
                 </div>
               ) : (
                 <>
-                  <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-                    {days.map((day, idx) => (
-                      <button
-                        key={day.date}
-                        onClick={() => setSelectedDayIdx(idx)}
-                        className={cn(
-                          "flex-shrink-0 px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all",
-                          safeSelectedDayIdx === idx
-                            ? "bg-[#1e293b] text-white"
-                            : "bg-[#f5f5f5] text-gray-600"
-                        )}
-                      >
-                        <span className="block">{day.dayLabel}</span>
-                        <span className={cn("block text-xs mt-0.5 font-normal", safeSelectedDayIdx === idx ? "opacity-70" : "text-gray-400")}>
-                          {day.dateLabel}
-                        </span>
-                      </button>
-                    ))}
+                  <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {days.map((day, idx) => {
+                      const active = safeSelectedDayIdx === idx
+                      return (
+                        <button
+                          key={day.date}
+                          type="button"
+                          onClick={() => setSelectedDayIdx(idx)}
+                          className={cn(
+                            "min-h-12 flex-shrink-0 rounded-[14px] px-4 py-2 text-sm font-bold transition-all",
+                            active
+                              ? "bg-[#1D1D1F] text-white"
+                              : "bg-[#F5F5F7] text-[#1D1D1F] hover:bg-[#EAEAEF]"
+                          )}
+                        >
+                          <span className="block">{day.dayLabel}</span>
+                          <span className={cn("mt-0.5 block text-xs font-medium", active ? "text-white/75" : "text-[#6E6E73]")}>
+                            {day.dateLabel}
+                          </span>
+                        </button>
+                      )
+                    })}
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-400 mb-3 font-medium">
+                    <p className="mb-3 text-xs font-bold text-[#6E6E73] tabular-nums">
                       {days[safeSelectedDayIdx]?.slots.length ?? 0} موعد متاح
                     </p>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-2.5">
                       {days[safeSelectedDayIdx]?.slots.map((slot) => {
                         const activeDay = days[safeSelectedDayIdx]
-                        const isSelected = activeDay ? value?.includes(slot) && value?.includes(activeDay.dayLabel) : false
+                        const isSelected = activeDay ? value === `${activeDay.dayLabel} ${activeDay.dateLabel} - ${slot}` : false
                         return (
                           <button
                             key={slot}
+                            type="button"
                             onClick={() => handleSelect(slot)}
                             className={cn(
-                              "py-3.5 rounded-2xl text-sm font-semibold transition-all border-2",
+                              "min-h-12 rounded-[12px] border-[1.5px] py-3 text-sm font-bold tabular-nums transition-all",
                               isSelected
-                                ? "bg-primary border-primary text-primary-foreground shadow-md scale-105"
-                                : "bg-[#f5f5f5] border-transparent hover:border-gray-300 hover:bg-white"
+                                ? "border-[#B84B2B] bg-[#FDF4F1] text-[#B84B2B]"
+                                : "border-[#E8E8ED] bg-[#F5F5F7] text-[#1D1D1F] hover:border-[#D2D2D7] hover:bg-white"
                             )}
                           >
                             {slot}

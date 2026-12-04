@@ -10,7 +10,7 @@ interface PriceWithRiyalLogoProps {
 
 export function PriceWithRiyalLogo({ value, className, iconClassName }: PriceWithRiyalLogoProps) {
   return (
-    <span className={cn("inline-flex items-center gap-1 align-middle", className)}>
+    <span className={cn("inline-flex items-center gap-1 align-middle tabular-nums", className)}>
       <span>{value}</span>
       <SaudiRiyalIcon className={cn("h-[0.9em] w-[0.9em]", iconClassName)} />
     </span>

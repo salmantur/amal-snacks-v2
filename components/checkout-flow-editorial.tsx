@@ -386,7 +386,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
               value={deliveryInfo.name}
               onChange={(e) => onNameChange(e.target.value)}
               placeholder="الاسم الكامل"
-              className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
+              className="min-h-11 w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-base text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:min-h-0 md:text-[15px]"
               style={{ borderBottom: `1.5px solid ${nameError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
             />
             {nameError ? <p id="checkout-name-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{nameError}</p> : null}
@@ -403,7 +403,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
               onChange={(e) => onPhoneChange(e.target.value)}
               placeholder="رقم الجوال"
               dir="ltr"
-              className="w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-[15px] text-white outline-none"
+              className="min-h-11 w-full border-0 bg-transparent px-0 pb-2.5 pt-1 text-right text-base text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:min-h-0 md:text-[15px]"
               style={{ borderBottom: `1.5px solid ${phoneError ? DF_ACCENT : DF_DARK_INPUT_BORDER}` }}
             />
             {phoneError ? <p id="checkout-phone-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{phoneError}</p> : null}
@@ -572,9 +572,10 @@ function ReviewScreen(props: DeliveryFlowEditorialProps & { onBack: () => void }
                 type="text"
                 value={couponInput}
                 onChange={(e) => onCouponInputChange(e.target.value)}
+                aria-label="كود الخصم"
                 placeholder="أدخل كود الخصم"
                 dir="rtl"
-                className="h-11 flex-1 rounded-[12px] border-none px-4 text-right text-[13px] outline-none"
+                className="h-11 min-w-0 flex-1 rounded-[12px] border-none px-4 text-right text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 md:text-[13px]"
                 style={{ background: DF_BLOCK_INACTIVE_BG, color: DF_INK }}
               />
             </div>

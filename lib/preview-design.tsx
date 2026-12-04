@@ -50,9 +50,9 @@ export function usePreviewDesign() {
     }
   }, [])
 
-  // Keep browser chrome theme-color synced with the active design
+  // Keep browser chrome theme-color synced with the clean white storefront canvas
   useEffect(() => {
-    const color = design === "asos" ? "#121212" : "#FFFFFF"
+    const color = "#FFFFFF"
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement("meta")

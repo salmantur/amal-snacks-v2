@@ -1,6 +1,6 @@
 import React from "react"
 import type { Metadata, Viewport } from 'next'
-import { Tajawal } from 'next/font/google'
+import { Alexandria, Tajawal } from 'next/font/google'
 import localFont from 'next/font/local'
 import './globals.css'
 import { CartProvider } from '@/components/cart-provider'
@@ -11,6 +11,14 @@ const tajawal = Tajawal({
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '700', '800'],
   variable: '--font-tajawal',
+  display: 'swap',
+  preload: false,
+})
+
+const alexandria = Alexandria({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-asos-sans',
   display: 'swap',
   preload: false,
 })
@@ -174,7 +182,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="dns-prefetch" href="https://wa.me" />
         <script dangerouslySetInnerHTML={{ __html: themePreloadScript }} />
       </head>
-      <body className={`${tajawal.variable} ${thmanyahSerifText.variable} ${thmanyahSans.variable} font-sans antialiased`}>
+      <body className={`${tajawal.variable} ${alexandria.variable} ${thmanyahSerifText.variable} ${thmanyahSans.variable} font-sans antialiased`}>
         <CartProvider>
           <WebVitalsReporter />
           <ThemeLoader />

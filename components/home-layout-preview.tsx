@@ -961,7 +961,7 @@ function EditorialPreview() {
                 onChange={(e) => changeSearch(e.target.value)}
                 aria-label="البحث في القائمة"
                 placeholder="ابحث عن وجبتك المفضلة"
-                className="flex-1 border-none bg-transparent p-0 text-[15px] outline-none"
+                className="min-h-11 min-w-0 flex-1 border-none bg-transparent p-0 text-base outline-none sm:min-h-0 sm:text-[15px]"
                 style={{ color: EDITORIAL_INK }}
               />
               {isSearching ? (
@@ -969,7 +969,7 @@ function EditorialPreview() {
                   type="button"
                   onClick={() => changeSearch("")}
                   aria-label="مسح البحث"
-                  className="border-none bg-transparent p-0 text-[16px] font-bold leading-none"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 text-xl font-bold leading-none focus-visible:outline focus-visible:outline-2 sm:h-auto sm:w-auto sm:text-[16px]"
                   style={{ color: EDITORIAL_MUTED_FAINTER }}
                 >
                   ×

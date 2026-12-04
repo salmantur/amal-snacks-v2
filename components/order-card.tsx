@@ -3,13 +3,14 @@
 import { Printer, Download } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Order } from "@/lib/data"
+import { OrderPrintFeedback, type PrintFeedback } from "./order-print-feedback"
 
 interface OrderCardProps {
   order: Order
   onOpen: (order: Order) => void
   onPrint: (order: Order) => void
   onInvoice: (order: Order) => void
-  printing: boolean
+  printFeedback?: PrintFeedback
 }
 
 const TYPE_META: Record<Order["orderType"], { label: string; color: string }> = {
@@ -25,13 +26,15 @@ export function getTimeAgo(date: Date): string {
   return `منذ ${Math.floor(seconds / 86400)} يوم`
 }
 
-export function OrderCard({ order, onOpen, onPrint, onInvoice, printing }: OrderCardProps) {
+export function OrderCard({ order, onOpen, onPrint, onInvoice, printFeedback }: OrderCardProps) {
   const type = TYPE_META[order.orderType]
   const isPickup = order.orderType === "pickup"
   const urgent = order.status === "pending"
+  const printing = printFeedback?.status === "printing"
 
   return (
-    <div
+    <article
+      aria-label={`الطلب #${order.orderNumber}`}
       onClick={() => onOpen(order)}
       className="flex cursor-pointer flex-col gap-3 rounded-lg border border-admin-border bg-white p-[18px] transition-shadow hover:border-admin-ink/20 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
       dir="rtl"
@@ -87,7 +90,8 @@ export function OrderCard({ order, onOpen, onPrint, onInvoice, printing }: Order
           disabled={printing}
           className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-admin-border-soft bg-white p-[11px] text-[13.5px] font-semibold transition-colors hover:bg-admin-bg disabled:opacity-50"
         >
-          <Printer className="h-[15px] w-[15px]" />
+          <Printer aria-hidden="true" className="h-[15px] w-[15px] shrink-0" />
+          {printing ? "جاري الطباعة…" : "طباعة"}
         </button>
         <button
           type="button"
@@ -97,9 +101,11 @@ export function OrderCard({ order, onOpen, onPrint, onInvoice, printing }: Order
           }}
           className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-admin-border-soft bg-white p-[11px] text-[13.5px] font-semibold transition-colors hover:bg-admin-bg"
         >
-          <Download className="h-[15px] w-[15px]" />
+          <Download aria-hidden="true" className="h-[15px] w-[15px] shrink-0" />
+          الفاتورة
         </button>
       </div>
-    </div>
+      <OrderPrintFeedback feedback={printFeedback} />
+    </article>
   )
 }

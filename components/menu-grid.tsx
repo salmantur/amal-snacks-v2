@@ -12,6 +12,7 @@ import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { useMenu } from "@/hooks/use-menu"
 import type { MenuItem } from "@/components/cart-provider"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
+import { rememberMenuPosition, restoreMenuPosition } from "@/lib/menu-return"
 import { smartFilterMenuItems } from "@/lib/smart-search"
 import { trackStorefrontEvent } from "@/lib/storefront-events"
 import { isTraySizeVariantItem } from "@/lib/tray-configurator"
@@ -43,7 +44,7 @@ interface MenuGridProps {
 export function MenuGrid({ searchQuery, onSearchQueryChange }: MenuGridProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { categories: allCategories } = useCategories()
+  const { categories: allCategories, loading: loadingCategories } = useCategories()
   const categories = allCategories.filter((c) => c.isVisible)
   const categoriesForUi = useMemo<Category[]>(
     () => (categories.some((c) => c.id === BEST_SELLERS_CATEGORY_ID) ? categories : [BEST_SELLERS_CATEGORY, ...categories]),
@@ -67,6 +68,7 @@ export function MenuGrid({ searchQuery, onSearchQueryChange }: MenuGridProps) {
   const openProduct = useCallback(
     (item: MenuItem) => {
       if (isTraySizeVariantItem(item)) {
+        rememberMenuPosition()
         router.push(`/product/${item.id}`)
         return
       }
@@ -74,6 +76,12 @@ export function MenuGrid({ searchQuery, onSearchQueryChange }: MenuGridProps) {
     },
     [router]
   )
+
+  useEffect(() => {
+    if (loading || loadingCategories) return
+    const frame = requestAnimationFrame(restoreMenuPosition)
+    return () => cancelAnimationFrame(frame)
+  }, [loading, loadingCategories])
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300)

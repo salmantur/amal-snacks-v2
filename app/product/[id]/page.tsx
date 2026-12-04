@@ -42,7 +42,7 @@ export default function ProductPage() {
   return (
     <div className="min-h-dvh bg-background p-0 md:flex md:items-center md:justify-center md:p-6">
       <div className="mx-auto h-dvh w-full overflow-hidden bg-[#f7f2ea] shadow-none md:h-[min(860px,calc(100dvh-3rem))] md:max-w-[420px] md:rounded-[38px] md:shadow-[0_40px_80px_-30px_rgba(20,15,10,0.42)]">
-        <TrayPicker item={item} onBack={() => router.back()} onAdded={() => router.push(menuReturnHref)} />
+        <TrayPicker item={item} onBack={() => router.replace(menuReturnHref)} onAdded={() => router.push(menuReturnHref)} />
       </div>
     </div>
   )

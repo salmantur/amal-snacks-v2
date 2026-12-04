@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { Check, ChevronLeft } from "lucide-react"
+import { Check, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useDeliveryAreas } from "@/hooks/use-delivery-areas"
+import { PreviewDesignSwitcher, usePreviewDesign, type PreviewDesignMode } from "@/lib/preview-design"
+import { cn } from "@/lib/utils"
 import {
   CATERING_SWEETS,
   getCateringDishImageUrl,
@@ -24,11 +26,16 @@ import {
 } from "@/lib/catering"
 import { generateCateringWhatsAppMessage, WHATSAPP_NUMBER } from "@/lib/data"
 
+const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
+const ASOS_FONT = "var(--font-asos-sans), var(--font-tajawal), sans-serif"
+
 type View = "step1" | "step2" | "step3" | "success"
 
 const STEP_LABELS = ["الباقة والأطباق", "تفاصيل المناسبة", "إتمام الطلب"]
 
-function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
+function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesignMode }) {
+  const isAsos = design === "asos"
+  const activeBg = isAsos ? "#111111" : "#0071E3"
   return (
     <div className="flex items-center justify-center gap-2" dir="rtl">
       {STEP_LABELS.map((label, index) => {
@@ -37,17 +44,23 @@ function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
         const done = stepNumber < step
         return (
           <div key={label} className="flex items-center gap-2">
-            {index > 0 && <div className="h-px w-6 bg-border sm:w-10" />}
+            {index > 0 && <div className="h-px w-6 bg-[#D2D2D7] sm:w-10" />}
             <div className="flex flex-col items-center gap-1">
               <div
                 aria-current={active ? "step" : undefined}
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-                  active || done ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                }`}
+                className={cn(
+                  "flex h-8 w-8 items-center justify-center text-sm font-semibold tabular-nums",
+                  isAsos ? "" : "rounded-full"
+                )}
+                style={
+                  active || done
+                    ? { background: activeBg, color: "#FFFFFF" }
+                    : { background: "#F5F5F7", color: "#6E6E73" }
+                }
               >
                 {done ? <Check className="h-4 w-4" /> : stepNumber}
               </div>
-              <span className="max-w-[4.5rem] text-center text-[11px] leading-tight text-muted-foreground">{label}</span>
+              <span className="max-w-[4.5rem] text-center text-[11px] leading-tight text-[#6E6E73]">{label}</span>
             </div>
           </div>
         )
@@ -56,27 +69,79 @@ function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
   )
 }
 
+function DishChip({
+  dish,
+  sublabel,
+  selected,
+  disabled,
+  design,
+  onToggle,
+}: {
+  dish: CateringDish
+  sublabel?: string
+  selected: boolean
+  disabled?: boolean
+  design: PreviewDesignMode
+  onToggle: () => void
+}) {
+  const isAsos = design === "asos"
+  const activeBorder = isAsos ? "#111111" : "#0071E3"
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled && !selected}
+      className={cn(
+        "overflow-hidden bg-white text-center transition-all disabled:cursor-not-allowed disabled:opacity-40",
+        isAsos ? "" : "rounded-[14px]"
+      )}
+      style={{
+        border: selected ? `2px solid ${activeBorder}` : "1px solid #D2D2D7",
+      }}
+    >
+      <span className="relative block aspect-square w-full bg-[#F5F5F7]">
+        <Image src={getCateringDishImageUrl(dish)} alt={dish.name} fill sizes="(min-width: 640px) 150px, 30vw" className="object-cover" />
+        {selected && (
+          <span
+            className={cn("absolute end-1.5 top-1.5 flex h-5 w-5 items-center justify-center text-white shadow", !isAsos && "rounded-full")}
+            style={{ background: activeBorder }}
+          >
+            <Check className="h-3 w-3" />
+          </span>
+        )}
+      </span>
+      <span className="block bg-white px-1.5 py-2">
+        <span className="block truncate text-[11.5px] font-semibold leading-tight text-[#1D1D1F] sm:text-xs">{dish.name}</span>
+        {sublabel && <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-[#6E6E73]">{sublabel}</span>}
+      </span>
+    </button>
+  )
+}
+
 function OpenSidePicker({
   sideRule,
   selectedItems,
+  design,
   onToggle,
 }: {
   sideRule: CateringTier["sideRule"]
   selectedItems: string[]
+  design: PreviewDesignMode
   onToggle: (name: string) => void
 }) {
   return (
     <section className="mb-6">
-      <h3 className="mb-1 text-sm font-bold text-foreground">
+      <h3 className="mb-2.5 text-start text-[15px] font-semibold text-[#1D1D1F]">
         {sideRule.min === sideRule.max
           ? `اختر ${sideRule.min} مقبلات وسلطات (${selectedItems.length} من ${sideRule.max})`
           : `اختر من ${sideRule.min} إلى ${sideRule.max} مقبلات وسلطات (${selectedItems.length})`}
       </h3>
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {sideRule.pool.map((dish) => (
           <DishChip
             key={dish.name}
             dish={dish}
+            design={design}
             selected={selectedItems.includes(dish.name)}
             disabled={selectedItems.length >= sideRule.max}
             onToggle={() => onToggle(dish.name)}
@@ -84,44 +149,6 @@ function OpenSidePicker({
         ))}
       </div>
     </section>
-  )
-}
-
-function DishChip({
-  dish,
-  sublabel,
-  selected,
-  disabled,
-  onToggle,
-}: {
-  dish: CateringDish
-  sublabel?: string
-  selected: boolean
-  disabled?: boolean
-  onToggle: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      disabled={disabled && !selected}
-      className={`overflow-hidden rounded-xl border text-center transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        selected ? "border-primary ring-2 ring-primary" : "border-border hover:border-foreground/20"
-      }`}
-    >
-      <span className="relative block aspect-square w-full bg-muted">
-        <Image src={getCateringDishImageUrl(dish)} alt={dish.name} fill sizes="(min-width: 640px) 150px, 30vw" className="object-cover" />
-        {selected && (
-          <span className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-            <Check className="h-3 w-3" />
-          </span>
-        )}
-      </span>
-      <span className="block bg-card px-1 py-1.5">
-        <span className="block truncate text-[11px] font-bold leading-tight text-foreground sm:text-xs">{dish.name}</span>
-        {sublabel && <span className="block truncate text-[10px] leading-tight text-muted-foreground">{sublabel}</span>}
-      </span>
-    </button>
   )
 }
 
@@ -151,6 +178,8 @@ const EMPTY_FORM: CateringFormState = {
 
 export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const router = useRouter()
+  const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
+  const isAsos = design === "asos"
   const { areas: deliveryAreas } = useDeliveryAreas()
   const [view, setView] = useState<View>("step1")
   const [form, setForm] = useState<CateringFormState>(EMPTY_FORM)
@@ -183,12 +212,10 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const sidesError = validateSides(tier, form.sideSelection)
   const sweetError = validateSweet(form.sweet)
   const step1Valid = !mainDishError && !sidesError && !sweetError
-
   const step2Valid = Boolean(form.eventDate) && Boolean(form.deliveryTime) && Boolean(form.deliveryArea)
 
   const sweetAddonPrice = getSweetAddonPrice(form.sweet)
   const total = tier.price + sweetAddonPrice
-
   const sideSummaryNames = form.sideSelection.items ?? []
 
   async function handleSubmit() {
@@ -218,9 +245,6 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
       }
       setOrderNumber(data.orderNumber)
 
-      // Same as regular checkout: WhatsApp is the channel the order is actually
-      // fulfilled from, so hand the customer off there instead of only saving
-      // to the database (which staff may not be watching).
       const message = generateCateringWhatsAppMessage({
         tierLabel: tier.label,
         mainDishes: form.mainDishes,
@@ -248,36 +272,57 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
     }
   }
 
+  const ctaStyle = isAsos
+    ? { background: "#018849", color: "#FFFFFF" }
+    : { background: "#0071E3", color: "#FFFFFF" }
+
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="text-right">
-          <p className="text-lg font-black text-foreground">أمل سناك</p>
-        </div>
-        <p className="text-sm font-semibold text-muted-foreground">تجهيزات المناسبات والكاترينج</p>
+    <div
+      className="min-h-dvh bg-white text-[#1D1D1F]"
+      dir="rtl"
+      style={{ fontFamily: isAsos ? ASOS_FONT : APPLE_FONT }}
+    >
+      <PreviewDesignSwitcher
+        design={design}
+        onChange={setDesign}
+        hidden={bannerHidden}
+        onHide={hideBanner}
+      />
+
+      <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-[#E8E8ED] bg-white/92 px-4 backdrop-blur-xl">
+        <p className={cn("m-0 text-[17px] text-[#1D1D1F]", isAsos ? "font-extrabold" : "font-semibold")}>أمل سناك</p>
+        <p className="m-0 text-[13px] text-[#6E6E73]">{tier.label}</p>
       </header>
 
       {view === "step1" && (
-        <div className="mx-auto max-w-2xl px-4 py-8">
-          <button type="button" onClick={() => router.push("/catering")} className="mb-4 flex items-center gap-1 text-sm font-semibold text-muted-foreground">
-            <ChevronLeft className="h-4 w-4 rotate-180" />
+        <div className="mx-auto max-w-2xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
+          <button
+            type="button"
+            onClick={() => router.push(`/catering?design=${design}`)}
+            className="mb-4 inline-flex min-h-11 items-center gap-1 border-none bg-transparent p-0 text-sm font-medium"
+            style={{ color: isAsos ? "#111111" : "#0071E3" }}
+          >
+            <ChevronRight className="h-4 w-4" />
             رجوع
           </button>
-          <div className="mb-8">
-            <StepIndicator step={1} />
+          <div className="mb-7">
+            <StepIndicator step={1} design={design} />
           </div>
-          <h2 className="mb-1 text-xl font-black text-foreground">تفاصيل المناسبة — خطوة 1 من 3</h2>
-          <p className="mb-6 text-sm text-muted-foreground">{tier.label}</p>
+          <h2 className={cn("mb-1 text-start text-[24px] text-[#1D1D1F]", isAsos ? "font-extrabold" : "font-semibold")}>
+            اختر أطباق الباقة
+          </h2>
+          <p className="mb-6 text-start text-sm text-[#6E6E73]">{tier.label}</p>
 
           <section className="mb-6">
-            <h3 className="mb-1 text-sm font-bold text-foreground">
+            <h3 className="mb-2.5 text-start text-[15px] font-semibold text-[#1D1D1F]">
               اختر {tier.mainDishCount} سخانات ({form.mainDishes.length} من {tier.mainDishCount})
             </h3>
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {tier.mainDishPool.map((dish) => (
                 <DishChip
                   key={dish.name}
                   dish={dish}
+                  design={design}
                   selected={form.mainDishes.includes(dish.name)}
                   disabled={form.mainDishes.length >= tier.mainDishCount}
                   onToggle={() => toggleMainDish(dish.name)}
@@ -289,18 +334,20 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           <OpenSidePicker
             sideRule={tier.sideRule}
             selectedItems={form.sideSelection.items ?? []}
+            design={design}
             onToggle={toggleSideItem}
           />
 
           <section className="mb-8">
-            <h3 className="mb-1 text-sm font-bold text-foreground">إضافة حلا (اختياري)</h3>
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <h3 className="mb-2.5 text-start text-[15px] font-semibold text-[#1D1D1F]">إضافة حلا (اختياري)</h3>
+            <div className="grid grid-cols-3 gap-2">
               {CATERING_SWEETS.map((dish) => {
                 const selected = form.sweet === dish.name
                 return (
                   <DishChip
                     key={dish.name}
                     dish={dish}
+                    design={design}
                     sublabel={`+${dish.price} ريال`}
                     selected={selected}
                     onToggle={() => setForm((prev) => ({ ...prev, sweet: selected ? null : dish.name }))}
@@ -314,7 +361,8 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             disabled={!step1Valid}
             onClick={() => setView("step2")}
-            className="h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+            className={cn("h-[50px] w-full border-none text-base disabled:opacity-40", isAsos ? "rounded-none font-extrabold" : "rounded-[10px] font-normal")}
+            style={ctaStyle}
           >
             التالي
           </Button>
@@ -322,44 +370,54 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
       )}
 
       {view === "step2" && (
-        <div className="mx-auto max-w-2xl px-4 py-8">
-          <button type="button" onClick={() => setView("step1")} className="mb-4 flex items-center gap-1 text-sm font-semibold text-muted-foreground">
-            <ChevronLeft className="h-4 w-4 rotate-180" />
+        <div className="mx-auto max-w-2xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
+          <button
+            type="button"
+            onClick={() => setView("step1")}
+            className="mb-4 inline-flex min-h-11 items-center gap-1 border-none bg-transparent p-0 text-sm font-medium"
+            style={{ color: isAsos ? "#111111" : "#0071E3" }}
+          >
+            <ChevronRight className="h-4 w-4" />
             رجوع
           </button>
-          <div className="mb-8">
-            <StepIndicator step={2} />
+          <div className="mb-7">
+            <StepIndicator step={2} design={design} />
           </div>
-          <h2 className="mb-6 text-xl font-black text-foreground">تفاصيل المناسبة — خطوة 2 من 3</h2>
+          <h2 className={cn("mb-5 text-start text-[24px] text-[#1D1D1F]", isAsos ? "font-extrabold" : "font-semibold")}>
+            تفاصيل المناسبة
+          </h2>
 
-          <div className="space-y-5">
+          <div className={cn("space-y-4 bg-[#F5F5F7] p-5", !isAsos && "rounded-[18px]")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="event-date">تاريخ المناسبة</Label>
+                <Label htmlFor="event-date" className="text-[13px] font-medium text-[#1D1D1F]">تاريخ المناسبة</Label>
                 <Input
                   id="event-date"
                   type="date"
                   value={form.eventDate}
                   onChange={(e) => setForm((prev) => ({ ...prev, eventDate: e.target.value }))}
-                  className="mt-1"
+                  className={cn("mt-1.5 h-12 bg-white text-base", isAsos ? "rounded-none border-[#D4D4D8]" : "rounded-[12px] border-[#86868B]")}
                 />
               </div>
               <div>
-                <Label htmlFor="delivery-time">وقت التوصيل</Label>
+                <Label htmlFor="delivery-time" className="text-[13px] font-medium text-[#1D1D1F]">وقت التوصيل</Label>
                 <Input
                   id="delivery-time"
                   type="time"
                   value={form.deliveryTime}
                   onChange={(e) => setForm((prev) => ({ ...prev, deliveryTime: e.target.value }))}
-                  className="mt-1"
+                  className={cn("mt-1.5 h-12 bg-white text-base", isAsos ? "rounded-none border-[#D4D4D8]" : "rounded-[12px] border-[#86868B]")}
                 />
               </div>
             </div>
 
             <div>
-              <Label htmlFor="delivery-area">منطقة التوصيل</Label>
+              <Label htmlFor="delivery-area" className="text-[13px] font-medium text-[#1D1D1F]">منطقة التوصيل</Label>
               <Select value={form.deliveryArea} onValueChange={(value) => setForm((prev) => ({ ...prev, deliveryArea: value }))}>
-                <SelectTrigger id="delivery-area" className="mt-1">
+                <SelectTrigger
+                  id="delivery-area"
+                  className={cn("mt-1.5 h-12 bg-white text-base", isAsos ? "rounded-none border-[#D4D4D8]" : "rounded-[12px] border-[#86868B]")}
+                >
                   <SelectValue placeholder="اختر منطقة التوصيل" />
                 </SelectTrigger>
                 <SelectContent>
@@ -374,34 +432,35 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="customer-name">الاسم</Label>
+                <Label htmlFor="customer-name" className="text-[13px] font-medium text-[#1D1D1F]">الاسم</Label>
                 <Input
                   id="customer-name"
                   value={form.customerName}
                   onChange={(e) => setForm((prev) => ({ ...prev, customerName: e.target.value }))}
-                  className="mt-1"
+                  className={cn("mt-1.5 h-12 bg-white text-base", isAsos ? "rounded-none border-[#D4D4D8]" : "rounded-[12px] border-[#86868B]")}
                 />
               </div>
               <div>
-                <Label htmlFor="customer-phone">رقم الجوال</Label>
+                <Label htmlFor="customer-phone" className="text-[13px] font-medium text-[#1D1D1F]">رقم الجوال</Label>
                 <Input
                   id="customer-phone"
                   type="tel"
+                  inputMode="tel"
                   dir="ltr"
                   value={form.customerPhone}
                   onChange={(e) => setForm((prev) => ({ ...prev, customerPhone: e.target.value }))}
-                  className="mt-1"
+                  className={cn("mt-1.5 h-12 bg-white text-base tabular-nums", isAsos ? "rounded-none border-[#D4D4D8]" : "rounded-[12px] border-[#86868B]")}
                 />
               </div>
             </div>
 
             <div>
-              <Label htmlFor="notes">ملاحظات إضافية (اختياري)</Label>
+              <Label htmlFor="notes" className="text-[13px] font-medium text-[#1D1D1F]">ملاحظات إضافية (اختياري)</Label>
               <Textarea
                 id="notes"
                 value={form.notes}
                 onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
-                className="mt-1"
+                className={cn("mt-1.5 bg-white text-base", isAsos ? "rounded-none border-[#D4D4D8]" : "rounded-[12px] border-[#86868B]")}
                 rows={3}
               />
             </div>
@@ -411,7 +470,8 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             disabled={!step2Valid}
             onClick={() => setView("step3")}
-            className="mt-8 h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+            className={cn("mt-6 h-[50px] w-full border-none text-base disabled:opacity-40", isAsos ? "rounded-none font-extrabold" : "rounded-[10px] font-normal")}
+            style={ctaStyle}
           >
             التالي
           </Button>
@@ -419,64 +479,71 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
       )}
 
       {view === "step3" && (
-        <div className="mx-auto max-w-2xl px-4 py-8">
-          <button type="button" onClick={() => setView("step2")} className="mb-4 flex items-center gap-1 text-sm font-semibold text-muted-foreground">
-            <ChevronLeft className="h-4 w-4 rotate-180" />
+        <div className="mx-auto max-w-2xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
+          <button
+            type="button"
+            onClick={() => setView("step2")}
+            className="mb-4 inline-flex min-h-11 items-center gap-1 border-none bg-transparent p-0 text-sm font-medium"
+            style={{ color: isAsos ? "#111111" : "#0071E3" }}
+          >
+            <ChevronRight className="h-4 w-4" />
             رجوع
           </button>
-          <div className="mb-8">
-            <StepIndicator step={3} />
+          <div className="mb-7">
+            <StepIndicator step={3} design={design} />
           </div>
-          <h2 className="mb-6 text-xl font-black text-foreground">مراجعة الطلب — خطوة 3 من 3</h2>
+          <h2 className={cn("mb-5 text-start text-[24px] text-[#1D1D1F]", isAsos ? "font-extrabold" : "font-semibold")}>
+            مراجعة الطلب
+          </h2>
 
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="text-lg font-black text-foreground">
+          <div className={cn("border border-[#D2D2D7] bg-white p-5", !isAsos && "rounded-[18px]")}>
+            <div className="mb-4 flex items-center justify-between border-b border-[#E8E8ED] pb-3.5">
+              <span className="text-[16px] font-semibold text-[#1D1D1F]">{tier.label}</span>
+              <span className="text-[20px] font-semibold text-[#1D1D1F]">
                 <PriceWithRiyalLogo value={total.toLocaleString("ar-SA")} />
               </span>
-              <span className="font-bold text-foreground">{tier.label}</span>
             </div>
 
-            <dl className="space-y-2 text-sm">
+            <dl className="space-y-2.5 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">السخانات</dt>
-                <dd className="text-right font-medium text-foreground">{form.mainDishes.join("، ")}</dd>
+                <dt className="text-[#6E6E73]">السخانات</dt>
+                <dd className="text-start font-medium text-[#1D1D1F]">{form.mainDishes.join("، ")}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">مقبلات وسلطات</dt>
-                <dd className="text-right font-medium text-foreground">{sideSummaryNames.join("، ")}</dd>
+                <dt className="text-[#6E6E73]">مقبلات وسلطات</dt>
+                <dd className="text-start font-medium text-[#1D1D1F]">{sideSummaryNames.join("، ")}</dd>
               </div>
               {form.sweet && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">حلا</dt>
-                  <dd className="text-right font-medium text-foreground">
+                  <dt className="text-[#6E6E73]">حلا</dt>
+                  <dd className="text-start font-medium text-[#1D1D1F]">
                     {form.sweet}
                     {sweetAddonPrice > 0 ? ` (+${sweetAddonPrice} ريال)` : ""}
                   </dd>
                 </div>
               )}
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">تاريخ المناسبة</dt>
-                <dd className="font-medium text-foreground">{form.eventDate}</dd>
+                <dt className="text-[#6E6E73]">تاريخ المناسبة</dt>
+                <dd className="font-medium tabular-nums text-[#1D1D1F]">{form.eventDate}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">وقت التوصيل</dt>
-                <dd className="font-medium text-foreground">{form.deliveryTime}</dd>
+                <dt className="text-[#6E6E73]">وقت التوصيل</dt>
+                <dd className="font-medium tabular-nums text-[#1D1D1F]">{form.deliveryTime}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">منطقة التوصيل</dt>
-                <dd className="font-medium text-foreground">{form.deliveryArea}</dd>
+                <dt className="text-[#6E6E73]">منطقة التوصيل</dt>
+                <dd className="font-medium text-[#1D1D1F]">{form.deliveryArea}</dd>
               </div>
             </dl>
 
-            <p className="mt-4 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+            <p className={cn("mt-4 bg-[#F5F5F7] p-3 text-start text-xs leading-relaxed text-[#6E6E73]", !isAsos && "rounded-[12px]")}>
               الأدوات والتغليف غير مشمولة ضمن السعر — يمكن إضافتها عند التأكيد عبر واتساب. السعر النهائي والإضافات تؤكد عبر واتساب حسب تفاصيل مناسبتك
             </p>
           </div>
 
-          {submitError && <p className="mt-4 text-sm font-medium text-destructive">{submitError}</p>}
+          {submitError && <p className="mt-4 text-start text-sm font-medium text-[#C93400]">{submitError}</p>}
 
-          <p id="catering-whatsapp-instructions" className="mt-6 text-center text-sm text-foreground">
+          <p id="catering-whatsapp-instructions" className="mt-6 text-center text-sm text-[#6E6E73]">
             اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.
           </p>
           <Button
@@ -484,7 +551,8 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             disabled={submitting}
             onClick={handleSubmit}
             aria-describedby="catering-whatsapp-instructions"
-            className="mt-2 h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90"
+            className={cn("mt-2.5 h-[52px] w-full border-none text-base", isAsos ? "rounded-none font-extrabold" : "rounded-[10px] font-normal")}
+            style={ctaStyle}
           >
             {submitting ? "جاري حفظ الطلب…" : "تأكيد الطلب"}
           </Button>
@@ -493,24 +561,25 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
 
       {view === "success" && (
         <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15">
-            <Check className="h-8 w-8 text-primary" />
+          <div className={cn("flex h-16 w-16 items-center justify-center bg-[#ECF6F0] text-[#1E6B45]", !isAsos && "rounded-full")}>
+            <Check className="h-8 w-8" />
           </div>
-          <h2 className="text-2xl font-black text-foreground">طلبك جاهز للإرسال</h2>
-          {orderNumber && <p className="text-sm text-muted-foreground">رقم الطلب: #{orderNumber}</p>}
-          <p className="text-sm text-muted-foreground">اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.</p>
+          <h2 className={cn("text-2xl text-[#1D1D1F]", isAsos ? "font-extrabold" : "font-semibold")}>طلبك جاهز للإرسال</h2>
+          {orderNumber && <p className="text-sm tabular-nums text-[#6E6E73]">رقم الطلب: #{orderNumber}</p>}
+          <p className="text-sm text-[#6E6E73]">اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.</p>
           {manualWhatsAppUrl && (
             <a
               href={manualWhatsAppUrl}
-              className="mt-2 flex h-12 items-center justify-center rounded-full bg-primary px-8 text-base font-bold text-primary-foreground hover:bg-primary/90"
+              className={cn("mt-2 flex h-[50px] w-full items-center justify-center text-base text-white no-underline", isAsos ? "font-extrabold" : "rounded-[10px] font-normal")}
+              style={{ background: isAsos ? "#018849" : "#1E6B45" }}
             >
               فتح واتساب يدويًا
             </a>
           )}
           <Button
             type="button"
-            onClick={() => router.push("/")}
-            className="mt-2 h-12 rounded-full bg-foreground px-8 text-base font-bold text-background hover:bg-foreground/90"
+            onClick={() => router.push(`/?design=${design}`)}
+            className={cn("mt-1 h-12 w-full bg-[#1D1D1F] text-base text-white hover:bg-[#1D1D1F]/90", isAsos ? "rounded-none font-extrabold" : "rounded-[10px] font-normal")}
           >
             العودة للصفحة الرئيسية
           </Button>

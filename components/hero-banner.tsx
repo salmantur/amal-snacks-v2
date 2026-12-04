@@ -10,6 +10,7 @@ import { useMenu } from "@/hooks/use-menu"
 import { useCart } from "@/components/cart-provider"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { trackStorefrontEvent } from "@/lib/storefront-events"
+import { rememberMenuPosition } from "@/lib/menu-return"
 import { isTraySizeVariantItem } from "@/lib/tray-configurator"
 
 const ProductDrawer = dynamic(
@@ -33,6 +34,7 @@ export function HeroBanner() {
   // instead of the drawer.
   const openFeaturedProduct = () => {
     if (featuredProduct && isTraySizeVariantItem(featuredProduct)) {
+      rememberMenuPosition()
       router.push(`/product/${featuredProduct.id}`)
       return
     }

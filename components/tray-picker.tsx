@@ -30,24 +30,126 @@ import {
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
 const ASOS_FONT = "var(--font-asos-sans), var(--font-tajawal), sans-serif"
 
-// Apple tokens
-const APPLE_GRAY = "#F5F5F7"
-const APPLE_INK = "#1D1D1F"
-const APPLE_MUTED = "#6E6E73"
-const APPLE_BLUE = "#0071E3"
-const APPLE_ORANGE = "#BF4800"
-const APPLE_BORDER_SOFT = "#E8E8ED"
-const APPLE_BORDER_STRONG = "#86868B"
-const APPLE_GREEN = "#1E6B45"
-const APPLE_GREEN_TINT = "#ECF6F0"
+type TrayThemeId = "berry" | "terracotta" | "olive" | "royal"
 
-// ASOS white light-mode tokens
-const ASOS_INK = "#111111"
-const ASOS_MUTED = "#66666E"
-const ASOS_SURFACE = "#F5F5F7"
-const ASOS_BORDER = "#E5E5E8"
-const ASOS_BORDER_STRONG = "#D4D4D8"
-const ASOS_GREEN = "#018849"
+interface TrayThemeSpec {
+  id: TrayThemeId
+  label: string
+  swatch: string
+  canvas: string
+  surface: string
+  card: string
+  ink: string
+  muted: string
+  accent: string
+  accentSoft: string
+  accentBorder: string
+  secondary: string
+  success: string
+  successSoft: string
+  border: string
+  headerBg: string
+  headerInk: string
+  headerMuted: string
+  ctaBg: string
+  ctaText: string
+  layout: "cards-3col" | "segmented-pills" | "editorial-overlay" | "boutique-dark-top"
+}
+
+const TRAY_THEMES: TrayThemeSpec[] = [
+  {
+    id: "berry",
+    label: "توتي دافئ",
+    swatch: "#C23862",
+    canvas: "#FAF8F5",
+    surface: "#F2EDE4",
+    card: "#FFFFFF",
+    ink: "#1A1718",
+    muted: "#6B6566",
+    accent: "#C23862",
+    accentSoft: "#FDF1F4",
+    accentBorder: "#E8B5C4",
+    secondary: "#C23862",
+    success: "#2E6F52",
+    successSoft: "#EEF6F2",
+    border: "#E5DFD6",
+    headerBg: "rgba(250,248,245,0.95)",
+    headerInk: "#1A1718",
+    headerMuted: "#6B6566",
+    ctaBg: "#C23862",
+    ctaText: "#FFFFFF",
+    layout: "cards-3col",
+  },
+  {
+    id: "terracotta",
+    label: "فخار وزعفران",
+    swatch: "#B84B2B",
+    canvas: "#FBF7F0",
+    surface: "#F3E9DA",
+    card: "#FFFFFF",
+    ink: "#231A16",
+    muted: "#6F625B",
+    accent: "#B84B2B",
+    accentSoft: "#FDF2EC",
+    accentBorder: "#E8C1B2",
+    secondary: "#C47D1A",
+    success: "#2E6B4E",
+    successSoft: "#ECF6F0",
+    border: "#E6DAC7",
+    headerBg: "rgba(251,247,240,0.95)",
+    headerInk: "#231A16",
+    headerMuted: "#6F625B",
+    ctaBg: "#B84B2B",
+    ctaText: "#FFFFFF",
+    layout: "segmented-pills",
+  },
+  {
+    id: "olive",
+    label: "زيتون وفستق",
+    swatch: "#1F5E43",
+    canvas: "#F7F8F4",
+    surface: "#EBF0E8",
+    card: "#FFFFFF",
+    ink: "#18201B",
+    muted: "#5C6860",
+    accent: "#1F5E43",
+    accentSoft: "#EAF4EE",
+    accentBorder: "#B4D6C2",
+    secondary: "#A6771E",
+    success: "#1F5E43",
+    successSoft: "#EAF4EE",
+    border: "#DCE3D8",
+    headerBg: "rgba(247,248,244,0.95)",
+    headerInk: "#18201B",
+    headerMuted: "#5C6860",
+    ctaBg: "#1F5E43",
+    ctaText: "#FFFFFF",
+    layout: "editorial-overlay",
+  },
+  {
+    id: "royal",
+    label: "ضيافة ملكية",
+    swatch: "#9E294C",
+    canvas: "#FAF7F2",
+    surface: "#F1EAE0",
+    card: "#FFFFFF",
+    ink: "#1E1718",
+    muted: "#6D6465",
+    accent: "#9E294C",
+    accentSoft: "#FCF0F3",
+    accentBorder: "#E4B8C4",
+    secondary: "#B88940",
+    success: "#2B6A4E",
+    successSoft: "#ECF6F0",
+    border: "#E4DCD1",
+    headerBg: "#1E1718",
+    headerInk: "#FFFFFF",
+    headerMuted: "rgba(255,255,255,0.72)",
+    ctaBg: "#9E294C",
+    ctaText: "#FFFFFF",
+    layout: "boutique-dark-top",
+  },
+]
 
 interface TrayPickerProps {
   item: MenuItem
@@ -67,6 +169,7 @@ function getNextIndex(current: number, total: number): number {
 export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPickerProps) {
   const isAsos = design === "asos"
   const { addItem } = useCart()
+  const [themeId, setThemeId] = useState<TrayThemeId>("berry")
   const [quantity, setQuantity] = useState(1)
   const [sizeIndex, setSizeIndex] = useState(0)
   const [picked, setPicked] = useState<Record<number, boolean>>({})
@@ -74,6 +177,8 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
   const [addedFeedback, setAddedFeedback] = useState(false)
   const [nudgeMessage, setNudgeMessage] = useState<string | null>(null)
   const itemsSectionRef = useRef<HTMLDivElement | null>(null)
+
+  const theme = TRAY_THEMES.find((t) => t.id === themeId) ?? TRAY_THEMES[0]
 
   const sizeOptions = useMemo(
     () =>
@@ -157,28 +262,29 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
   }
 
   const currentImage = allImages[imgIndex] || null
-
-  const accent = isAsos ? ASOS_INK : APPLE_BLUE
-  const ctaReadyBg = isAsos ? ASOS_GREEN : APPLE_BLUE
-  const successColor = isAsos ? ASOS_GREEN : APPLE_GREEN
-  const ink = isAsos ? ASOS_INK : APPLE_INK
-  const muted = isAsos ? ASOS_MUTED : APPLE_MUTED
-  const surface = isAsos ? ASOS_SURFACE : APPLE_GRAY
-  const borderSoft = isAsos ? ASOS_BORDER : APPLE_BORDER_SOFT
-  const borderStrong = isAsos ? ASOS_BORDER_STRONG : APPLE_BORDER_STRONG
-  const cardRadius = isAsos ? "" : "rounded-[12px]"
-  const ctaRadius = isAsos ? "" : "rounded-[10px]"
+  const isDarkTop = theme.layout === "boutique-dark-top"
+  const isOverlayHero = theme.layout === "editorial-overlay"
+  const isSegmented = theme.layout === "segmented-pills"
+  const isCards3Col = theme.layout === "cards-3col"
 
   return (
     <div
       dir="rtl"
-      className="flex h-full min-h-0 flex-col bg-white"
-      style={{ fontFamily: isAsos ? ASOS_FONT : APPLE_FONT, color: ink }}
+      className="flex h-full min-h-0 flex-col transition-colors duration-200"
+      style={{
+        background: theme.canvas,
+        color: theme.ink,
+        fontFamily: isAsos ? ASOS_FONT : APPLE_FONT,
+      }}
     >
-      {/* Top Bar */}
+      {/* Top Header */}
       <header
-        className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl"
-        style={{ borderColor: borderSoft, background: "rgba(255,255,255,0.94)" }}
+        className="flex h-12 flex-shrink-0 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl transition-colors"
+        style={{
+          background: theme.headerBg,
+          borderColor: isDarkTop ? "rgba(255,255,255,0.12)" : theme.border,
+          color: theme.headerInk,
+        }}
       >
         <div className="flex min-w-0 items-center gap-1.5">
           <button
@@ -186,37 +292,132 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
             onClick={onBack}
             aria-label="رجوع"
             className="-ms-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-none bg-transparent"
-            style={{ color: accent }}
+            style={{ color: isDarkTop ? "#FFFFFF" : theme.accent }}
           >
-            <ChevronRight className="h-5 w-5" strokeWidth={1.8} />
+            <ChevronRight className="h-5 w-5" strokeWidth={2} />
           </button>
-          <h1
-            className={cn("m-0 truncate text-[16px]", isAsos ? "font-extrabold" : "font-semibold")}
-            style={{ color: ink }}
-          >
+          <h1 className="m-0 truncate text-[16px] font-bold" style={{ color: theme.headerInk }}>
             {item.name}
           </h1>
         </div>
 
         <span
-          className={cn("flex-shrink-0 text-[14px]", isAsos ? "font-extrabold" : "font-semibold")}
-          style={{ color: ink }}
+          className="flex-shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold"
+          style={{
+            background: isDarkTop ? "rgba(255,255,255,0.12)" : theme.accentSoft,
+            color: isDarkTop ? "#F5D9A6" : theme.accent,
+          }}
         >
           <PriceWithRiyalLogo value={totalUnitPrice} />
         </span>
       </header>
 
+      {/* Food-Color Design Variation Switcher (4 distinct palettes + layouts to compare live!) */}
+      <div
+        className="flex flex-shrink-0 items-center gap-1.5 overflow-x-auto border-b px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          background: isDarkTop ? "#261E20" : theme.surface,
+          borderColor: isDarkTop ? "rgba(255,255,255,0.08)" : theme.border,
+        }}
+        role="group"
+        aria-label="ألوان وتصاميم نافذة الصينية"
+      >
+        {TRAY_THEMES.map((t) => {
+          const active = t.id === theme.id
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setThemeId(t.id)}
+              aria-pressed={active}
+              className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-bold transition-all"
+              style={
+                active
+                  ? {
+                      background: t.swatch,
+                      borderColor: t.swatch,
+                      color: "#FFFFFF",
+                    }
+                  : {
+                      background: isDarkTop ? "rgba(255,255,255,0.08)" : "#FFFFFF",
+                      borderColor: isDarkTop ? "rgba(255,255,255,0.14)" : theme.border,
+                      color: isDarkTop ? "rgba(255,255,255,0.85)" : theme.ink,
+                    }
+              }
+            >
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full"
+                style={{
+                  background: active ? "#FFFFFF" : t.swatch,
+                }}
+              />
+              <span>{t.label}</span>
+            </button>
+          )
+        })}
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-        {/* Clean Hero Photo Gallery */}
-        <div className="bg-white">
-          <div className="relative aspect-[16/10] w-full overflow-hidden" style={{ background: surface }}>
+        {/* =============================================================== */}
+        {/* HERO PHOTO — Distinct treatment per food-color design           */}
+        {/* =============================================================== */}
+        <div
+          className={cn(
+            isCards3Col && "px-4 pt-4",
+            isDarkTop && "bg-[#1E1718] px-4 pb-6 pt-3"
+          )}
+        >
+          <div
+            className={cn(
+              "relative aspect-[16/10] w-full overflow-hidden",
+              isCards3Col && "rounded-[20px] shadow-[0_14px_30px_-18px_rgba(26,23,24,0.35)]",
+              isSegmented && "rounded-b-[28px]",
+              isDarkTop && "rounded-[18px] ring-1 ring-white/15"
+            )}
+            style={{ background: theme.surface }}
+          >
             {currentImage ? (
-              <Image src={currentImage} alt={item.name} fill sizes="520px" quality={80} className="object-cover" priority />
+              <Image src={currentImage} alt={item.name} fill sizes="520px" quality={82} className="object-cover" priority />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-[#D2D2D7]">
+              <div className="absolute inset-0 flex items-center justify-center" style={{ color: theme.muted }}>
                 <ShoppingBag className="h-10 w-10" />
               </div>
             )}
+
+            {/* Variation 3 (Olive Editorial Overlay): Warm gradient + live piece & price badge */}
+            {isOverlayHero ? (
+              <div
+                className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-4 pb-3.5 pt-10"
+                style={{ background: "linear-gradient(180deg, rgba(24,32,27,0) 0%, rgba(24,32,27,0.78) 100%)" }}
+              >
+                <div className="text-start text-white">
+                  <span className="block text-[12px] font-medium text-white/85">
+                    {selectedSize ? getTraySizeChipLabel(selectedSize.parsed.label) : ""}
+                    {piecesTotal ? ` · ${piecesTotal} قطعة` : ""}
+                  </span>
+                  <span className="block text-[18px] font-bold">
+                    <PriceWithRiyalLogo value={totalUnitPrice} />
+                  </span>
+                </div>
+                <span
+                  className="rounded-full px-3 py-1 text-[11.5px] font-bold text-white"
+                  style={{ background: theme.secondary }}
+                >
+                  {TRAY_REQUIRED} أصناف من اختيارك
+                </span>
+              </div>
+            ) : null}
+
+            {/* Variation 2 (Terracotta): Floating warm glass price pill */}
+            {isSegmented ? (
+              <span
+                className="absolute bottom-3 start-3 rounded-full px-3.5 py-1.5 text-[13px] font-extrabold backdrop-blur-md"
+                style={{ background: "rgba(255,255,255,0.92)", color: theme.accent, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" }}
+              >
+                <PriceWithRiyalLogo value={totalUnitPrice} />
+              </span>
+            ) : null}
 
             {allImages.length > 1 ? (
               <>
@@ -224,7 +425,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                   type="button"
                   onClick={() => setImgIndex((i) => getPreviousIndex(i, allImages.length))}
                   aria-label="الصورة السابقة"
-                  className="absolute end-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/88 text-[#1D1D1F] shadow-sm backdrop-blur-sm"
+                  className="absolute end-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1718] shadow-sm backdrop-blur-sm"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -232,7 +433,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
                   type="button"
                   onClick={() => setImgIndex((i) => getNextIndex(i, allImages.length))}
                   aria-label="الصورة التالية"
-                  className="absolute start-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/88 text-[#1D1D1F] shadow-sm backdrop-blur-sm"
+                  className="absolute start-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1718] shadow-sm backdrop-blur-sm"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -241,250 +442,364 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           </div>
 
           {allImages.length > 1 ? (
-            <div className={cn("mt-1.5 grid grid-cols-3 gap-1", isAsos && "px-4 pt-1.5")}>
-              {allImages.slice(0, 3).map((url, idx) => (
+            <div className={cn("mt-2 flex items-center justify-center gap-1.5", isSegmented && "mt-3")}>
+              {allImages.map((url, idx) => (
                 <button
                   key={url}
                   type="button"
                   onClick={() => setImgIndex(idx)}
                   aria-label={`صورة ${idx + 1}`}
-                  className="relative aspect-[16/10] overflow-hidden border-none p-0"
+                  className="h-2 rounded-full border-none p-0 transition-all"
                   style={{
-                    background: surface,
-                    outline: idx === imgIndex ? `2px solid ${accent}` : "none",
-                    outlineOffset: -2,
+                    width: idx === imgIndex ? 20 : 6,
+                    background:
+                      idx === imgIndex
+                        ? isDarkTop
+                          ? "#E6C17A"
+                          : theme.accent
+                        : isDarkTop
+                          ? "rgba(255,255,255,0.3)"
+                          : theme.border,
                   }}
-                >
-                  <Image src={url} alt="" fill sizes="175px" className="object-cover" />
-                </button>
+                />
               ))}
             </div>
           ) : null}
         </div>
 
-        {outOfStock ? (
-          <p className="m-0 px-5 pt-4 text-start text-xs font-semibold text-[#C93400]">نفذت الكمية حاليًا</p>
-        ) : null}
+        {/* Main Body Sheet (curves upward cleanly in Royal Dark-Top mode) */}
+        <div
+          className={cn(isDarkTop && "-mt-3 rounded-t-[24px] pt-1")}
+          style={{ background: theme.canvas }}
+        >
+          {outOfStock ? (
+            <p className="m-0 px-5 pt-4 text-start text-xs font-bold" style={{ color: theme.accent }}>
+              نفذت الكمية حاليًا
+            </p>
+          ) : null}
 
-        {/* Size Selection — Directly below photo, clean and uncluttered */}
-        {sizeOptions.length > 0 ? (
-          <section className="px-5 pt-5">
-            <h2
-              className={cn("mb-3 m-0 text-start text-[16px]", isAsos ? "font-extrabold" : "font-semibold")}
-              style={{ color: ink }}
-            >
-              اختر الحجم
-            </h2>
+          {/* =============================================================== */}
+          {/* SIZE SELECTOR — 4 Distinct Layouts Matching Each Food Theme     */}
+          {/* =============================================================== */}
+          {sizeOptions.length > 0 ? (
+            <section className="px-4 pt-5">
+              <div className="mb-3 flex items-baseline justify-between px-1">
+                <h2 className="m-0 text-[16px] font-bold" style={{ color: theme.ink }}>
+                  اختر الحجم
+                </h2>
+                {piecesTotal ? (
+                  <span className="text-[12px] font-semibold tabular-nums" style={{ color: theme.secondary }}>
+                    {Math.round(Number(piecesTotal) / TRAY_REQUIRED)} قطعة من كل صنف
+                  </span>
+                ) : null}
+              </div>
 
-            <div className="grid gap-2.5">
-              {sizeOptions.map((option, index) => {
-                const on = index === safeSizeIndex
-                const pieces = extractPieceCount(option.parsed.label)
-                const perFlavor = pieces ? Math.round(Number(pieces) / TRAY_REQUIRED) : null
-                return (
-                  <button
-                    key={option.raw}
-                    type="button"
-                    onClick={() => setSizeIndex(index)}
-                    aria-pressed={on}
-                    className={cn(
-                      "flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-start transition-all",
-                      cardRadius
-                    )}
-                    style={{
-                      background: on && isAsos ? ASOS_SURFACE : "#FFFFFF",
-                      border: on ? `2px solid ${accent}` : `1px solid ${borderStrong}`,
-                      color: ink,
-                    }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full"
-                        style={
-                          on
-                            ? { background: accent, color: "#FFFFFF" }
-                            : { border: `1.5px solid ${borderStrong}`, color: "transparent" }
-                        }
+              {/* Layout A & D: Compact 3-Column Elevated Cards (shows sizes + flavors immediately!) */}
+              {isCards3Col || isDarkTop ? (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {sizeOptions.map((option, index) => {
+                    const on = index === safeSizeIndex
+                    const pieces = extractPieceCount(option.parsed.label)
+                    return (
+                      <button
+                        key={option.raw}
+                        type="button"
+                        onClick={() => setSizeIndex(index)}
+                        aria-pressed={on}
+                        className="relative flex min-h-[96px] flex-col items-center justify-center gap-1 rounded-[16px] px-2 py-3 text-center transition-all"
+                        style={{
+                          background: on ? theme.accentSoft : theme.card,
+                          border: on ? `2px solid ${theme.accent}` : `1px solid ${theme.border}`,
+                          boxShadow: on ? "0 8px 20px -12px rgba(158,41,76,0.38)" : "0 2px 6px rgba(0,0,0,0.03)",
+                        }}
                       >
-                        <Check className="h-3 w-3" strokeWidth={3} />
-                      </span>
-                      <div>
-                        <span className={cn("block text-[15.5px]", isAsos ? "font-extrabold" : "font-semibold")} style={{ color: ink }}>
-                          {getTraySizeChipLabel(option.parsed.label)}
-                          {pieces ? (
-                            <span className="ms-1.5 text-[13px] font-normal tabular-nums" style={{ color: muted }}>
-                              · {pieces} قطعة
-                            </span>
-                          ) : null}
-                        </span>
-                        {perFlavor ? (
-                          <span className="mt-0.5 block text-[12.5px] font-normal tabular-nums" style={{ color: muted }}>
-                            {perFlavor} قطعة من كل صنف × {TRAY_REQUIRED} أصناف
+                        {on ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute end-2 top-2 flex h-4 w-4 items-center justify-center rounded-full text-white"
+                            style={{ background: theme.accent }}
+                          >
+                            <Check className="h-2.5 w-2.5" strokeWidth={3} />
                           </span>
                         ) : null}
-                      </div>
-                    </div>
+                        <span className="text-[15px] font-bold" style={{ color: on ? theme.accent : theme.ink }}>
+                          {getTraySizeChipLabel(option.parsed.label)}
+                        </span>
+                        <span className="text-[11.5px] font-medium tabular-nums" style={{ color: theme.muted }}>
+                          {pieces ? `${pieces} قطعة` : option.parsed.label}
+                        </span>
+                        <span
+                          className="mt-0.5 rounded-full px-2.5 py-0.5 text-[12.5px] font-bold"
+                          style={{
+                            background: on ? theme.accent : theme.surface,
+                            color: on ? "#FFFFFF" : theme.ink,
+                          }}
+                        >
+                          <PriceWithRiyalLogo value={option.parsed.price} />
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : isSegmented ? (
+                /* Layout B (Terracotta): Warm Tactile Segmented Pill Track */
+                <div
+                  className="grid grid-cols-3 gap-1.5 rounded-[18px] p-1.5"
+                  style={{ background: theme.surface }}
+                >
+                  {sizeOptions.map((option, index) => {
+                    const on = index === safeSizeIndex
+                    const pieces = extractPieceCount(option.parsed.label)
+                    return (
+                      <button
+                        key={option.raw}
+                        type="button"
+                        onClick={() => setSizeIndex(index)}
+                        aria-pressed={on}
+                        className="flex min-h-[76px] flex-col items-center justify-center gap-0.5 rounded-[14px] border-none px-2 py-2 text-center transition-all"
+                        style={
+                          on
+                            ? {
+                                background: theme.card,
+                                color: theme.accent,
+                                boxShadow: "0 4px 14px rgba(35,26,22,0.1)",
+                              }
+                            : {
+                                background: "transparent",
+                                color: theme.ink,
+                              }
+                        }
+                      >
+                        <span className="text-[15px] font-extrabold">{getTraySizeChipLabel(option.parsed.label)}</span>
+                        <span className="text-[11px] font-medium tabular-nums" style={{ color: theme.muted }}>
+                          {pieces ? `${pieces} قطعة` : option.parsed.label}
+                        </span>
+                        <span className="text-[13px] font-bold" style={{ color: on ? theme.accent : theme.ink }}>
+                          <PriceWithRiyalLogo value={option.parsed.price} />
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                /* Layout C (Olive & Pistachio): Crisp Horizontal Stacked Cards with Gold Per-Flavor Pill */
+                <div className="grid gap-2">
+                  {sizeOptions.map((option, index) => {
+                    const on = index === safeSizeIndex
+                    const pieces = extractPieceCount(option.parsed.label)
+                    const perFlavor = pieces ? Math.round(Number(pieces) / TRAY_REQUIRED) : null
+                    return (
+                      <button
+                        key={option.raw}
+                        type="button"
+                        onClick={() => setSizeIndex(index)}
+                        aria-pressed={on}
+                        className="flex min-h-[62px] w-full items-center justify-between gap-3 rounded-[14px] px-4 py-2.5 text-start transition-all"
+                        style={{
+                          background: on ? theme.accentSoft : theme.card,
+                          border: on ? `2px solid ${theme.accent}` : `1px solid ${theme.border}`,
+                        }}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full"
+                            style={
+                              on
+                                ? { background: theme.accent, color: "#FFFFFF" }
+                                : { border: `1.5px solid ${theme.border}`, color: "transparent" }
+                            }
+                          >
+                            <Check className="h-3 w-3" strokeWidth={3} />
+                          </span>
+                          <div>
+                            <span className="text-[15px] font-bold" style={{ color: theme.ink }}>
+                              {getTraySizeChipLabel(option.parsed.label)}
+                            </span>
+                            {pieces ? (
+                              <span className="ms-2 text-[12px] font-medium tabular-nums" style={{ color: theme.muted }}>
+                                {pieces} قطعة ({perFlavor} لكل صنف)
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                        <span className="text-[15px] font-bold" style={{ color: on ? theme.accent : theme.ink }}>
+                          <PriceWithRiyalLogo value={option.parsed.price} />
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          ) : null}
 
-                    <span className={cn("shrink-0 text-[15.5px]", isAsos ? "font-extrabold" : "font-semibold")} style={{ color: ink }}>
-                      <PriceWithRiyalLogo value={option.parsed.price} />
+          {/* =============================================================== */}
+          {/* 7-ITEM PICKER — Sticky Warm Progress Bar + Clean 2-Col Cards    */}
+          {/* =============================================================== */}
+          <section ref={itemsSectionRef} className="mt-6">
+            <div
+              className="sticky top-0 z-20 border-y px-4 pb-3 pt-3 backdrop-blur-xl"
+              style={{
+                background: theme.canvas,
+                borderColor: theme.border,
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="m-0 text-[16px] font-bold" style={{ color: theme.ink }}>
+                  اختر {TRAY_REQUIRED} أصناف
+                </h2>
+
+                <div className="flex items-center gap-3">
+                  {pickedCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={clearAllPicks}
+                      className="border-none bg-transparent p-0 text-[12px] font-semibold"
+                      style={{ color: theme.muted }}
+                    >
+                      مسح
+                    </button>
+                  ) : null}
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-full px-2.5 py-0.5 text-[12px] font-bold tabular-nums"
+                    style={{
+                      background: full ? theme.successSoft : theme.accentSoft,
+                      color: full ? theme.success : theme.accent,
+                    }}
+                  >
+                    {full ? `مكتملة (${TRAY_REQUIRED}/${TRAY_REQUIRED}) ✓` : `${pickedCount} من ${TRAY_REQUIRED}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* 7-Segment Warm Color Progress Bar */}
+              <div className="mt-2.5 grid grid-cols-7 gap-1.5" aria-hidden="true">
+                {Array.from({ length: TRAY_REQUIRED }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="h-1.5 rounded-full transition-colors duration-200"
+                    style={{
+                      background:
+                        i < pickedCount
+                          ? full
+                            ? theme.success
+                            : theme.accent
+                          : theme.border,
+                    }}
+                  />
+                ))}
+              </div>
+
+              {/* Live Removable Selected Chips */}
+              {pickedCount > 0 ? (
+                <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {pickedEntries.map((entry) => (
+                    <button
+                      key={entry.en}
+                      type="button"
+                      onClick={() => togglePick(entry.index)}
+                      aria-label={`إزالة ${entry.ar}`}
+                      className="inline-flex h-8 flex-shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-bold"
+                      style={{
+                        background: full ? theme.successSoft : theme.accentSoft,
+                        borderColor: full ? "transparent" : theme.accentBorder,
+                        color: full ? theme.success : theme.accent,
+                      }}
+                    >
+                      <span>{entry.ar}</span>
+                      <X className="h-3 w-3 opacity-75" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {nudgeMessage ? (
+                <p className="m-0 mt-2 text-start text-[12px] font-bold" style={{ color: theme.accent }}>
+                  {nudgeMessage}
+                </p>
+              ) : null}
+            </div>
+
+            {/* Clean 2-Column Flavor Cards with Appetizing Selected Tint */}
+            <div className="grid grid-cols-2 gap-2.5 px-4 pb-6 pt-4">
+              {indexedItems.map((snack) => {
+                const isOn = !!picked[snack.index]
+                const locked = full && !isOn
+                return (
+                  <button
+                    key={snack.en}
+                    type="button"
+                    onClick={() => togglePick(snack.index)}
+                    aria-pressed={isOn}
+                    className={cn(
+                      "flex min-h-[54px] items-center justify-between gap-2 px-3.5 py-2.5 text-start transition-all",
+                      isSegmented ? "rounded-full" : "rounded-[14px]",
+                      locked && "opacity-40"
+                    )}
+                    style={{
+                      background: isOn ? theme.accentSoft : theme.card,
+                      border: isOn ? `1.5px solid ${theme.accent}` : `1px solid ${theme.border}`,
+                      color: isOn ? theme.accent : theme.ink,
+                      boxShadow: isOn ? "0 6px 14px -10px rgba(0,0,0,0.22)" : "0 1px 3px rgba(0,0,0,0.02)",
+                    }}
+                  >
+                    <span className={cn("min-w-0 flex-1 text-[13.5px] leading-snug", isOn ? "font-bold" : "font-medium")}>
+                      {snack.ar}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full transition-colors"
+                      style={
+                        isOn
+                          ? { background: theme.accent, color: "#FFFFFF" }
+                          : { border: `1.5px solid ${theme.border}`, color: "transparent" }
+                      }
+                    >
+                      <Check className="h-3 w-3" strokeWidth={3} />
                     </span>
                   </button>
                 )
               })}
             </div>
           </section>
-        ) : null}
-
-        {/* 7-Item Selection — Clean Sticky Progress + Spacious 2-Col List */}
-        <section ref={itemsSectionRef} className="mt-6 border-t pt-4" style={{ borderColor: borderSoft }}>
-          <div
-            className="sticky top-0 z-20 border-b px-5 pb-3.5 pt-2 backdrop-blur-xl"
-            style={{ background: "rgba(255,255,255,0.96)", borderColor: borderSoft }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className={cn("m-0 text-[16px]", isAsos ? "font-extrabold" : "font-semibold")} style={{ color: ink }}>
-                اختر {TRAY_REQUIRED} أصناف
-              </h2>
-
-              <div className="flex items-center gap-3">
-                {pickedCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={clearAllPicks}
-                    className="border-none bg-transparent p-0 text-[12px] font-medium"
-                    style={{ color: muted }}
-                  >
-                    مسح
-                  </button>
-                ) : null}
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className="text-[12.5px] font-semibold tabular-nums"
-                  style={{ color: full ? successColor : accent }}
-                >
-                  {full ? `مكتملة (${TRAY_REQUIRED}/${TRAY_REQUIRED}) ✓` : `${pickedCount} من ${TRAY_REQUIRED}`}
-                </span>
-              </div>
-            </div>
-
-            {/* 7-Segment Visual Progress Bar */}
-            <div className="mt-2.5 grid grid-cols-7 gap-1" aria-hidden="true">
-              {Array.from({ length: TRAY_REQUIRED }).map((_, i) => (
-                <span
-                  key={i}
-                  className={cn("h-1.5 transition-colors", !isAsos && "rounded-full")}
-                  style={{
-                    background: i < pickedCount ? (full ? successColor : accent) : borderSoft,
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Live Selected Chips (1-tap remove) */}
-            {pickedCount > 0 ? (
-              <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {pickedEntries.map((entry) => (
-                  <button
-                    key={entry.en}
-                    type="button"
-                    onClick={() => togglePick(entry.index)}
-                    aria-label={`إزالة ${entry.ar}`}
-                    className="inline-flex h-8 flex-shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold"
-                    style={{
-                      background: full ? APPLE_GREEN_TINT : surface,
-                      borderColor: full ? "#CBE6D6" : borderSoft,
-                      color: full ? successColor : ink,
-                    }}
-                  >
-                    <span>{entry.ar}</span>
-                    <X className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            {nudgeMessage ? (
-              <p className="m-0 mt-2 text-start text-[12px] font-semibold" style={{ color: isAsos ? "#DC2626" : APPLE_ORANGE }}>
-                {nudgeMessage}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 px-5 pb-6 pt-4">
-            {indexedItems.map((snack) => {
-              const isOn = !!picked[snack.index]
-              const locked = full && !isOn
-              return (
-                <button
-                  key={snack.en}
-                  type="button"
-                  onClick={() => togglePick(snack.index)}
-                  aria-pressed={isOn}
-                  className={cn(
-                    "flex min-h-[54px] items-center justify-between gap-2 px-3.5 py-2.5 text-start transition-all",
-                    cardRadius,
-                    locked && "opacity-40"
-                  )}
-                  style={{
-                    background: isOn && isAsos ? ASOS_SURFACE : "#FFFFFF",
-                    border: isOn ? `2px solid ${accent}` : `1px solid ${borderStrong}`,
-                    color: ink,
-                  }}
-                >
-                  <span className={cn("min-w-0 flex-1 text-[13.5px] leading-snug", isOn ? "font-semibold" : "font-medium")}>
-                    {snack.ar}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "flex h-5 w-5 flex-shrink-0 items-center justify-center transition-colors",
-                      !isAsos && "rounded-full"
-                    )}
-                    style={
-                      isOn
-                        ? { background: accent, color: "#FFFFFF" }
-                        : { border: `1.5px solid ${borderStrong}`, color: "transparent" }
-                    }
-                  >
-                    <Check className="h-3 w-3" strokeWidth={3} />
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
+        </div>
       </div>
 
-      {/* Sticky Bottom Action Bar */}
+      {/* Warm Sticky Bottom Bar */}
       <div
-        className="flex-shrink-0 border-t bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
-        style={{ borderColor: borderSoft }}
+        className="flex-shrink-0 border-t px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+        style={{
+          background: theme.card,
+          borderColor: theme.border,
+          boxShadow: "0 -10px 26px -18px rgba(26,23,24,0.22)",
+        }}
       >
         <div className="mb-2.5 flex items-center justify-between gap-3">
           <div className="text-start">
-            <span className="block text-[11.5px]" style={{ color: muted }}>
+            <span className="block text-[11.5px] font-medium" style={{ color: theme.muted }}>
               {selectedSize ? `${getTraySizeChipLabel(selectedSize.parsed.label)}${piecesTotal ? ` · ${piecesTotal} قطعة` : ""}` : ""}
             </span>
-            <span className={cn("block text-[21px]", isAsos ? "font-extrabold" : "font-semibold")} style={{ color: ink }}>
+            <span className="block text-[21px] font-extrabold" style={{ color: theme.ink }}>
               <PriceWithRiyalLogo value={grandTotal} />
             </span>
           </div>
 
           <div
-            className={cn("flex h-11 items-center bg-white px-1", !isAsos && "rounded-[10px]")}
-            style={{ border: `1px solid ${borderStrong}` }}
+            className="flex h-11 items-center rounded-[12px] px-1"
+            style={{ background: theme.surface, border: `1px solid ${theme.border}` }}
           >
             <button
               type="button"
               onClick={() => setQuantity((q) => q + 1)}
               className="flex h-11 w-10 items-center justify-center border-none bg-transparent"
               aria-label="زيادة الكمية"
-              style={{ color: ink }}
+              style={{ color: theme.accent }}
             >
               <Plus className="h-4 w-4" />
             </button>
-            <span className="min-w-5 text-center text-[15px] font-semibold tabular-nums" aria-live="polite">
+            <span className="min-w-5 text-center text-[15px] font-bold tabular-nums" style={{ color: theme.ink }} aria-live="polite">
               {quantity}
             </span>
             <button
@@ -492,7 +807,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               className="flex h-11 w-10 items-center justify-center border-none bg-transparent"
               aria-label="تقليل الكمية"
-              style={{ color: ink }}
+              style={{ color: theme.accent }}
             >
               <Minus className="h-4 w-4" />
             </button>
@@ -503,21 +818,17 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           type="button"
           onClick={handlePrimaryAction}
           disabled={outOfStock || addedFeedback}
-          className={cn(
-            "flex h-[50px] w-full items-center justify-center gap-2 border-none text-[15.5px] transition-all disabled:cursor-not-allowed",
-            ctaRadius,
-            isAsos ? "font-extrabold" : "font-normal"
-          )}
+          className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none text-[15.5px] font-bold transition-all disabled:cursor-not-allowed"
           style={{
             background: outOfStock
-              ? surface
+              ? theme.surface
               : addedFeedback
-                ? successColor
+                ? theme.success
                 : full
-                  ? ctaReadyBg
-                  : surface,
-            color: outOfStock || !full ? ink : "#FFFFFF",
-            border: !outOfStock && !full ? `1px solid ${borderStrong}` : "none",
+                  ? theme.ctaBg
+                  : theme.surface,
+            color: outOfStock || !full ? theme.ink : theme.ctaText,
+            border: !outOfStock && !full ? `1.5px solid ${theme.border}` : "none",
           }}
         >
           {addedFeedback ? (

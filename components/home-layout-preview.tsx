@@ -2,8 +2,6 @@
 
 import dynamic from "next/dynamic"
 import { HomeAppleDesign } from "@/components/home-apple-design"
-import { HomeAsosDesign } from "@/components/home-asos-design"
-import { HomeEasyDesign } from "@/components/home-easy-design"
 import { HomeExpressDesign } from "@/components/home-express-design"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 
@@ -20,15 +18,7 @@ function MultiDesignPreview() {
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      {design === "asos" ? (
-        <HomeAsosDesign />
-      ) : design === "easy" ? (
-        <HomeEasyDesign />
-      ) : design === "express" ? (
-        <HomeExpressDesign />
-      ) : (
-        <HomeAppleDesign />
-      )}
+      {design === "express" ? <HomeExpressDesign /> : <HomeAppleDesign />}
     </>
   )
 }

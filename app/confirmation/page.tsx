@@ -29,8 +29,7 @@ function isLikelyIOSDevice() {
 function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof useSearchParams> }) {
   const menuReturnHref = useMenuReturnHref()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
-  const isAsos = design === "asos"
-  const isEasy = design === "easy" || design === "express"
+  const isExpress = design === "express"
 
   const confirmationId = searchParams.get("order")
   const [storedOrder, setStoredOrder] = useState<ReturnType<typeof readCheckoutConfirmation>>()
@@ -120,13 +119,11 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
   return (
     <div
-      className={cn("min-h-dvh text-[#111111]", isEasy ? "bg-[#FAF8F5]" : "bg-white")}
+      className={cn("min-h-dvh text-[#111111]", isExpress ? "bg-[#FAF8F5]" : "bg-white")}
       style={{
-        fontFamily: isEasy
+        fontFamily: isExpress
           ? '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
-          : isAsos
-            ? "var(--font-asos-sans), var(--font-tajawal), sans-serif"
-            : '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif',
+          : '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif',
       }}
     >
       <PreviewDesignSwitcher
@@ -137,28 +134,24 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
       />
 
       <main className="px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-6" dir="rtl">
-        <div className={cn("mx-auto flex w-full flex-col gap-4", isEasy ? "max-w-[500px]" : "max-w-md")}>
+        <div className={cn("mx-auto flex w-full flex-col gap-4", isExpress ? "max-w-[500px]" : "max-w-md")}>
           {/* Header Card */}
           <section
             className={cn(
               "p-5",
-              isEasy
+              isExpress
                 ? "rounded-[20px] border-[1.5px] border-[#19613D] bg-[#EAF6EF]"
-                : isAsos
-                  ? "border border-[#E5E5E8] bg-[#F5F5F7]"
-                  : "rounded-[24px] bg-[#F5F5F7]"
+                : "rounded-[24px] bg-[#F5F5F7]"
             )}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="text-start">
                 <span
                   className={cn(
-                    "inline-flex items-center px-3 py-1 font-extrabold",
-                    isEasy
-                      ? "rounded-full bg-[#19613D] text-[13.5px] text-white"
-                      : isAsos
-                        ? "bg-[#018849] text-[11.5px] text-white"
-                        : "rounded-full bg-[#ECF6F0] text-[11.5px] text-[#1E6B45]"
+                    "inline-flex items-center rounded-full px-3 py-1 font-extrabold",
+                    isExpress
+                      ? "bg-[#19613D] text-[13.5px] text-white"
+                      : "bg-[#ECF6F0] text-[11.5px] text-[#1E6B45]"
                   )}
                 >
                   تم حفظ الطلب
@@ -166,16 +159,14 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 <h1
                   className={cn(
                     "mt-2.5 leading-[1.18] text-[#111111]",
-                    isEasy
+                    isExpress
                       ? "text-[26px] font-extrabold"
-                      : isAsos
-                        ? "text-[26px] font-extrabold"
-                        : "text-[28px] font-semibold text-[#1D1D1F]"
+                      : "text-[28px] font-semibold text-[#1D1D1F]"
                   )}
                 >
                   طلبك جاهز للإرسال
                 </h1>
-                <p className={cn("mt-1.5 leading-7", isEasy ? "text-[16px] font-bold text-[#19613D]" : "text-sm text-[#66666E]")}>
+                <p className={cn("mt-1.5 leading-7", isExpress ? "text-[16px] font-bold text-[#19613D]" : "text-sm text-[#66666E]")}>
                   اضغط «إرسال» داخل واتساب لإتمام الطلب.
                 </p>
               </div>
@@ -183,11 +174,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
               <div
                 className={cn(
                   "flex h-14 w-14 flex-shrink-0 items-center justify-center",
-                  isEasy
+                  isExpress
                     ? "rounded-[16px] bg-[#19613D] text-white"
-                    : isAsos
-                      ? "bg-[#ECF6F0] text-[#018849]"
-                      : "rounded-[18px] bg-[#ECF6F0] text-[#1E6B45]"
+                    : "rounded-[18px] bg-[#ECF6F0] text-[#1E6B45]"
                 )}
               >
                 <CheckCircle2 className="h-8 w-8" strokeWidth={2} />
@@ -198,12 +187,10 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
               <div
                 role="status"
                 className={cn(
-                  "mt-4 border px-4 py-3 text-start font-bold",
-                  isEasy
-                    ? "rounded-[14px] border-[#19613D] bg-white text-[15px] text-[#19613D]"
-                    : isAsos
-                      ? "border-[#CBE6D6] bg-[#ECF6F0] text-sm text-[#1E6B45]"
-                      : "rounded-[14px] border-[#CBE6D6] bg-[#ECF6F0] text-sm text-[#1E6B45]"
+                  "mt-4 rounded-[14px] border px-4 py-3 text-start font-bold",
+                  isExpress
+                    ? "border-[#19613D] bg-white text-[15px] text-[#19613D]"
+                    : "border-[#CBE6D6] bg-[#ECF6F0] text-sm text-[#1E6B45]"
                 )}
               >
                 {feedback}
@@ -215,11 +202,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
           <section
             className={cn(
               "border bg-white p-5",
-              isEasy
+              isExpress
                 ? "rounded-[20px] border-[1.5px] border-[#CFC6B8]"
-                : isAsos
-                  ? "border-[#E5E5E8]"
-                  : "rounded-[22px] border-[#D2D2D7]"
+                : "rounded-[22px] border-[#D2D2D7]"
             )}
           >
             <div className="flex items-center justify-between gap-3">
@@ -227,23 +212,21 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 <h2
                   className={cn(
                     "m-0 text-[#111111]",
-                    isEasy ? "text-[18px] font-bold" : isAsos ? "text-[18px] font-extrabold" : "text-[18px] font-semibold text-[#1D1D1F]"
+                    isExpress ? "text-[18px] font-bold" : "text-[18px] font-semibold text-[#1D1D1F]"
                   )}
                 >
                   ملخص الطلب
                 </h2>
-                {!isEasy ? (
+                {!isExpress ? (
                   <p className="mt-0.5 text-[13px] text-[#66666E]">راجع المعلومات بسرعة قبل الإرسال.</p>
                 ) : null}
               </div>
               <span
                 className={cn(
-                  "px-3 py-1 font-extrabold",
-                  isEasy
-                    ? "rounded-full bg-[#FDF1F4] text-[14px] text-[#A82B52]"
-                    : isAsos
-                      ? "bg-[#111111] text-xs text-white"
-                      : "rounded-full bg-[#F5F5F7] text-xs text-[#1D1D1F]"
+                  "rounded-full px-3 py-1 font-extrabold",
+                  isExpress
+                    ? "bg-[#FDF1F4] text-[14px] text-[#A82B52]"
+                    : "bg-[#F5F5F7] text-xs text-[#1D1D1F]"
                 )}
               >
                 {isPickup ? "استلام" : "توصيل"}
@@ -254,42 +237,42 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
               {name ? (
                 <div
                   className={cn(
-                    "flex items-center gap-3 px-3.5 py-3",
-                    isEasy ? "rounded-[14px] bg-[#F4EFE6]" : isAsos ? "bg-[#F5F5F7]" : "rounded-[14px] bg-[#F5F5F7]"
+                    "flex items-center gap-3 rounded-[14px] px-3.5 py-3",
+                    isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]"
                   )}
                 >
                   <div
                     className={cn(
-                      "flex h-10 w-10 flex-shrink-0 items-center justify-center bg-white",
-                      isEasy ? "rounded-[12px] text-[#A82B52]" : isAsos ? "text-[#111111]" : "rounded-[12px] text-[#111111]"
+                      "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
+                      isExpress ? "text-[#A82B52]" : "text-[#111111]"
                     )}
                   >
                     <ShoppingBag className="h-5 w-5" />
                   </div>
                   <div className="text-start">
-                    <p className={cn("m-0 font-bold", isEasy ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>الاسم</p>
-                    <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isEasy ? "text-[17px]" : "text-[14.5px]")}>{name}</p>
+                    <p className={cn("m-0 font-bold", isExpress ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>الاسم</p>
+                    <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isExpress ? "text-[17px]" : "text-[14.5px]")}>{name}</p>
                   </div>
                 </div>
               ) : null}
 
               <div
                 className={cn(
-                  "flex items-center gap-3 px-3.5 py-3",
-                  isEasy ? "rounded-[14px] bg-[#F4EFE6]" : isAsos ? "bg-[#F5F5F7]" : "rounded-[14px] bg-[#F5F5F7]"
+                  "flex items-center gap-3 rounded-[14px] px-3.5 py-3",
+                  isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]"
                 )}
               >
                 <div
                   className={cn(
-                    "flex h-10 w-10 flex-shrink-0 items-center justify-center bg-white",
-                    isEasy ? "rounded-[12px] text-[#A82B52]" : isAsos ? "text-[#111111]" : "rounded-[12px] text-[#111111]"
+                    "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
+                    isExpress ? "text-[#A82B52]" : "text-[#111111]"
                   )}
                 >
                   <MapPin className="h-5 w-5" />
                 </div>
                 <div className="text-start">
-                  <p className={cn("m-0 font-bold", isEasy ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>نوع الطلب</p>
-                  <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isEasy ? "text-[17px]" : "text-[14.5px]")}>
+                  <p className={cn("m-0 font-bold", isExpress ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>نوع الطلب</p>
+                  <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isExpress ? "text-[17px]" : "text-[14.5px]")}>
                     {isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`}
                   </p>
                 </div>
@@ -297,48 +280,46 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
               <div
                 className={cn(
-                  "flex items-center gap-3 px-3.5 py-3",
-                  isEasy ? "rounded-[14px] bg-[#F4EFE6]" : isAsos ? "bg-[#F5F5F7]" : "rounded-[14px] bg-[#F5F5F7]"
+                  "flex items-center gap-3 rounded-[14px] px-3.5 py-3",
+                  isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]"
                 )}
               >
                 <div
                   className={cn(
-                    "flex h-10 w-10 flex-shrink-0 items-center justify-center bg-white",
-                    isEasy ? "rounded-[12px] text-[#A82B52]" : isAsos ? "text-[#111111]" : "rounded-[12px] text-[#0071E3]"
+                    "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
+                    isExpress ? "text-[#A82B52]" : "text-[#0071E3]"
                   )}
                 >
                   <Clock3 className="h-5 w-5" />
                 </div>
                 <div className="text-start">
-                  <p className={cn("m-0 font-bold", isEasy ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>
+                  <p className={cn("m-0 font-bold", isExpress ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>
                     {isPickup ? "وقت الاستلام" : "موعد التوصيل"}
                   </p>
-                  <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isEasy ? "text-[17px]" : "text-[14.5px]")}>{time}</p>
+                  <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isExpress ? "text-[17px]" : "text-[14.5px]")}>{time}</p>
                 </div>
               </div>
 
               <div
                 className={cn(
-                  "px-4 py-3.5",
-                  isEasy
-                    ? "rounded-[16px] border-[1.5px] border-[#19613D] bg-[#EAF6EF]"
-                    : isAsos
-                      ? "border border-[#CBE6D6] bg-[#ECF6F0]"
-                      : "rounded-[16px] border border-[#CBE6D6] bg-[#ECF6F0]"
+                  "rounded-[16px] px-4 py-3.5",
+                  isExpress
+                    ? "border-[1.5px] border-[#19613D] bg-[#EAF6EF]"
+                    : "border border-[#CBE6D6] bg-[#ECF6F0]"
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className={cn("font-extrabold text-[#111111]", isEasy ? "text-[18px]" : "text-sm")}>الإجمالي النهائي</span>
+                  <span className={cn("font-extrabold text-[#111111]", isExpress ? "text-[18px]" : "text-sm")}>الإجمالي النهائي</span>
                   <PriceWithRiyalLogo
                     value={totalValue}
                     className={cn(
                       "font-black",
-                      isEasy ? "text-[23px] text-[#19613D]" : isAsos ? "text-[20px] text-[#018849]" : "text-[20px] text-[#1E6B45]"
+                      isExpress ? "text-[23px] text-[#19613D]" : "text-[20px] text-[#1E6B45]"
                     )}
                   />
                 </div>
                 {discountValue > 0 ? (
-                  <p className={cn("m-0 mt-2 flex items-center justify-start gap-1 text-start font-bold", isEasy ? "text-[14.5px] text-[#19613D]" : "text-xs text-[#1E6B45]")}>
+                  <p className={cn("m-0 mt-2 flex items-center justify-start gap-1 text-start font-bold", isExpress ? "text-[14.5px] text-[#19613D]" : "text-xs text-[#1E6B45]")}>
                     تم تطبيق خصم بقيمة <PriceWithRiyalLogo value={discountValue} />
                     {couponCode ? ` عبر الكود ${couponCode}` : ""}
                   </p>
@@ -351,11 +332,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
               onClick={handleCopySummary}
               className={cn(
                 "mt-4 flex w-full items-center justify-center gap-2 border bg-white font-extrabold text-[#111111]",
-                isEasy
+                isExpress
                   ? "min-h-14 rounded-[14px] border-[1.5px] border-[#CFC6B8] text-[16.5px]"
-                  : isAsos
-                    ? "min-h-12 border-[#111111] text-sm"
-                    : "min-h-12 rounded-[12px] border-[#D2D2D7] text-sm"
+                  : "min-h-12 rounded-[12px] border-[#D2D2D7] text-sm"
               )}
             >
               <Copy className="h-5 w-5" />
@@ -367,11 +346,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
           <section
             className={cn(
               "border bg-white p-5",
-              isEasy
+              isExpress
                 ? "rounded-[20px] border-[1.5px] border-[#CFC6B8]"
-                : isAsos
-                  ? "border-[#E5E5E8]"
-                  : "rounded-[22px] border-[#D2D2D7]"
+                : "rounded-[22px] border-[#D2D2D7]"
             )}
           >
             <div className="flex items-center justify-between gap-3">
@@ -379,12 +356,12 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 <h2
                   className={cn(
                     "m-0 text-[#111111]",
-                    isEasy ? "text-[18px] font-bold" : isAsos ? "text-[18px] font-extrabold" : "text-[18px] font-semibold text-[#1D1D1F]"
+                    isExpress ? "text-[18px] font-bold" : "text-[18px] font-semibold text-[#1D1D1F]"
                   )}
                 >
                   رسالة واتساب
                 </h2>
-                {!isEasy ? (
+                {!isExpress ? (
                   <p className="mt-0.5 text-[13px] text-[#66666E]">عدل الرسالة فقط إذا احتجت قبل الإرسال.</p>
                 ) : null}
               </div>
@@ -393,11 +370,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 onClick={() => setShowEditor((value) => !value)}
                 className={cn(
                   "inline-flex min-h-11 items-center justify-center gap-1.5 px-4 font-extrabold text-[#111111]",
-                  isEasy
+                  isExpress
                     ? "rounded-[12px] border-[1.5px] border-[#CFC6B8] bg-[#F4EFE6] text-[14.5px]"
-                    : isAsos
-                      ? "border border-[#E5E5E8] bg-[#F5F5F7] text-xs"
-                      : "rounded-full bg-[#F5F5F7] text-xs"
+                    : "rounded-full bg-[#F5F5F7] text-xs"
                 )}
               >
                 <Pencil className="h-4 w-4" />
@@ -416,24 +391,20 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                   onChange={(event) => setMessageText(event.target.value)}
                   rows={8}
                   className={cn(
-                    "w-full resize-none border p-3.5 text-start leading-7 text-[#111111] outline-none focus:bg-white",
-                    isEasy
-                      ? "rounded-[14px] border-[1.5px] border-[#CFC6B8] bg-[#FFFDF9] text-[17px]"
-                      : isAsos
-                        ? "border-[#D4D4D8] bg-[#F5F5F7] text-base focus:border-[#111111]"
-                        : "rounded-[14px] border-[#86868B] bg-[#F5F5F7] text-base focus:border-[#0071E3]"
+                    "w-full resize-none rounded-[14px] border p-3.5 text-start leading-7 text-[#111111] outline-none focus:bg-white",
+                    isExpress
+                      ? "border-[1.5px] border-[#CFC6B8] bg-[#FFFDF9] text-[17px]"
+                      : "border-[#86868B] bg-[#F5F5F7] text-base focus:border-[#0071E3]"
                   )}
                 />
               </div>
             ) : (
               <div
                 className={cn(
-                  "mt-4 whitespace-pre-line p-4 text-start leading-7",
-                  isEasy
-                    ? "rounded-[14px] bg-[#F4EFE6] text-[16px] font-medium text-[#111111]"
-                    : isAsos
-                      ? "bg-[#F5F5F7] text-sm text-[#27272A]"
-                      : "rounded-[14px] bg-[#F5F5F7] text-sm text-[#27272A]"
+                  "mt-4 whitespace-pre-line rounded-[14px] p-4 text-start leading-7",
+                  isExpress
+                    ? "bg-[#F4EFE6] text-[16px] font-medium text-[#111111]"
+                    : "bg-[#F5F5F7] text-sm text-[#27272A]"
                 )}
               >
                 {messageText || "سيظهر نص الرسالة هنا"}
@@ -449,17 +420,13 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
               disabled={!finalWaUrl}
               className={cn(
                 "mt-4 flex w-full items-center justify-center gap-2 border-none font-extrabold text-white",
-                isEasy
+                isExpress
                   ? "h-14 rounded-[16px] text-[18px]"
-                  : isAsos
-                    ? "h-[54px] text-[15.5px]"
-                    : "h-[54px] rounded-[12px] text-[15.5px]",
+                  : "h-[54px] rounded-[12px] text-[15.5px]",
                 finalWaUrl
-                  ? isEasy
+                  ? isExpress
                     ? "bg-[#19613D]"
-                    : isAsos
-                      ? "bg-[#018849]"
-                      : "bg-[#1E6B45]"
+                    : "bg-[#1E6B45]"
                   : "cursor-not-allowed opacity-45"
               )}
             >
@@ -472,11 +439,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
             href={menuReturnHref}
             className={cn(
               "inline-flex w-full items-center justify-center gap-1.5 px-4 font-extrabold text-white no-underline",
-              isEasy
+              isExpress
                 ? "min-h-14 rounded-[16px] bg-[#111111] text-[17px]"
-                : isAsos
-                  ? "min-h-12 bg-[#111111] text-[15px]"
-                  : "min-h-12 rounded-[12px] bg-[#1D1D1F] text-[15px]"
+                : "min-h-12 rounded-[12px] bg-[#1D1D1F] text-[15px]"
             )}
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />

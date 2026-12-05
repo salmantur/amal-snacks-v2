@@ -52,7 +52,6 @@ const FONT_APPLE =
 const FONT_WARM =
   '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-thmanyah-sans), var(--font-tajawal), sans-serif'
 const FONT_SERIF = "var(--font-thmanyah-serif-text), var(--font-tajawal), serif"
-const FONT_ASOS = "var(--font-asos-sans), var(--font-tajawal), sans-serif"
 
 const ONE_STEP_THEMES: Record<PreviewDesignMode, OneStepTheme> = {
   apple: {
@@ -78,54 +77,6 @@ const ONE_STEP_THEMES: Record<PreviewDesignMode, OneStepTheme> = {
     ctaRadius: "rounded-[12px]",
     cardBorder: "1px solid transparent",
     cardShadow: "0 2px 16px rgba(0,0,0,0.035)",
-  },
-  asos: {
-    fontBody: FONT_ASOS,
-    fontHeading: FONT_ASOS,
-    canvas: "#FFFFFF",
-    headerBg: "rgba(255,255,255,0.96)",
-    surface: "#FFFFFF",
-    softSurface: "#F5F5F7",
-    line: "#E5E5E8",
-    ink: "#111111",
-    muted: "#66666E",
-    ctaBg: "#018849",
-    accent: "#111111",
-    selectedBg: "#F5F5F7",
-    selectedBorder: "#111111",
-    selectedText: "#111111",
-    green: "#018849",
-    greenSoft: "#ECF6F0",
-    error: "#DC2626",
-    cardRadius: "rounded-none",
-    controlRadius: "rounded-none",
-    ctaRadius: "rounded-none",
-    cardBorder: "1px solid #E5E5E8",
-    cardShadow: "none",
-  },
-  easy: {
-    fontBody: FONT_WARM,
-    fontHeading: FONT_WARM,
-    canvas: "#FAF8F5",
-    headerBg: "rgba(250,248,245,0.92)",
-    surface: "#FFFFFF",
-    softSurface: "#F2EDE4",
-    line: "#E5DFD6",
-    ink: "#1A1718",
-    muted: "#6B6566",
-    ctaBg: "#C23862",
-    accent: "#C23862",
-    selectedBg: "#FDF1F4",
-    selectedBorder: "#C23862",
-    selectedText: "#C23862",
-    green: "#2E6F52",
-    greenSoft: "#EEF6F2",
-    error: "#B52B1D",
-    cardRadius: "rounded-[20px]",
-    controlRadius: "rounded-xl",
-    ctaRadius: "rounded-[14px]",
-    cardBorder: "1px solid transparent",
-    cardShadow: "0 2px 16px rgba(26,23,24,0.035)",
   },
   express: {
     fontBody: FONT_WARM,

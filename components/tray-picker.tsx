@@ -28,10 +28,8 @@ import {
 } from "@/lib/tray-configurator"
 
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
-const ASOS_FONT = "var(--font-asos-sans), var(--font-tajawal), sans-serif"
-const EASY_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
 
-type TrayStyleId = "apple" | "berry" | "easy"
+type TrayStyleId = "apple" | "berry"
 
 // Perfected Apple Human Interface Tokens
 const APPLE_WHITE = "#FFFFFF"
@@ -53,16 +51,6 @@ const BERRY_BLUSH = "#FDF1F4"
 const BERRY_BORDER = "#E5DFD6"
 const BERRY_GREEN = "#2E6F52"
 
-// Minimal Button-First Warm Amal Tokens (Style 3: سريع)
-const EASY_CANVAS = "#FAF8F5"
-const EASY_SURFACE = "#F2EDE4"
-const EASY_INK = "#1A1718"
-const EASY_MUTED = "#6B6566"
-const EASY_BORDER = "#E5DFD6"
-const EASY_BERRY = "#C23862"
-const EASY_BLUSH = "#FDF1F4"
-const EASY_GREEN = "#2E6F52"
-
 interface TrayPickerProps {
   item: MenuItem
   design?: PreviewDesignMode
@@ -80,7 +68,7 @@ function getNextIndex(current: number, total: number): number {
 
 export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPickerProps) {
   const { addItem } = useCart()
-  const [styleId, setStyleId] = useState<TrayStyleId>(() => (design === "easy" || design === "express" ? "easy" : "apple"))
+  const [styleId, setStyleId] = useState<TrayStyleId>(() => (design === "express" ? "berry" : "apple"))
   const [quantity, setQuantity] = useState(1)
   const [sizeIndex, setSizeIndex] = useState(0)
   const [picked, setPicked] = useState<Record<number, boolean>>({})
@@ -89,14 +77,10 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
   const [nudgeMessage, setNudgeMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    setStyleId((current) => {
-      if (design === "easy" || design === "express") return "easy"
-      return current === "easy" ? "apple" : current
-    })
+    setStyleId(design === "express" ? "berry" : "apple")
   }, [design])
 
   const isApple = styleId === "apple"
-  const isEasy = styleId === "easy"
 
   const sizeOptions = useMemo(
     () =>
@@ -177,13 +161,13 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
 
   const currentImage = allImages[imgIndex] || null
 
-  // Clean 3-option style switcher bar (Apple Minimal vs Warm Berry vs Easy Senior)
+  // Clean 2-option style switcher bar (Apple Minimal vs Warm Berry)
   const styleSwitcher = (
     <div
       className="flex flex-shrink-0 items-center justify-center gap-2 border-b px-3 py-2"
       style={{
-        background: isEasy ? EASY_SURFACE : isApple ? APPLE_GRAY : BERRY_SAND,
-        borderColor: isEasy ? EASY_BORDER : isApple ? APPLE_BORDER_SOFT : BERRY_BORDER,
+        background: isApple ? APPLE_GRAY : BERRY_SAND,
+        borderColor: isApple ? APPLE_BORDER_SOFT : BERRY_BORDER,
       }}
       role="group"
       aria-label="نمط نافذة الصينية"
@@ -200,7 +184,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           style={
             styleId === "apple"
               ? { background: APPLE_WHITE, color: APPLE_INK, boxShadow: "0 1px 4px rgba(0,0,0,0.1)" }
-              : { background: "transparent", color: isEasy ? EASY_MUTED : BERRY_MUTED }
+              : { background: "transparent", color: BERRY_MUTED }
           }
         >
           <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: APPLE_BLUE }} />
@@ -214,25 +198,11 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           style={
             styleId === "berry"
               ? { background: APPLE_WHITE, color: BERRY_ACCENT, boxShadow: "0 1px 4px rgba(0,0,0,0.1)" }
-              : { background: "transparent", color: isEasy ? EASY_MUTED : APPLE_MUTED }
+              : { background: "transparent", color: APPLE_MUTED }
           }
         >
           <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: BERRY_ACCENT }} />
           <span>توتي دافئ</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStyleId("easy")}
-          aria-pressed={styleId === "easy"}
-          className="flex h-8 items-center gap-1.5 rounded-full border-none px-3 text-[12px] font-semibold transition-all"
-          style={
-            styleId === "easy"
-              ? { background: APPLE_WHITE, color: EASY_GREEN, boxShadow: "0 1px 4px rgba(0,0,0,0.1)" }
-              : { background: "transparent", color: isApple ? APPLE_MUTED : BERRY_MUTED }
-          }
-        >
-          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: EASY_GREEN }} />
-          <span>سريع</span>
         </button>
       </div>
     </div>
@@ -246,41 +216,29 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
       style={{ paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))" }}
     >
       <div
-        className={cn(
-          "pointer-events-auto flex w-full max-w-[460px] items-center gap-2 p-1.5 backdrop-blur-2xl motion-safe:animate-slide-up",
-          isEasy ? "rounded-[20px] p-2" : "rounded-full"
-        )}
+        className="pointer-events-auto flex w-full max-w-[460px] items-center gap-2 rounded-full p-1.5 backdrop-blur-2xl motion-safe:animate-slide-up"
         style={{
-          background: isEasy ? "#FFFFFF" : isApple ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.96)",
-          border: isEasy ? `2px solid ${EASY_GREEN}` : `1px solid ${isApple ? APPLE_BORDER_SOFT : BERRY_BORDER}`,
+          background: isApple ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.96)",
+          border: `1px solid ${isApple ? APPLE_BORDER_SOFT : BERRY_BORDER}`,
           boxShadow: "0 12px 32px -8px rgba(0,0,0,0.24)",
         }}
       >
         <div
-          className={cn(
-            "flex flex-shrink-0 items-center px-0.5",
-            isEasy ? "h-12 rounded-[14px]" : "h-11 rounded-full"
-          )}
-          style={{ background: isEasy ? EASY_SURFACE : isApple ? APPLE_GRAY : BERRY_SAND }}
+          className="flex h-11 flex-shrink-0 items-center rounded-full px-0.5"
+          style={{ background: isApple ? APPLE_GRAY : BERRY_SAND }}
         >
           <button
             type="button"
             onClick={() => setQuantity((q) => q + 1)}
-            className={cn(
-              "flex items-center justify-center border-none bg-transparent",
-              isEasy ? "h-12 w-11 rounded-[12px]" : "h-11 w-9 rounded-full"
-            )}
+            className="flex h-11 w-9 items-center justify-center rounded-full border-none bg-transparent"
             aria-label="زيادة الكمية"
-            style={{ color: isEasy ? EASY_INK : isApple ? APPLE_INK : BERRY_ACCENT }}
+            style={{ color: isApple ? APPLE_INK : BERRY_ACCENT }}
           >
-            <Plus className={isEasy ? "h-5 w-5" : "h-4 w-4"} strokeWidth={2.2} />
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
           </button>
           <span
-            className={cn(
-              "min-w-6 text-center tabular-nums",
-              isEasy ? "text-[17px] font-extrabold" : "text-[14px] font-semibold"
-            )}
-            style={{ color: isEasy ? EASY_INK : isApple ? APPLE_INK : BERRY_INK }}
+            className="min-w-6 text-center text-[14px] font-semibold tabular-nums"
+            style={{ color: isApple ? APPLE_INK : BERRY_INK }}
             aria-live="polite"
           >
             {quantity}
@@ -288,14 +246,11 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           <button
             type="button"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className={cn(
-              "flex items-center justify-center border-none bg-transparent",
-              isEasy ? "h-12 w-11 rounded-[12px]" : "h-11 w-9 rounded-full"
-            )}
+            className="flex h-11 w-9 items-center justify-center rounded-full border-none bg-transparent"
             aria-label="تقليل الكمية"
-            style={{ color: isEasy ? EASY_INK : isApple ? APPLE_INK : BERRY_ACCENT }}
+            style={{ color: isApple ? APPLE_INK : BERRY_ACCENT }}
           >
-            <Minus className={isEasy ? "h-5 w-5" : "h-4 w-4"} strokeWidth={2.2} />
+            <Minus className="h-4 w-4" strokeWidth={2.2} />
           </button>
         </div>
 
@@ -304,25 +259,17 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
           onClick={handleAddToCart}
           disabled={addedFeedback}
           className={cn(
-            "flex min-w-0 flex-1 items-center justify-center gap-2 border-none px-4 text-white transition-colors",
-            isEasy
-              ? "h-12 rounded-[14px] text-[16px] font-extrabold"
-              : isApple
-                ? "h-11 rounded-full text-[14.5px] font-medium"
-                : "h-11 rounded-full text-[14.5px] font-bold"
+            "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border-none px-4 text-[14.5px] text-white transition-colors",
+            isApple ? "font-medium" : "font-bold"
           )}
           style={{
             background: addedFeedback
-              ? isEasy
-                ? EASY_GREEN
-                : isApple
-                  ? APPLE_GREEN
-                  : BERRY_GREEN
-              : isEasy
-                ? EASY_GREEN
-                : isApple
-                  ? APPLE_BLUE
-                  : BERRY_ACCENT,
+              ? isApple
+                ? APPLE_GREEN
+                : BERRY_GREEN
+              : isApple
+                ? APPLE_BLUE
+                : BERRY_ACCENT,
           }}
         >
           {addedFeedback ? (
@@ -338,193 +285,6 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
       </div>
     </div>
   ) : null
-
-  // =========================================================================
-  // STYLE 3: PURE BUTTON-ONLY MATRIX (Minimum Words, Zero Instructions)
-  // =========================================================================
-  if (isEasy) {
-    return (
-      <div
-        dir="rtl"
-        className="relative flex h-full min-h-0 flex-col"
-        style={{ background: EASY_CANVAS, color: EASY_INK, fontFamily: EASY_FONT }}
-      >
-        <header
-          className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b px-4"
-          style={{ background: "#FFFFFF", borderColor: EASY_BORDER }}
-        >
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="رجوع"
-            className="-ms-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-none bg-transparent"
-            style={{ color: EASY_INK }}
-          >
-            <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
-          </button>
-
-          <h1 className="m-0 min-w-0 flex-1 truncate text-center text-[16px] font-bold" style={{ color: EASY_INK }}>
-            {item.name}
-          </h1>
-
-          <span className="flex-shrink-0 text-[15px] font-extrabold" style={{ color: EASY_BERRY }}>
-            <PriceWithRiyalLogo value={totalUnitPrice} />
-          </span>
-        </header>
-
-        {styleSwitcher}
-
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-          {/* Compact Visual Photo Strip */}
-          <div className="px-4 pt-3">
-            <div
-              className="relative aspect-[16/8.5] w-full overflow-hidden rounded-[20px]"
-              style={{ background: EASY_SURFACE }}
-            >
-              {currentImage ? (
-                <Image src={currentImage} alt={item.name} fill sizes="520px" quality={82} className="object-cover" priority />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center" style={{ color: EASY_MUTED }}>
-                  <ShoppingBag className="h-10 w-10" />
-                </div>
-              )}
-
-              {allImages.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setImgIndex((i) => getPreviousIndex(i, allImages.length))}
-                    aria-label="الصورة السابقة"
-                    className="absolute end-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1718] shadow-sm"
-                  >
-                    <ChevronLeft className="h-4 w-4" strokeWidth={2} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setImgIndex((i) => getNextIndex(i, allImages.length))}
-                    aria-label="الصورة التالية"
-                    className="absolute start-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#1A1718] shadow-sm"
-                  >
-                    <ChevronRight className="h-4 w-4" strokeWidth={2} />
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </div>
-
-          {/* 3 Tactile Size Buttons — Zero Headings, Zero Instructions */}
-          {sizeOptions.length > 0 ? (
-            <section className="px-4 pt-3.5" aria-label="الحجم">
-              <div className="grid grid-cols-3 gap-2">
-                {sizeOptions.map((option, index) => {
-                  const on = index === safeSizeIndex
-                  const pieces = extractPieceCount(option.parsed.label)
-                  return (
-                    <button
-                      key={option.raw}
-                      type="button"
-                      onClick={() => setSizeIndex(index)}
-                      aria-pressed={on}
-                      className="flex min-h-[88px] flex-col items-center justify-center gap-0.5 rounded-[18px] px-2 py-2.5 text-center transition-all"
-                      style={{
-                        background: on ? EASY_BLUSH : "#FFFFFF",
-                        border: on ? `2px solid ${EASY_BERRY}` : `1px solid ${EASY_BORDER}`,
-                      }}
-                    >
-                      <span className="text-[15px] font-bold" style={{ color: on ? EASY_BERRY : EASY_INK }}>
-                        {getTraySizeChipLabel(option.parsed.label)}
-                      </span>
-                      <span className="text-[11.5px] font-medium tabular-nums" style={{ color: on ? EASY_BERRY : EASY_MUTED }}>
-                        {pieces ? `${pieces} قطعة` : option.parsed.label}
-                      </span>
-                      <span className="mt-0.5 text-[16px] font-extrabold" style={{ color: on ? EASY_BERRY : EASY_INK }}>
-                        <PriceWithRiyalLogo value={option.parsed.price} />
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-          ) : null}
-
-          {/* Minimal Sticky Counter + 3-Column Tap-Only Flavor Buttons */}
-          <section className="mt-4" aria-label="الأصناف">
-            <div
-              className="sticky top-0 z-20 px-4 pb-2.5 pt-2 backdrop-blur-xl"
-              style={{ background: "rgba(250,248,245,0.96)" }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className="text-[15px] font-extrabold tabular-nums"
-                  style={{ color: full ? EASY_GREEN : EASY_BERRY }}
-                >
-                  {full ? `${TRAY_REQUIRED} / ${TRAY_REQUIRED} ✓` : `${pickedCount} / ${TRAY_REQUIRED}`}
-                </span>
-
-                {pickedCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={clearAllPicks}
-                    className="border-none bg-transparent p-0 text-[13px] font-bold"
-                    style={{ color: EASY_MUTED }}
-                  >
-                    مسح
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full" style={{ background: EASY_BORDER }} aria-hidden="true">
-                <div
-                  className="h-full rounded-full transition-all duration-300 ease-out"
-                  style={{
-                    width: `${progressPercent}%`,
-                    background: full ? EASY_GREEN : EASY_BERRY,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div
-              className={cn(
-                "grid grid-cols-3 gap-2 px-4 pt-1.5",
-                full ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-[max(1.75rem,env(safe-area-inset-bottom))]"
-              )}
-            >
-              {indexedItems.map((snack) => {
-                const isOn = !!picked[snack.index]
-                const locked = full && !isOn
-                return (
-                  <button
-                    key={snack.en}
-                    type="button"
-                    onClick={() => togglePick(snack.index)}
-                    aria-pressed={isOn}
-                    className={cn(
-                      "flex min-h-[52px] items-center justify-center rounded-[18px] px-2 py-2 text-center transition-all",
-                      locked && "opacity-35"
-                    )}
-                    style={{
-                      background: isOn ? EASY_BLUSH : "#FFFFFF",
-                      border: isOn ? `2px solid ${EASY_BERRY}` : `1px solid ${EASY_BORDER}`,
-                      color: isOn ? EASY_BERRY : EASY_INK,
-                    }}
-                  >
-                    <span className="text-[13px] font-bold leading-snug">
-                      {snack.ar}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-        </div>
-
-        {floatingReadyBar}
-      </div>
-    )
-  }
 
   // =========================================================================
   // STYLE 1: PERFECTED APPLE DESIGN PRINCIPLE (Minimal, 3-Col Sizes, Full-Screen Scroll)
@@ -800,7 +560,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
       style={{
         background: BERRY_CANVAS,
         color: BERRY_INK,
-        fontFamily: design === "asos" ? ASOS_FONT : APPLE_FONT,
+        fontFamily: APPLE_FONT,
       }}
     >
       <header

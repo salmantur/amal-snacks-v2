@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { X } from "lucide-react"
 
-export type PreviewDesignMode = "apple" | "asos" | "easy" | "express"
+export type PreviewDesignMode = "apple" | "express"
 
 const STORAGE_KEY = "amal_preview_design_mode"
 const BANNER_HIDDEN_KEY = "amal_preview_switcher_hidden"
 
 function isDesignMode(val: string | null): val is PreviewDesignMode {
-  return val === "apple" || val === "asos" || val === "easy" || val === "express"
+  return val === "apple" || val === "express"
 }
 
 function readStoredDesign(): PreviewDesignMode {
@@ -56,7 +56,7 @@ export function usePreviewDesign() {
 
   // Keep browser chrome theme-color synced cleanly
   useEffect(() => {
-    const color = design === "easy" || design === "express" ? "#FAF8F5" : "#FFFFFF"
+    const color = design === "express" ? "#FAF8F5" : "#FFFFFF"
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement("meta")
@@ -92,9 +92,7 @@ export function usePreviewDesign() {
 
 const DESIGN_TABS: { id: PreviewDesignMode; label: string }[] = [
   { id: "apple", label: "١ · Apple" },
-  { id: "asos", label: "٢ · ASOS" },
-  { id: "easy", label: "٣ · سريع" },
-  { id: "express", label: "٤ · خطوة واحدة" },
+  { id: "express", label: "٢ · خطوة واحدة" },
 ]
 
 export function PreviewDesignSwitcher({

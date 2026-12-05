@@ -74,12 +74,7 @@ export interface DeliveryFlowEditorialProps {
 export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
 
-  const shellBg =
-    design === "easy" || design === "express"
-      ? "bg-[#FAF8F5]"
-      : design === "apple"
-        ? "bg-[#F5F5F7]"
-        : "bg-white"
+  const shellBg = design === "express" ? "bg-[#FAF8F5]" : "bg-[#F5F5F7]"
 
   return (
     <div className={`flex h-dvh flex-col overflow-hidden ${shellBg}`}>

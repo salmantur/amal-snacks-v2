@@ -27,17 +27,15 @@ import {
 import { generateCateringWhatsAppMessage, WHATSAPP_NUMBER } from "@/lib/data"
 
 const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
-const ASOS_FONT = "var(--font-asos-sans), var(--font-tajawal), sans-serif"
-const EASY_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
+const EXPRESS_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
 
 type View = "step1" | "step2" | "step3" | "success"
 
 const STEP_LABELS = ["الباقة والأطباق", "تفاصيل المناسبة", "إتمام الطلب"]
 
 function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesignMode }) {
-  const isAsos = design === "asos"
-  const isEasy = design === "easy" || design === "express"
-  const activeBg = isEasy ? "#A82B52" : isAsos ? "#111111" : "#0071E3"
+  const isExpress = design === "express"
+  const activeBg = isExpress ? "#A82B52" : "#0071E3"
   return (
     <div className="flex items-center justify-center gap-2" dir="rtl">
       {STEP_LABELS.map((label, index) => {
@@ -46,18 +44,18 @@ function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesig
         const done = stepNumber < step
         return (
           <div key={label} className="flex items-center gap-2">
-            {index > 0 && <div className={cn("h-px w-6 sm:w-10", isEasy ? "bg-[#CFC6B8]" : "bg-[#D2D2D7]")} />}
+            {index > 0 && <div className={cn("h-px w-6 sm:w-10", isExpress ? "bg-[#CFC6B8]" : "bg-[#D2D2D7]")} />}
             <div className="flex flex-col items-center gap-1">
               <div
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "flex items-center justify-center font-semibold tabular-nums",
-                  isEasy ? "h-10 w-10 rounded-full text-[16px] font-extrabold" : isAsos ? "h-8 w-8 text-sm" : "h-8 w-8 rounded-full text-sm"
+                  "flex items-center justify-center rounded-full font-semibold tabular-nums",
+                  isExpress ? "h-10 w-10 text-[16px] font-extrabold" : "h-8 w-8 text-sm"
                 )}
                 style={
                   active || done
                     ? { background: activeBg, color: "#FFFFFF" }
-                    : { background: isEasy ? "#F4EFE6" : "#F5F5F7", color: isEasy ? "#4A4543" : "#6E6E73" }
+                    : { background: isExpress ? "#F4EFE6" : "#F5F5F7", color: isExpress ? "#4A4543" : "#6E6E73" }
                 }
               >
                 {done ? <Check className="h-4 w-4" /> : stepNumber}
@@ -65,7 +63,7 @@ function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesig
               <span
                 className={cn(
                   "text-center leading-tight",
-                  isEasy ? "max-w-[5.5rem] text-[13px] font-bold text-[#111111]" : "max-w-[4.5rem] text-[11px] text-[#6E6E73]"
+                  isExpress ? "max-w-[5.5rem] text-[13px] font-bold text-[#111111]" : "max-w-[4.5rem] text-[11px] text-[#6E6E73]"
                 )}
               >
                 {label}
@@ -93,9 +91,8 @@ function DishChip({
   design: PreviewDesignMode
   onToggle: () => void
 }) {
-  const isAsos = design === "asos"
-  const isEasy = design === "easy" || design === "express"
-  const activeBorder = isEasy ? "#A82B52" : isAsos ? "#111111" : "#0071E3"
+  const isExpress = design === "express"
+  const activeBorder = isExpress ? "#A82B52" : "#0071E3"
   return (
     <button
       type="button"
@@ -103,32 +100,32 @@ function DishChip({
       disabled={disabled && !selected}
       className={cn(
         "overflow-hidden bg-white text-center transition-all disabled:cursor-not-allowed disabled:opacity-40",
-        isEasy ? "rounded-[16px]" : isAsos ? "" : "rounded-[14px]"
+        isExpress ? "rounded-[16px]" : "rounded-[14px]"
       )}
       style={{
-        border: selected ? `2.5px solid ${activeBorder}` : isEasy ? "1.5px solid #CFC6B8" : "1px solid #D2D2D7",
-        background: selected && isEasy ? "#FDF1F4" : "#FFFFFF",
+        border: selected ? `2.5px solid ${activeBorder}` : isExpress ? "1.5px solid #CFC6B8" : "1px solid #D2D2D7",
+        background: selected && isExpress ? "#FDF1F4" : "#FFFFFF",
       }}
     >
-      <span className={cn("relative block aspect-square w-full", isEasy ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]")}>
+      <span className={cn("relative block aspect-square w-full", isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]")}>
         <Image src={getCateringDishImageUrl(dish)} alt={dish.name} fill sizes="(min-width: 640px) 150px, 45vw" className="object-cover" />
         {selected && (
           <span
             className={cn(
-              "absolute end-2 top-2 flex items-center justify-center text-white shadow",
-              isEasy ? "h-7 w-7 rounded-full" : isAsos ? "h-5 w-5" : "h-5 w-5 rounded-full"
+              "absolute end-2 top-2 flex items-center justify-center rounded-full text-white shadow",
+              isExpress ? "h-7 w-7" : "h-5 w-5"
             )}
             style={{ background: activeBorder }}
           >
-            <Check className={isEasy ? "h-4 w-4" : "h-3 w-3"} strokeWidth={3} />
+            <Check className={isExpress ? "h-4 w-4" : "h-3 w-3"} strokeWidth={3} />
           </span>
         )}
       </span>
-      <span className={cn("block px-2 py-2.5", selected && isEasy ? "bg-[#FDF1F4]" : "bg-white")}>
+      <span className={cn("block px-2 py-2.5", selected && isExpress ? "bg-[#FDF1F4]" : "bg-white")}>
         <span
           className={cn(
             "block leading-snug",
-            isEasy
+            isExpress
               ? "text-[15px] font-extrabold text-[#111111]"
               : "truncate text-[11.5px] font-semibold text-[#1D1D1F] sm:text-xs"
           )}
@@ -139,7 +136,7 @@ function DishChip({
           <span
             className={cn(
               "mt-0.5 block leading-tight",
-              isEasy ? "text-[13.5px] font-bold text-[#A82B52]" : "truncate text-[10.5px] text-[#6E6E73]"
+              isExpress ? "text-[13.5px] font-bold text-[#A82B52]" : "truncate text-[10.5px] text-[#6E6E73]"
             )}
           >
             {sublabel}
@@ -161,15 +158,15 @@ function OpenSidePicker({
   design: PreviewDesignMode
   onToggle: (name: string) => void
 }) {
-  const isEasy = design === "easy" || design === "express"
+  const isExpress = design === "express"
   return (
     <section className="mb-6">
-      <h3 className={cn("mb-3 text-start", isEasy ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
+      <h3 className={cn("mb-3 text-start", isExpress ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
         {sideRule.min === sideRule.max
           ? `اختر ${sideRule.min} مقبلات وسلطات (${selectedItems.length} من ${sideRule.max})`
           : `اختر من ${sideRule.min} إلى ${sideRule.max} مقبلات وسلطات (${selectedItems.length})`}
       </h3>
-      <div className={cn("grid gap-2.5", isEasy ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
+      <div className={cn("grid gap-2.5", isExpress ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
         {sideRule.pool.map((dish) => (
           <DishChip
             key={dish.name}
@@ -212,8 +209,7 @@ const EMPTY_FORM: CateringFormState = {
 export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const router = useRouter()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
-  const isAsos = design === "asos"
-  const isEasy = design === "easy" || design === "express"
+  const isExpress = design === "express"
   const { areas: deliveryAreas } = useDeliveryAreas()
   const [view, setView] = useState<View>("step1")
   const [form, setForm] = useState<CateringFormState>(EMPTY_FORM)
@@ -306,29 +302,25 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
     }
   }
 
-  const ctaStyle = isEasy
+  const ctaStyle = isExpress
     ? { background: "#C23862", color: "#FFFFFF" }
-    : isAsos
-      ? { background: "#018849", color: "#FFFFFF" }
-      : { background: "#0071E3", color: "#FFFFFF" }
+    : { background: "#0071E3", color: "#FFFFFF" }
 
-  const backButtonClass = isEasy
+  const backButtonClass = isExpress
     ? "mb-4 inline-flex min-h-11 items-center gap-1 rounded-[12px] border border-[#E5DFD6] bg-white px-3.5 text-sm font-bold text-[#1A1718]"
     : "mb-4 inline-flex min-h-11 items-center gap-1 border-none bg-transparent p-0 text-sm font-medium"
 
-  const inputClass = isEasy
+  const inputClass = isExpress
     ? "mt-1.5 h-12 rounded-[12px] border border-[#E5DFD6] bg-white text-base text-[#1A1718]"
-    : isAsos
-      ? "mt-1.5 h-12 rounded-none border-[#D4D4D8] bg-white text-base"
-      : "mt-1.5 h-12 rounded-[12px] border-[#86868B] bg-white text-base"
+    : "mt-1.5 h-12 rounded-[12px] border-[#86868B] bg-white text-base"
 
-  const labelClass = isEasy ? "text-sm font-bold text-[#1A1718]" : "text-[13px] font-medium text-[#1D1D1F]"
+  const labelClass = isExpress ? "text-sm font-bold text-[#1A1718]" : "text-[13px] font-medium text-[#1D1D1F]"
 
   return (
     <div
-      className={cn("min-h-dvh", isEasy ? "bg-[#FAF8F5] text-[#1A1718]" : "bg-white text-[#1D1D1F]")}
+      className={cn("min-h-dvh", isExpress ? "bg-[#FAF8F5] text-[#1A1718]" : "bg-white text-[#1D1D1F]")}
       dir="rtl"
-      style={{ fontFamily: isEasy ? EASY_FONT : isAsos ? ASOS_FONT : APPLE_FONT }}
+      style={{ fontFamily: isExpress ? EXPRESS_FONT : APPLE_FONT }}
     >
       <PreviewDesignSwitcher
         design={design}
@@ -340,13 +332,13 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
       <header
         className={cn(
           "sticky top-0 z-20 flex items-center justify-between border-b px-4 backdrop-blur-xl",
-          isEasy ? "min-h-[58px] border-[#CFC6B8] bg-white" : "h-12 border-[#E8E8ED] bg-white/92"
+          isExpress ? "min-h-[58px] border-[#CFC6B8] bg-white" : "h-12 border-[#E8E8ED] bg-white/92"
         )}
       >
-        <p className={cn("m-0 text-[#111111]", isEasy ? "text-[20px] font-extrabold" : isAsos ? "text-[17px] font-extrabold" : "text-[17px] font-semibold text-[#1D1D1F]")}>
+        <p className={cn("m-0 text-[#111111]", isExpress ? "text-[20px] font-extrabold" : "text-[17px] font-semibold text-[#1D1D1F]")}>
           أمل سناك
         </p>
-        <p className={cn("m-0", isEasy ? "text-[15px] font-bold text-[#4A4543]" : "text-[13px] text-[#6E6E73]")}>
+        <p className={cn("m-0", isExpress ? "text-[15px] font-bold text-[#4A4543]" : "text-[13px] text-[#6E6E73]")}>
           {tier.label}
         </p>
       </header>
@@ -357,7 +349,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             onClick={() => router.push(`/catering?design=${design}`)}
             className={backButtonClass}
-            style={isEasy ? undefined : { color: isAsos ? "#111111" : "#0071E3" }}
+            style={isExpress ? undefined : { color: "#0071E3" }}
           >
             <ChevronRight className="h-4 w-4" />
             رجوع
@@ -365,18 +357,18 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           <div className="mb-7">
             <StepIndicator step={1} design={design} />
           </div>
-          <h2 className={cn("mb-1 text-start text-[24px] text-[#111111]", isEasy || isAsos ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
+          <h2 className={cn("mb-1 text-start text-[24px] text-[#111111]", isExpress ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
             اختر أطباق الباقة
           </h2>
-          <p className={cn("mb-6 text-start", isEasy ? "text-[16px] font-medium text-[#4A4543]" : "text-sm text-[#6E6E73]")}>
+          <p className={cn("mb-6 text-start", isExpress ? "text-[16px] font-medium text-[#4A4543]" : "text-sm text-[#6E6E73]")}>
             {tier.label}
           </p>
 
           <section className="mb-6">
-            <h3 className={cn("mb-3 text-start", isEasy ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
+            <h3 className={cn("mb-3 text-start", isExpress ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
               اختر {tier.mainDishCount} سخانات ({form.mainDishes.length} من {tier.mainDishCount})
             </h3>
-            <div className={cn("grid gap-2.5", isEasy ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
+            <div className={cn("grid gap-2.5", isExpress ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
               {tier.mainDishPool.map((dish) => (
                 <DishChip
                   key={dish.name}
@@ -398,10 +390,10 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           />
 
           <section className="mb-8">
-            <h3 className={cn("mb-3 text-start", isEasy ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
+            <h3 className={cn("mb-3 text-start", isExpress ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
               إضافة حلا (اختياري)
             </h3>
-            <div className={cn("grid gap-2.5", isEasy ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
+            <div className={cn("grid gap-2.5", isExpress ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 gap-2")}>
               {CATERING_SWEETS.map((dish) => {
                 const selected = form.sweet === dish.name
                 return (
@@ -424,11 +416,9 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             onClick={() => setView("step2")}
             className={cn(
               "w-full border-none disabled:opacity-40",
-              isEasy
+              isExpress
                 ? "h-14 rounded-[16px] text-[18px] font-extrabold"
-                : isAsos
-                  ? "h-[50px] rounded-none text-base font-extrabold"
-                  : "h-[50px] rounded-[10px] text-base font-normal"
+                : "h-[50px] rounded-[10px] text-base font-normal"
             )}
             style={ctaStyle}
           >
@@ -443,7 +433,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             onClick={() => setView("step1")}
             className={backButtonClass}
-            style={isEasy ? undefined : { color: isAsos ? "#111111" : "#0071E3" }}
+            style={isExpress ? undefined : { color: "#0071E3" }}
           >
             <ChevronRight className="h-4 w-4" />
             رجوع
@@ -451,18 +441,16 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           <div className="mb-7">
             <StepIndicator step={2} design={design} />
           </div>
-          <h2 className={cn("mb-5 text-start text-[24px] text-[#111111]", isEasy || isAsos ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
+          <h2 className={cn("mb-5 text-start text-[24px] text-[#111111]", isExpress ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
             تفاصيل المناسبة
           </h2>
 
           <div
             className={cn(
               "space-y-4 p-5",
-              isEasy
+              isExpress
                 ? "rounded-[20px] border-[1.5px] border-[#CFC6B8] bg-white"
-                : isAsos
-                  ? "bg-[#F5F5F7]"
-                  : "rounded-[18px] bg-[#F5F5F7]"
+                : "rounded-[18px] bg-[#F5F5F7]"
             )}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -535,11 +523,9 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
                 value={form.notes}
                 onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                 className={
-                  isEasy
+                  isExpress
                     ? "mt-1.5 rounded-[14px] border-[1.5px] border-[#CFC6B8] bg-[#FFFDF9] text-[18px]"
-                    : isAsos
-                      ? "mt-1.5 rounded-none border-[#D4D4D8] bg-white text-base"
-                      : "mt-1.5 rounded-[12px] border-[#86868B] bg-white text-base"
+                    : "mt-1.5 rounded-[12px] border-[#86868B] bg-white text-base"
                 }
                 rows={3}
               />
@@ -552,11 +538,9 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             onClick={() => setView("step3")}
             className={cn(
               "mt-6 w-full border-none disabled:opacity-40",
-              isEasy
+              isExpress
                 ? "h-14 rounded-[16px] text-[18px] font-extrabold"
-                : isAsos
-                  ? "h-[50px] rounded-none text-base font-extrabold"
-                  : "h-[50px] rounded-[10px] text-base font-normal"
+                : "h-[50px] rounded-[10px] text-base font-normal"
             )}
             style={ctaStyle}
           >
@@ -571,7 +555,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             onClick={() => setView("step2")}
             className={backButtonClass}
-            style={isEasy ? undefined : { color: isAsos ? "#111111" : "#0071E3" }}
+            style={isExpress ? undefined : { color: "#0071E3" }}
           >
             <ChevronRight className="h-4 w-4" />
             رجوع
@@ -579,41 +563,39 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           <div className="mb-7">
             <StepIndicator step={3} design={design} />
           </div>
-          <h2 className={cn("mb-5 text-start text-[24px] text-[#111111]", isEasy || isAsos ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
+          <h2 className={cn("mb-5 text-start text-[24px] text-[#111111]", isExpress ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
             مراجعة الطلب
           </h2>
 
           <div
             className={cn(
               "bg-white p-5",
-              isEasy
+              isExpress
                 ? "rounded-[20px] border-[1.5px] border-[#CFC6B8]"
-                : isAsos
-                  ? "border border-[#D2D2D7]"
-                  : "rounded-[18px] border border-[#D2D2D7]"
+                : "rounded-[18px] border border-[#D2D2D7]"
             )}
           >
-            <div className={cn("mb-4 flex items-center justify-between border-b pb-3.5", isEasy ? "border-[#CFC6B8]" : "border-[#E8E8ED]")}>
-              <span className={cn("text-[#111111]", isEasy ? "text-[18px] font-extrabold" : "text-[16px] font-semibold text-[#1D1D1F]")}>
+            <div className={cn("mb-4 flex items-center justify-between border-b pb-3.5", isExpress ? "border-[#CFC6B8]" : "border-[#E8E8ED]")}>
+              <span className={cn("text-[#111111]", isExpress ? "text-[18px] font-extrabold" : "text-[16px] font-semibold text-[#1D1D1F]")}>
                 {tier.label}
               </span>
-              <span className={cn(isEasy ? "text-[22px] font-extrabold text-[#A82B52]" : "text-[20px] font-semibold text-[#1D1D1F]")}>
+              <span className={cn(isExpress ? "text-[22px] font-extrabold text-[#A82B52]" : "text-[20px] font-semibold text-[#1D1D1F]")}>
                 <PriceWithRiyalLogo value={total.toLocaleString("ar-SA")} />
               </span>
             </div>
 
-            <dl className={cn("space-y-3", isEasy ? "text-[16px]" : "text-sm")}>
+            <dl className={cn("space-y-3", isExpress ? "text-[16px]" : "text-sm")}>
               <div className="flex justify-between gap-4">
-                <dt className={isEasy ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>السخانات</dt>
+                <dt className={isExpress ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>السخانات</dt>
                 <dd className="text-start font-bold text-[#111111]">{form.mainDishes.join("، ")}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className={isEasy ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>مقبلات وسلطات</dt>
+                <dt className={isExpress ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>مقبلات وسلطات</dt>
                 <dd className="text-start font-bold text-[#111111]">{sideSummaryNames.join("، ")}</dd>
               </div>
               {form.sweet && (
                 <div className="flex justify-between gap-4">
-                  <dt className={isEasy ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>حلا</dt>
+                  <dt className={isExpress ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>حلا</dt>
                   <dd className="text-start font-bold text-[#111111]">
                     {form.sweet}
                     {sweetAddonPrice > 0 ? ` (+${sweetAddonPrice} ريال)` : ""}
@@ -621,15 +603,15 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
                 </div>
               )}
               <div className="flex justify-between gap-4">
-                <dt className={isEasy ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>تاريخ المناسبة</dt>
+                <dt className={isExpress ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>تاريخ المناسبة</dt>
                 <dd className="font-bold tabular-nums text-[#111111]">{form.eventDate}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className={isEasy ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>وقت التوصيل</dt>
+                <dt className={isExpress ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>وقت التوصيل</dt>
                 <dd className="font-bold tabular-nums text-[#111111]">{form.deliveryTime}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className={isEasy ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>منطقة التوصيل</dt>
+                <dt className={isExpress ? "font-bold text-[#4A4543]" : "text-[#6E6E73]"}>منطقة التوصيل</dt>
                 <dd className="font-bold text-[#111111]">{form.deliveryArea}</dd>
               </div>
             </dl>
@@ -637,11 +619,9 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             <p
               className={cn(
                 "mt-4 p-3.5 text-start leading-relaxed",
-                isEasy
+                isExpress
                   ? "rounded-[14px] bg-[#F4EFE6] text-[14.5px] font-medium text-[#4A4543]"
-                  : isAsos
-                    ? "bg-[#F5F5F7] text-xs text-[#6E6E73]"
-                    : "rounded-[12px] bg-[#F5F5F7] text-xs text-[#6E6E73]"
+                  : "rounded-[12px] bg-[#F5F5F7] text-xs text-[#6E6E73]"
               )}
             >
               الأدوات والتغليف غير مشمولة ضمن السعر — يمكن إضافتها عند التأكيد عبر واتساب. السعر النهائي والإضافات تؤكد عبر واتساب حسب تفاصيل مناسبتك
@@ -649,12 +629,12 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           </div>
 
           {submitError && (
-            <p className={cn("mt-4 text-start font-bold text-[#B52B1D]", isEasy ? "text-[15.5px]" : "text-sm")}>
+            <p className={cn("mt-4 text-start font-bold text-[#B52B1D]", isExpress ? "text-[15.5px]" : "text-sm")}>
               {submitError}
             </p>
           )}
 
-          <p id="catering-whatsapp-instructions" className={cn("mt-6 text-center", isEasy ? "text-[15.5px] font-bold text-[#4A4543]" : "text-sm text-[#6E6E73]")}>
+          <p id="catering-whatsapp-instructions" className={cn("mt-6 text-center", isExpress ? "text-[15.5px] font-bold text-[#4A4543]" : "text-sm text-[#6E6E73]")}>
             اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.
           </p>
           <Button
@@ -664,13 +644,11 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             aria-describedby="catering-whatsapp-instructions"
             className={cn(
               "mt-2.5 w-full border-none",
-              isEasy
+              isExpress
                 ? "h-14 rounded-[16px] text-[18px] font-extrabold"
-                : isAsos
-                  ? "h-[52px] rounded-none text-base font-extrabold"
-                  : "h-[52px] rounded-[10px] text-base font-normal"
+                : "h-[52px] rounded-[10px] text-base font-normal"
             )}
-            style={isEasy ? { background: "#19613D", color: "#FFFFFF" } : ctaStyle}
+            style={isExpress ? { background: "#19613D", color: "#FFFFFF" } : ctaStyle}
           >
             {submitting ? "جاري حفظ الطلب…" : "تأكيد الطلب"}
           </Button>
@@ -681,21 +659,21 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
         <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
           <div
             className={cn(
-              "flex h-16 w-16 items-center justify-center",
-              isEasy ? "rounded-full bg-[#19613D] text-white" : isAsos ? "bg-[#ECF6F0] text-[#1E6B45]" : "rounded-full bg-[#ECF6F0] text-[#1E6B45]"
+              "flex h-16 w-16 items-center justify-center rounded-full",
+              isExpress ? "bg-[#19613D] text-white" : "bg-[#ECF6F0] text-[#1E6B45]"
             )}
           >
             <Check className="h-8 w-8" />
           </div>
-          <h2 className={cn("text-2xl text-[#111111]", isEasy || isAsos ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
+          <h2 className={cn("text-2xl text-[#111111]", isExpress ? "font-extrabold" : "font-semibold text-[#1D1D1F]")}>
             طلبك جاهز للإرسال
           </h2>
           {orderNumber && (
-            <p className={cn("tabular-nums", isEasy ? "text-[16px] font-bold text-[#4A4543]" : "text-sm text-[#6E6E73]")}>
+            <p className={cn("tabular-nums", isExpress ? "text-[16px] font-bold text-[#4A4543]" : "text-sm text-[#6E6E73]")}>
               رقم الطلب: #{orderNumber}
             </p>
           )}
-          <p className={isEasy ? "text-[16px] font-bold text-[#19613D]" : "text-sm text-[#6E6E73]"}>
+          <p className={isExpress ? "text-[16px] font-bold text-[#19613D]" : "text-sm text-[#6E6E73]"}>
             اضغط «إرسال» داخل واتساب لإتمام طلب المناسبة.
           </p>
           {manualWhatsAppUrl && (
@@ -703,13 +681,11 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
               href={manualWhatsAppUrl}
               className={cn(
                 "mt-2 flex w-full items-center justify-center text-white no-underline",
-                isEasy
+                isExpress
                   ? "h-14 rounded-[16px] text-[18px] font-extrabold"
-                  : isAsos
-                    ? "h-[50px] text-base font-extrabold"
-                    : "h-[50px] rounded-[10px] text-base font-normal"
+                  : "h-[50px] rounded-[10px] text-base font-normal"
               )}
-              style={{ background: isEasy ? "#19613D" : isAsos ? "#018849" : "#1E6B45" }}
+              style={{ background: isExpress ? "#19613D" : "#1E6B45" }}
             >
               فتح واتساب يدويًا
             </a>
@@ -719,11 +695,9 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             onClick={() => router.push(`/?design=${design}`)}
             className={cn(
               "mt-1 w-full bg-[#111111] text-white hover:bg-[#111111]/90",
-              isEasy
+              isExpress
                 ? "h-14 rounded-[16px] text-[17px] font-extrabold"
-                : isAsos
-                  ? "h-12 rounded-none text-base font-extrabold"
-                  : "h-12 rounded-[10px] text-base font-normal"
+                : "h-12 rounded-[10px] text-base font-normal"
             )}
           >
             العودة للصفحة الرئيسية

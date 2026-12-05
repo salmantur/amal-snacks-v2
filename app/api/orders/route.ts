@@ -85,6 +85,7 @@ const orderPayloadSchema = z.object({
     customerPhone: z.string().trim().max(30).optional().default(""),
     customerArea: z.string().trim().max(120),
     orderType: z.enum(["delivery", "pickup"]),
+    expectedDeliveryFee: z.number().nonnegative().optional(),
     items: z.array(orderItemSchema).min(1).max(50),
     notes: z.string().trim().max(1000).optional().default(""),
     scheduledTime: z.string().trim().max(60).nullable().optional(),
@@ -245,19 +246,19 @@ export async function POST(req: Request) {
           }
 
       let deliveryFee = 0
-          let unmatchedAreaNote = ""
-          if (payload.orderType === "delivery" && deliveryAreasResult) {
-                  const areaRow = deliveryAreasResult.areas.find((area) => area.name === payload.customerArea && area.is_active)
-
-            if (!areaRow) {
-                      // Don't drop the order over an area mismatch (stale client-side area list,
-                      // a renamed/disabled area, etc.) - register it with a flag so staff catch
-                      // the missing delivery fee instead of losing the order entirely.
-                      unmatchedAreaNote = `[منطقة غير معروفة: "${payload.customerArea || "بدون منطقة"}" — يرجى تأكيد رسوم التوصيل يدويًا]`
-            } else {
-                      deliveryFee = Number(areaRow.price) || 0
-            }
-          }
+      if (payload.orderType === "delivery") {
+        if (!deliveryAreasResult || deliveryAreasResult.error) {
+          return NextResponse.json({ error: "delivery_fee_unavailable" }, { status: 409 })
+        }
+        const area = deliveryAreasResult.areas.find((entry) => entry.name === payload.customerArea && entry.is_active)
+        if (!area) {
+          return NextResponse.json({ error: "delivery_area_unavailable" }, { status: 409 })
+        }
+        deliveryFee = area.price
+        if (payload.expectedDeliveryFee !== undefined && payload.expectedDeliveryFee !== deliveryFee) {
+          return NextResponse.json({ error: "delivery_fee_changed" }, { status: 409 })
+        }
+      }
 
       const normalizedItems = payload.items.map((item) => {
         const menuItem = menuById.get(item.id)!
@@ -306,8 +307,7 @@ export async function POST(req: Request) {
           const total = discountResult.finalTotal
 
       // Don't reject over a stale/mismatched scheduled time (client had a cached slot list,
-      // clock skew, etc.) - register the order with a flag so staff confirm it, same as the
-      // delivery-area-mismatch handling above.
+      // clock skew, etc.) - register the order with a flag so staff confirm it.
       let scheduleNote = ""
           if (payload.scheduledTime) {
                   const orderScheduleConfig = normalizeOrderScheduleConfig(settingsMap.get("order_schedule"))
@@ -326,8 +326,6 @@ export async function POST(req: Request) {
                   }
           }
 
-      const combinedNotePrefix = [unmatchedAreaNote, scheduleNote].filter(Boolean).join(" ")
-
       const { data: rpcResult, error: insertError } = await supabase
             .rpc("create_order", {
                       p_customer_name: payload.customerName || "بدون اسم",
@@ -338,7 +336,7 @@ export async function POST(req: Request) {
                       p_subtotal: subtotal,
                       p_delivery_fee: deliveryFee,
                       p_total: total,
-                      p_notes: combinedNotePrefix ? `${combinedNotePrefix} ${payload.notes}`.trim() : payload.notes,
+                      p_notes: scheduleNote ? `${scheduleNote} ${payload.notes}`.trim() : payload.notes,
                       p_scheduled_time: payload.scheduledTime ?? null,
             })
             .single()

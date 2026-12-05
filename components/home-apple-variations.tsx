@@ -386,22 +386,18 @@ export function ThemedEditorialSpotlight({
 
 /**
  * Variation 2: Apple.com Flagship Launch Hero (inspired by user's iPhone homepage screenshot!)
- * Full-bleed centered hero title + calm 2-line subtitle + centered dual pills + centered hero dish
+ * Full-bleed centered hero title + calm 2-line subtitle + centered hero dish
  * + crisp 12px white gap + 3-column edge-to-edge real food mosaic peeking below.
  */
 export function AppleFlagshipHeroStage({
   heroItem,
   mosaicItems,
   theme,
-  onBrowseMenu,
-  onOpenCatering,
   onOpenItem,
 }: {
   heroItem?: MenuItem
   mosaicItems: MenuItem[]
   theme: AppleVariationTheme
-  onBrowseMenu: () => void
-  onOpenCatering: () => void
   onOpenItem: (item: MenuItem) => void
 }) {
   const mosaic = mosaicItems.filter((i) => Boolean(i.image)).slice(0, 3)
@@ -426,31 +422,11 @@ export function AppleFlagshipHeroStage({
             ضيافة يومية وبوفيهات فاخرة تُحضّر طازجة كل يوم.
           </p>
 
-          {/* Centered Dual Apple Pills ("Learn more" + "Shop") */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={onBrowseMenu}
-              className="flex min-h-11 items-center justify-center rounded-full border-none px-6 text-[15px] font-normal text-white transition-opacity active:opacity-85"
-              style={{ background: theme.accent }}
-            >
-              تصفح القائمة
-            </button>
-            <button
-              type="button"
-              onClick={onOpenCatering}
-              className="flex min-h-11 items-center justify-center rounded-full bg-transparent px-6 text-[15px] font-normal transition-colors active:bg-black/5"
-              style={{ border: `1px solid ${theme.accent}`, color: theme.accent }}
-            >
-              باقات الكاترينج
-            </button>
-          </div>
-
           {heroItem ? (
             <button
               type="button"
               onClick={() => onOpenItem(heroItem)}
-              className="mx-auto mt-7 block w-full max-w-[420px] overflow-hidden rounded-[26px] border-none bg-white p-2.5 text-start shadow-[0_12px_36px_rgba(0,0,0,0.08)] transition-transform active:scale-[0.99]"
+              className="mx-auto mt-6 block w-full max-w-[420px] overflow-hidden rounded-[26px] border-none bg-white p-2.5 text-start shadow-[0_12px_36px_rgba(0,0,0,0.08)] transition-transform active:scale-[0.99]"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px]">
                 <VariationPhoto

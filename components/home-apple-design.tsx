@@ -387,7 +387,6 @@ export function HomeAppleDesign() {
   const addedPopupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const addedPopupExitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const chapterStripRef = useRef<HTMLDivElement | null>(null)
-  const menuSectionRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -622,10 +621,6 @@ export function HomeAppleDesign() {
     chapterStripRef.current?.scrollBy({ left: dir * 220, behavior: "smooth" })
   }
 
-  const scrollToMenu = () => {
-    menuSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
-
   const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
@@ -769,8 +764,6 @@ export function HomeAppleDesign() {
               heroItem={heroItem}
               mosaicItems={featuredItems.slice(1, 4)}
               theme={theme}
-              onBrowseMenu={scrollToMenu}
-              onOpenCatering={() => selectCategory(CATERING_ID)}
               onOpenItem={openProduct}
             />
           ) : variationId === "pro" ? (
@@ -800,7 +793,7 @@ export function HomeAppleDesign() {
         ) : null}
 
         {/* Borderless Floating Apple Visual Chapter Nav (restored from d3c3458, adapts to every variation) */}
-        <div ref={menuSectionRef} className="scroll-mt-12">
+        <div>
           {!isSearching ? (
             <div className="relative mx-auto max-w-5xl py-4">
               <button

@@ -80,7 +80,7 @@ function getNextIndex(current: number, total: number): number {
 
 export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPickerProps) {
   const { addItem } = useCart()
-  const [styleId, setStyleId] = useState<TrayStyleId>(() => (design === "easy" ? "easy" : "apple"))
+  const [styleId, setStyleId] = useState<TrayStyleId>(() => (design === "easy" || design === "express" ? "easy" : "apple"))
   const [quantity, setQuantity] = useState(1)
   const [sizeIndex, setSizeIndex] = useState(0)
   const [picked, setPicked] = useState<Record<number, boolean>>({})
@@ -90,7 +90,7 @@ export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPick
 
   useEffect(() => {
     setStyleId((current) => {
-      if (design === "easy") return "easy"
+      if (design === "easy" || design === "express") return "easy"
       return current === "easy" ? "apple" : current
     })
   }, [design])

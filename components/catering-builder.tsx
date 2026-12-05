@@ -36,7 +36,7 @@ const STEP_LABELS = ["الباقة والأطباق", "تفاصيل المناس
 
 function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesignMode }) {
   const isAsos = design === "asos"
-  const isEasy = design === "easy"
+  const isEasy = design === "easy" || design === "express"
   const activeBg = isEasy ? "#A82B52" : isAsos ? "#111111" : "#0071E3"
   return (
     <div className="flex items-center justify-center gap-2" dir="rtl">
@@ -94,7 +94,7 @@ function DishChip({
   onToggle: () => void
 }) {
   const isAsos = design === "asos"
-  const isEasy = design === "easy"
+  const isEasy = design === "easy" || design === "express"
   const activeBorder = isEasy ? "#A82B52" : isAsos ? "#111111" : "#0071E3"
   return (
     <button
@@ -161,7 +161,7 @@ function OpenSidePicker({
   design: PreviewDesignMode
   onToggle: (name: string) => void
 }) {
-  const isEasy = design === "easy"
+  const isEasy = design === "easy" || design === "express"
   return (
     <section className="mb-6">
       <h3 className={cn("mb-3 text-start", isEasy ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
@@ -213,7 +213,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const router = useRouter()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
   const isAsos = design === "asos"
-  const isEasy = design === "easy"
+  const isEasy = design === "easy" || design === "express"
   const { areas: deliveryAreas } = useDeliveryAreas()
   const [view, setView] = useState<View>("step1")
   const [form, setForm] = useState<CateringFormState>(EMPTY_FORM)

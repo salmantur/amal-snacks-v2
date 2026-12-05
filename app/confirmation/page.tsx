@@ -30,7 +30,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
   const menuReturnHref = useMenuReturnHref()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
   const isAsos = design === "asos"
-  const isEasy = design === "easy"
+  const isEasy = design === "easy" || design === "express"
 
   const confirmationId = searchParams.get("order")
   const [storedOrder, setStoredOrder] = useState<ReturnType<typeof readCheckoutConfirmation>>()

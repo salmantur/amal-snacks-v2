@@ -19,7 +19,7 @@ function ProductPageContent() {
   const { menuItems, isLoading } = useMenu()
   const item = menuItems.find((menuItem) => menuItem.id === params.id)
   const isAsos = design === "asos"
-  const isEasy = design === "easy"
+  const isEasy = design === "easy" || design === "express"
   const activeFont = isEasy ? EASY_FONT : isAsos ? ASOS_FONT : APPLE_FONT
 
   const hasIngredients = (item?.ingredients?.length || 0) > 0

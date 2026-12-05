@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { HomeAppleDesign } from "@/components/home-apple-design"
 import { HomeAsosDesign } from "@/components/home-asos-design"
 import { HomeEasyDesign } from "@/components/home-easy-design"
+import { HomeExpressDesign } from "@/components/home-express-design"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 
 export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
@@ -23,6 +24,8 @@ function MultiDesignPreview() {
         <HomeAsosDesign />
       ) : design === "easy" ? (
         <HomeEasyDesign />
+      ) : design === "express" ? (
+        <HomeExpressDesign />
       ) : (
         <HomeAppleDesign />
       )}

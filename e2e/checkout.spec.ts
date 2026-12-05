@@ -146,6 +146,56 @@ test("checkout offers pickup when delivery has no active areas", async ({ page }
   await expect(page.getByText(/أقرب موعد للاستلام/)).toBeVisible()
 })
 
+test("checkout offers pickup when it cannot load the delivery prices", async ({ page }) => {
+  await preparePickupCheckout(page)
+  await page.goto("/checkout?type=delivery")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  await expect(page.getByText("التوصيل غير متاح حاليًا")).toBeVisible()
+  await expect(page.getByRole("button", { name: "الاستلام من المحل" })).toBeVisible()
+})
+
+test("checkout refreshes a changed delivery fee before opening WhatsApp", async ({ page, isMobile }) => {
+  await preparePickupCheckout(page)
+  let fee = 40
+  await page.route("**/rest/v1/app_settings?*", (route) => {
+    const key = new URL(route.request().url()).searchParams.get("key")
+    return key === "eq.delivery_areas"
+      ? route.fulfill({ json: { value: [{ id: "khobar", name: "الخبر", price: fee }] } })
+      : route.abort()
+  })
+  await page.route("**/api/orders", (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ expectedDeliveryFee: 40, customerArea: "الخبر" })
+    fee = 50
+    return route.fulfill({ status: 409, json: { error: "delivery_fee_changed" } })
+  })
+  if (isMobile) {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone)" })
+    })
+  }
+  const handoffs: string[] = []
+  await page.context().route("https://wa.me/**", (route) => {
+    handoffs.push(route.request().url())
+    return route.fulfill({ status: 204 })
+  })
+
+  await page.goto("/checkout?type=delivery")
+  await page.getByRole("button", { name: /الاستمرار/ }).click()
+  const pickArea = page.getByRole("button", { name: /اختر منطقة التوصيل/ })
+  await pickArea.click()
+  await page.getByRole("button", { name: /الخبر/ }).click()
+  await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
+  await page.getByLabel("رقم الجوال").fill("0501112222")
+  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
+  await page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click()
+
+  await expect(page.getByText(/تغيّرت رسوم التوصيل/)).toBeVisible()
+  await expect(page.getByLabel("الاسم الكامل")).toHaveValue("عميل تجريبي")
+  await pickArea.click()
+  await expect(page.getByRole("button", { name: /الخبر/ })).toContainText("50")
+  expect(handoffs).toEqual([])
+})
+
 test("checkout actions fit a short screen with reduced motion", async ({ page }) => {
   await preparePickupCheckout(page)
   await page.setViewportSize({ width: 667, height: 375 })

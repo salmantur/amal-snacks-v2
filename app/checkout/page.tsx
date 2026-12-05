@@ -296,7 +296,8 @@ function CheckoutContent() {
   const router = useRouter();
   const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart, removeItem } =
     useCart();
-  const { areas: deliveryAreas, loading: loadingDeliveryAreas } = useDeliveryAreas();
+  const { areas: configuredDeliveryAreas, loading: loadingDeliveryAreas, reload: reloadDeliveryAreas, isUsingFallback } = useDeliveryAreas();
+  const deliveryAreas = useMemo(() => isUsingFallback ? [] : configuredDeliveryAreas, [configuredDeliveryAreas, isUsingFallback]);
   const { config: discountConfig } = useDiscountConfig();
   const { config: orderScheduleConfig, loading: loadingSchedule } = useOrderScheduleConfig();
   const areaSectionRef = useRef<HTMLElement | null>(null);
@@ -817,6 +818,7 @@ function CheckoutContent() {
       customerPhone: deliveryInfo.phone,
       customerArea: isPickup ? "" : selectedArea?.name || "",
       orderType: isPickup ? "pickup" : "delivery",
+      expectedDeliveryFee: isPickup ? undefined : deliveryFee,
       items: cartItems.map((item) => ({
         id: item.id,
         quantity: item.quantity,
@@ -832,6 +834,19 @@ function CheckoutContent() {
     const handleOrderConflict = async (response: Response) => {
       if (response.status !== 409) return false;
       const conflict = await response.json().catch(() => null);
+      const areaError = conflict?.error === "delivery_fee_changed"
+        ? "تغيّرت رسوم التوصيل. اختر منطقتك مرة أخرى لمراجعة السعر."
+        : conflict?.error === "delivery_area_unavailable" || conflict?.error === "delivery_fee_unavailable"
+          ? "تعذّر تأكيد التوصيل لهذه المنطقة. اختر منطقة توصيل أو الاستلام من المحل."
+          : null;
+      if (areaError) {
+        setCheckoutIssue(null);
+        setDeliveryInfo({ ...deliveryInfo, area: "" });
+        setErrors({ area: areaError });
+        goToDetails();
+        void reloadDeliveryAreas();
+        return true;
+      }
       const ids = new Set(Array.isArray(conflict?.unavailableItemIds) ? conflict.unavailableItemIds : []);
       const unavailable = items.filter((item) => ids.has(item.id));
       setCheckoutIssue({
@@ -941,7 +956,7 @@ function CheckoutContent() {
         try {
           whatsappWindow?.close();
         } catch {
-          // The original tab already shows the stock conflict.
+          // The original tab already shows the checkout conflict.
         }
         return;
       }

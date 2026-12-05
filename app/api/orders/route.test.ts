@@ -370,54 +370,29 @@ describe("POST /api/orders - delivery fee resolution", () => {
     expect((capturedArgs as any).p_delivery_fee).toBe(40)
   })
 
-  it("ignores an inactive area (fee stays 0) and flags the order instead of rejecting it", async () => {
-    let capturedArgs: unknown
-    const supabase = createMockSupabase({
+  it.each([
+    { label: "an inactive area", customerArea: "الخبر", active: false, expectedFee: 40, error: "delivery_area_unavailable" },
+    { label: "an unmatched area", customerArea: "منطقة قديمة", active: true, expectedFee: 40, error: "delivery_area_unavailable" },
+    { label: "a changed fee", customerArea: "الخبر", active: true, expectedFee: 25, error: "delivery_fee_changed" },
+    { label: "unavailable delivery settings", customerArea: "الخبر", active: null, expectedFee: 40, error: "delivery_fee_unavailable" },
+  ])("does not save a delivery order with $label", async ({ customerArea, active, expectedFee, error }) => {
+    const save = vi.fn()
+    createClientMock.mockReturnValue(createMockSupabase({
       menu: [{ id: "tea", name: "شاي", price: 15 }],
-      deliveryAreas: [{ id: "a", name: "الخبر", price: 40, sort_order: 1, is_active: false }],
-      onRpcCall: (_fn, args) => {
-        capturedArgs = args
-      },
-    })
-    createClientMock.mockReturnValue(supabase)
+      deliveryAreas: active === null ? undefined : [{ id: "a", name: "الخبر", price: 40, sort_order: 1, is_active: active }],
+      onRpcCall: save,
+    }))
 
-    const payload = {
-      customerArea: "الخبر",
+    const response = await POST(makeRequest({
+      customerArea,
       orderType: "delivery",
+      expectedDeliveryFee: expectedFee,
       items: [{ id: "tea", quantity: 1 }],
-    }
+    }, { "x-forwarded-for": uniqueIp() }))
 
-    const response = await POST(makeRequest(payload, { "x-forwarded-for": uniqueIp() }))
-    const json = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(json.deliveryFee).toBe(0)
-    expect((capturedArgs as any).p_notes).toContain("منطقة غير معروفة")
-  })
-
-  it("flags an unmatched area name instead of rejecting the order", async () => {
-    let capturedArgs: unknown
-    const supabase = createMockSupabase({
-      menu: [{ id: "tea", name: "شاي", price: 15 }],
-      deliveryAreas: [{ id: "a", name: "الخبر", price: 40, sort_order: 1, is_active: true }],
-      onRpcCall: (_fn, args) => {
-        capturedArgs = args
-      },
-    })
-    createClientMock.mockReturnValue(supabase)
-
-    const payload = {
-      customerArea: "منطقة قديمة غير موجودة",
-      orderType: "delivery",
-      items: [{ id: "tea", quantity: 1 }],
-    }
-
-    const response = await POST(makeRequest(payload, { "x-forwarded-for": uniqueIp() }))
-    const json = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(json.deliveryFee).toBe(0)
-    expect((capturedArgs as any).p_notes).toContain("منطقة غير معروفة")
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error })
+    expect(save).not.toHaveBeenCalled()
   })
 })
 

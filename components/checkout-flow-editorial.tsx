@@ -6,9 +6,6 @@ import type { DeliveryArea } from "@/hooks/use-delivery-areas"
 import type { DeliveryDaySlots } from "@/lib/checkout-schedule"
 import type { ServiceWindow } from "@/lib/order-schedule-config"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
-import { CheckoutFlowApple } from "@/components/checkout-flow-apple"
-import { CheckoutFlowAsos } from "@/components/checkout-flow-asos"
-import { CheckoutFlowEasy } from "@/components/checkout-flow-easy"
 import { CheckoutFlowExpress } from "@/components/checkout-flow-express"
 
 type FlowStep = 2 | 3
@@ -77,23 +74,22 @@ export interface DeliveryFlowEditorialProps {
 export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
 
+  const shellBg =
+    design === "easy" || design === "express"
+      ? "bg-[#FAF8F5]"
+      : design === "apple"
+        ? "bg-[#F5F5F7]"
+        : "bg-white"
+
   return (
-    <div className={design === "easy" || design === "express" ? "flex h-dvh flex-col overflow-hidden bg-[#FAF8F5]" : "flex h-dvh flex-col overflow-hidden bg-white"}>
+    <div className={`flex h-dvh flex-col overflow-hidden ${shellBg}`}>
       <PreviewDesignSwitcher
         design={design}
         onChange={setDesign}
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      {design === "express" ? (
-        <CheckoutFlowExpress {...props} />
-      ) : design === "easy" ? (
-        <CheckoutFlowEasy {...props} />
-      ) : design === "asos" ? (
-        <CheckoutFlowAsos {...props} />
-      ) : (
-        <CheckoutFlowApple {...props} />
-      )}
+      <CheckoutFlowExpress {...props} design={design} />
     </div>
   )
 }

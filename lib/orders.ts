@@ -190,7 +190,10 @@ export async function fetchRecentOrders(options: FetchOrdersOptions = {}): Promi
 
 export async function fetchAdminOrderPage(date: Date | null, includeUnscheduled: boolean, page: number) {
   const since = new Date(Date.now() - 365 * 86_400_000).toISOString()
-  let query = createClient().from("orders").select("*", { count: "exact" }).gte("created_at", since)
+  let query = createClient()
+    .from("orders")
+    .select("id,order_number,customer_name,customer_phone,customer_area,order_type,items,total,status,notes,scheduled_time,created_at", { count: "exact" })
+    .gte("created_at", since)
   if (date) query = query.or(getOrderDayFilter(date, includeUnscheduled))
 
   const start = page * ORDER_PAGE_SIZE

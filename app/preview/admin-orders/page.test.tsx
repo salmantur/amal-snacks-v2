@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { PreviewAdminVariationProvider } from "@/components/admin-orders-preview/variations"
 import AdminOrdersPreview from "./page"
 
 afterEach(() => {
@@ -15,7 +16,11 @@ describe("AdminOrdersPreview mobile RTL flows", () => {
       removeEventListener: vi.fn(),
     }))
 
-    render(<AdminOrdersPreview />)
+    render(
+      <PreviewAdminVariationProvider>
+        <AdminOrdersPreview />
+      </PreviewAdminVariationProvider>,
+    )
 
     // Orders load in Arabic RTL
     const trayOrderCard = within(await screen.findByRole("article", { name: "الطلب #2403" }))
@@ -76,6 +81,20 @@ describe("AdminOrdersPreview mobile RTL flows", () => {
     fireEvent.click(screen.getByRole("button", { name: "محاكاة انقطاع الاتصال" }))
     expect(await screen.findByText(/تعذّر التحديث/)).toBeVisible()
     // Orders remain visible during interrupted refresh
+    expect(screen.getByRole("article", { name: "الطلب #2403" })).toBeVisible()
+
+    // Switch through all 4 minimal Apple variations and confirm orders + print remain accessible
+    fireEvent.click(screen.getByRole("button", { name: "٢ · قائمة iOS" }))
+    expect(screen.getByRole("button", { name: "٢ · قائمة iOS" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("article", { name: "الطلب #2403" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "طباعة الطلب #2403" })).toBeVisible()
+
+    fireEvent.click(screen.getByRole("button", { name: "٣ · أمل الدافئ" }))
+    expect(screen.getByRole("button", { name: "٣ · أمل الدافئ" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("article", { name: "الطلب #2403" })).toBeVisible()
+
+    fireEvent.click(screen.getByRole("button", { name: "٤ · Pro داكن" }))
+    expect(screen.getByRole("button", { name: "٤ · Pro داكن" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("article", { name: "الطلب #2403" })).toBeVisible()
   })
 })

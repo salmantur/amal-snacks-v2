@@ -5,7 +5,8 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Check, Printer, X } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { buildLines, DEFAULT_PRINT_MODE, type PrintMode } from "@/lib/print-ticket"
-import { APPLE_FONT, APPLE_TOKENS } from "./types"
+import { APPLE_FONT } from "./types"
+import { useAdminVariation } from "./variations"
 
 interface PreviewPrintTicketDialogProps {
   order: Order | null
@@ -22,6 +23,7 @@ export function PreviewPrintTicketDialog({
   onClose,
   onConfirmPrint,
 }: PreviewPrintTicketDialogProps) {
+  const { theme } = useAdminVariation()
   const [mode, setMode] = useState<PrintMode>(DEFAULT_PRINT_MODE)
   const [simulating, setSimulating] = useState(false)
 
@@ -45,20 +47,20 @@ export function PreviewPrintTicketDialog({
           dir="rtl"
           className="fixed inset-x-0 bottom-0 z-[60] mx-auto flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] shadow-2xl focus:outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:max-h-[88dvh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[24px]"
           style={{
-            background: APPLE_TOKENS.canvas,
-            color: APPLE_TOKENS.ink,
+            background: theme.canvas,
+            color: theme.ink,
             fontFamily: APPLE_FONT,
           }}
         >
           {/* Header */}
           <div
-            className="shrink-0 border-b bg-white px-5 pb-4 pt-3"
-            style={{ borderColor: APPLE_TOKENS.line }}
+            className="shrink-0 border-b px-5 pb-4 pt-3"
+            style={{ background: theme.surface, borderColor: theme.line }}
           >
             <div
               aria-hidden="true"
               className="mx-auto mb-3 h-[5px] w-9 rounded-full sm:hidden"
-              style={{ background: APPLE_TOKENS.border }}
+              style={{ background: theme.border }}
             />
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -67,14 +69,14 @@ export function PreviewPrintTicketDialog({
                   <span
                     dir="ltr"
                     className="font-admin-mono text-[14px] font-medium tabular-nums"
-                    style={{ color: APPLE_TOKENS.muted }}
+                    style={{ color: theme.muted }}
                   >
                     #{order.orderNumber}
                   </span>
                 </DialogPrimitive.Title>
                 <DialogPrimitive.Description
                   className="mt-0.5 text-[12px] font-normal"
-                  style={{ color: APPLE_TOKENS.muted }}
+                  style={{ color: theme.muted }}
                 >
                   تخطيط الطباعة بالعربية والإنجليزية (80mm) · معاينة فقط دون اتصال بالطابعة
                 </DialogPrimitive.Description>
@@ -83,7 +85,8 @@ export function PreviewPrintTicketDialog({
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق معاينة الطباعة"
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F5F5F7] text-[#1D1D1F] transition-opacity active:opacity-60"
+                className="grid size-9 shrink-0 place-items-center rounded-full transition-opacity active:opacity-60"
+                style={{ background: theme.surfaceSoft, color: theme.ink }}
               >
                 <X aria-hidden="true" className="size-4" strokeWidth={2} />
               </button>
@@ -92,7 +95,7 @@ export function PreviewPrintTicketDialog({
             {/* iOS Segmented Mode Toggle */}
             <div
               className="mt-3.5 grid grid-cols-2 gap-1 rounded-[12px] p-1"
-              style={{ background: APPLE_TOKENS.surfaceSoft }}
+              style={{ background: theme.surfaceSoft }}
             >
               <button
                 type="button"
@@ -100,10 +103,10 @@ export function PreviewPrintTicketDialog({
                 onClick={() => setMode("readable")}
                 className="min-h-[38px] rounded-[9px] text-[13px] transition-all"
                 style={{
-                  background: mode === "readable" ? APPLE_TOKENS.surface : "transparent",
-                  color: mode === "readable" ? APPLE_TOKENS.ink : APPLE_TOKENS.muted,
+                  background: mode === "readable" ? (theme.isDark ? "#3A3A3C" : "#FFFFFF") : "transparent",
+                  color: mode === "readable" ? theme.ink : theme.muted,
                   fontWeight: mode === "readable" ? 600 : 500,
-                  boxShadow: mode === "readable" ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
+                  boxShadow: mode === "readable" && !theme.isDark ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
                 }}
               >
                 خط واضح (افتراضي)
@@ -114,10 +117,10 @@ export function PreviewPrintTicketDialog({
                 onClick={() => setMode("compact")}
                 className="min-h-[38px] rounded-[9px] text-[13px] transition-all"
                 style={{
-                  background: mode === "compact" ? APPLE_TOKENS.surface : "transparent",
-                  color: mode === "compact" ? APPLE_TOKENS.ink : APPLE_TOKENS.muted,
+                  background: mode === "compact" ? (theme.isDark ? "#3A3A3C" : "#FFFFFF") : "transparent",
+                  color: mode === "compact" ? theme.ink : theme.muted,
                   fontWeight: mode === "compact" ? 600 : 500,
-                  boxShadow: mode === "compact" ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
+                  boxShadow: mode === "compact" && !theme.isDark ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
                 }}
               >
                 مضغوط (Compact)
@@ -125,11 +128,11 @@ export function PreviewPrintTicketDialog({
             </div>
           </div>
 
-          {/* Crisp Elevated 80mm Thermal Receipt Sheet */}
+          {/* Crisp Elevated 80mm Thermal Receipt Sheet (always white thermal paper) */}
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
             <div
               className="mx-auto max-w-[336px] rounded-[20px] bg-white px-5 py-5"
-              style={{ boxShadow: APPLE_TOKENS.cardShadow }}
+              style={{ boxShadow: "0 2px 16px rgba(0,0,0,0.06)" }}
             >
               {lines.map((line, index) => {
                 const scaledPx = line.size ? Math.max(11, Math.round(line.size * 0.45)) : 12
@@ -150,7 +153,7 @@ export function PreviewPrintTicketDialog({
                       fontSize: `${scaledPx}px`,
                       paddingLeft: line.dir === "rtl" ? undefined : indentPx,
                       paddingRight: line.dir === "rtl" ? indentPx : undefined,
-                      color: APPLE_TOKENS.ink,
+                      color: "#1D1D1F",
                     }}
                     className="break-words py-[1.5px] leading-snug"
                   >
@@ -161,11 +164,12 @@ export function PreviewPrintTicketDialog({
             </div>
           </div>
 
-          {/* Sticky White CTA Footer */}
+          {/* Sticky CTA Footer */}
           <div
-            className="shrink-0 border-t bg-white px-5 pt-3.5"
+            className="shrink-0 border-t px-5 pt-3.5"
             style={{
-              borderColor: APPLE_TOKENS.line,
+              background: theme.surface,
+              borderColor: theme.line,
               paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
             }}
           >
@@ -173,8 +177,11 @@ export function PreviewPrintTicketDialog({
               type="button"
               onClick={handleSimulatePrint}
               disabled={simulating}
-              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-[15px] font-semibold text-white transition-all hover:opacity-92 active:scale-[0.98] disabled:opacity-60"
-              style={{ background: APPLE_TOKENS.ink }}
+              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-[15px] font-semibold transition-all hover:opacity-92 active:scale-[0.98] disabled:opacity-60"
+              style={{
+                background: theme.isDark ? "#F5F5F7" : theme.ink,
+                color: theme.isDark ? "#000000" : "#FFFFFF",
+              }}
             >
               {simulating ? (
                 <>

@@ -4,7 +4,8 @@ import { useRef, useState, type ReactNode } from "react"
 import { AlertTriangle, Plus, RefreshCw, Search, WifiOff, X } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { cn } from "@/lib/utils"
-import { APPLE_TOKENS, ORDER_STATUS_FLOW, ORDER_STATUS_META } from "./types"
+import { getThemedStatusColors, ORDER_STATUS_FLOW, ORDER_STATUS_META } from "./types"
+import { AdminVariationSwitcher, useAdminVariation } from "./variations"
 
 export type StatusFilter = "all" | Order["status"]
 
@@ -47,6 +48,7 @@ export function PreviewOrdersHeader({
   simulatedOrdersAdded,
   menu,
 }: PreviewOrdersHeaderProps) {
+  const { theme } = useAdminVariation()
   const [searchOpen, setSearchOpen] = useState(false)
   const [demoToolsOpen, setDemoToolsOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
@@ -63,16 +65,17 @@ export function PreviewOrdersHeader({
 
   return (
     <header
-      className="sticky top-0 z-20 border-b backdrop-blur-xl"
+      className="sticky top-0 z-20 border-b backdrop-blur-xl transition-colors duration-200"
       style={{
-        background: APPLE_TOKENS.headerBg,
-        borderColor: APPLE_TOKENS.line,
+        background: theme.headerBg,
+        borderColor: theme.line,
+        paddingTop: "env(safe-area-inset-top)",
       }}
     >
-      <div
-        className="mx-auto max-w-[1160px] px-4 sm:px-8"
-        style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
-      >
+      {/* Slim Interactive Design Variation Switcher */}
+      <AdminVariationSwitcher />
+
+      <div className="mx-auto max-w-[1160px] px-4 pt-2.5 sm:px-8">
         {/* Minimal iOS Large-Title Bar */}
         <div className="flex items-center justify-between gap-3 pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -80,14 +83,14 @@ export function PreviewOrdersHeader({
             <div className="flex items-baseline gap-2">
               <h1
                 className="text-[28px] font-bold leading-none tracking-tight"
-                style={{ color: APPLE_TOKENS.ink }}
+                style={{ color: theme.ink, fontFamily: theme.headingFont }}
               >
                 الطلبات
               </h1>
               {count !== undefined ? (
                 <span
                   className="font-admin-mono text-[14px] font-medium tabular-nums"
-                  style={{ color: APPLE_TOKENS.mutedLight }}
+                  style={{ color: theme.mutedLight }}
                 >
                   {count}
                 </span>
@@ -103,8 +106,18 @@ export function PreviewOrdersHeader({
               aria-expanded={searchOpen}
               className="grid size-10 place-items-center rounded-full transition-colors active:opacity-50"
               style={{
-                background: searchOpen || searchQuery ? APPLE_TOKENS.ink : "transparent",
-                color: searchOpen || searchQuery ? "#FFFFFF" : APPLE_TOKENS.ink,
+                background:
+                  searchOpen || searchQuery
+                    ? theme.isDark
+                      ? "#F5F5F7"
+                      : theme.ink
+                    : "transparent",
+                color:
+                  searchOpen || searchQuery
+                    ? theme.isDark
+                      ? "#000000"
+                      : "#FFFFFF"
+                    : theme.ink,
               }}
             >
               {searchOpen ? (
@@ -121,7 +134,7 @@ export function PreviewOrdersHeader({
               aria-label="تحديث الطلبات"
               className="grid size-10 place-items-center rounded-full transition-colors active:opacity-50 disabled:opacity-40"
               style={{
-                color: loadError ? APPLE_TOKENS.orange : APPLE_TOKENS.ink,
+                color: loadError ? theme.orange : theme.ink,
               }}
             >
               <RefreshCw
@@ -138,7 +151,7 @@ export function PreviewOrdersHeader({
               aria-label="أدوات المعاينة التجريبية"
               className="inline-flex h-10 items-center rounded-full px-2.5 text-[13px] font-medium transition-opacity active:opacity-50"
               style={{
-                color: demoToolsOpen ? APPLE_TOKENS.berry : APPLE_TOKENS.muted,
+                color: demoToolsOpen ? theme.accent : theme.muted,
               }}
             >
               معاينة
@@ -153,7 +166,7 @@ export function PreviewOrdersHeader({
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute start-3.5 size-4"
-                style={{ color: APPLE_TOKENS.mutedLight }}
+                style={{ color: theme.mutedLight }}
               />
               <input
                 ref={searchInputRef}
@@ -161,14 +174,19 @@ export function PreviewOrdersHeader({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="بحث برقم الطلب أو الاسم…"
-                className="h-10 w-full rounded-[12px] bg-white pe-9 ps-10 text-base font-normal text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none"
+                className="h-10 w-full rounded-[12px] pe-9 ps-10 text-base font-normal focus:outline-none"
+                style={{
+                  background: theme.surface,
+                  color: theme.ink,
+                }}
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
                   aria-label="مسح البحث"
-                  className="absolute end-1 grid size-8 place-items-center rounded-full text-[#86868B]"
+                  className="absolute end-1 grid size-8 place-items-center rounded-full"
+                  style={{ color: theme.mutedLight }}
                 >
                   <X aria-hidden="true" className="size-4" />
                 </button>
@@ -180,19 +198,27 @@ export function PreviewOrdersHeader({
         {/* Collapsible Demo Panel */}
         {demoToolsOpen ? (
           <div
-            className="mb-3 rounded-[16px] bg-white p-3.5"
-            style={{ boxShadow: APPLE_TOKENS.cardShadow }}
+            className="mb-3 rounded-[16px] p-3.5"
+            style={{
+              background: theme.surface,
+              border: `1px solid ${theme.cardBorder}`,
+              boxShadow: theme.cardShadow,
+            }}
           >
-            <div className="mb-2.5 flex items-center justify-between gap-2 text-[12px]" style={{ color: APPLE_TOKENS.muted }}>
+            <div
+              className="mb-2.5 flex items-center justify-between gap-2 text-[12px]"
+              style={{ color: theme.muted }}
+            >
               <span>
-                معاينة تجريبية · أمل سناك
-                {updatedAt ? ` · آخر تحديث ${syncTime.format(updatedAt)}` : ""}
+                {theme.subtitle} · أمل سناك
+                {updatedAt ? ` · ${syncTime.format(updatedAt)}` : ""}
               </span>
               <button
                 type="button"
                 onClick={() => setDemoToolsOpen(false)}
                 aria-label="إغلاق أدوات المعاينة"
-                className="grid size-7 place-items-center rounded-full text-[#86868B]"
+                className="grid size-7 place-items-center rounded-full"
+                style={{ color: theme.mutedLight }}
               >
                 <X aria-hidden="true" className="size-3.5" />
               </button>
@@ -201,8 +227,11 @@ export function PreviewOrdersHeader({
               <button
                 type="button"
                 onClick={onSimulateNewOrder}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-semibold text-white transition-opacity active:opacity-80"
-                style={{ background: APPLE_TOKENS.ink }}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-semibold transition-opacity active:opacity-80"
+                style={{
+                  background: theme.isDark ? "#F5F5F7" : theme.ink,
+                  color: theme.isDark ? "#000000" : "#FFFFFF",
+                }}
               >
                 <Plus aria-hidden="true" className="size-3.5" />
                 <span>
@@ -214,9 +243,9 @@ export function PreviewOrdersHeader({
                 onClick={onSimulateFailure}
                 disabled={refreshing}
                 className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-medium transition-opacity active:opacity-70 disabled:opacity-50"
-                style={{ background: APPLE_TOKENS.surfaceSoft, color: APPLE_TOKENS.ink }}
+                style={{ background: theme.surfaceSoft, color: theme.ink }}
               >
-                <WifiOff aria-hidden="true" className="size-3.5" style={{ color: APPLE_TOKENS.orange }} />
+                <WifiOff aria-hidden="true" className="size-3.5" style={{ color: theme.orange }} />
                 <span>محاكاة انقطاع الاتصال</span>
               </button>
             </div>
@@ -238,8 +267,18 @@ export function PreviewOrdersHeader({
                 onClick={() => onSelectDay(tab.key)}
                 className="min-h-[34px] shrink-0 snap-start rounded-full px-3.5 text-[13px] transition-colors active:opacity-70"
                 style={{
-                  background: active ? APPLE_TOKENS.ink : "transparent",
-                  color: active ? "#FFFFFF" : APPLE_TOKENS.muted,
+                  background: active
+                    ? theme.id === "warm"
+                      ? theme.accent
+                      : theme.isDark
+                        ? "#F5F5F7"
+                        : theme.ink
+                    : "transparent",
+                  color: active
+                    ? theme.isDark
+                      ? "#000000"
+                      : "#FFFFFF"
+                    : theme.muted,
                   fontWeight: active ? 600 : 500,
                 }}
               >
@@ -256,14 +295,14 @@ export function PreviewOrdersHeader({
           role="status"
           className="border-t px-4 py-2.5 sm:px-8"
           style={{
-            background: APPLE_TOKENS.orangeSoft,
-            borderColor: "#F3D9C4",
-            color: APPLE_TOKENS.ink,
+            background: theme.orangeSoft,
+            borderColor: theme.line,
+            color: theme.ink,
           }}
         >
           <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
-              <AlertTriangle aria-hidden="true" className="size-4 shrink-0" style={{ color: APPLE_TOKENS.orange }} />
+              <AlertTriangle aria-hidden="true" className="size-4 shrink-0" style={{ color: theme.orange }} />
               <p className="leading-snug">
                 {updatedAt ? "تعذّر التحديث — تظهر آخر الطلبات المحمّلة." : loadError}
               </p>
@@ -273,7 +312,7 @@ export function PreviewOrdersHeader({
               onClick={onRefresh}
               disabled={refreshing}
               className="min-h-[34px] shrink-0 rounded-full px-3 text-[12px] font-semibold text-white disabled:opacity-50"
-              style={{ background: APPLE_TOKENS.orange }}
+              style={{ background: theme.orange }}
             >
               {refreshing ? "جاري…" : "إعادة المحاولة"}
             </button>
@@ -284,10 +323,6 @@ export function PreviewOrdersHeader({
   )
 }
 
-/**
- * Scrollable, non-sticky minimal status filter bar that lives quietly above the list
- * so the sticky iPhone header stays ultra-compact while scrolling.
- */
 export function PreviewStatusFilterBar({
   statusFilter,
   onSelectStatusFilter,
@@ -297,6 +332,8 @@ export function PreviewStatusFilterBar({
   onSelectStatusFilter: (status: StatusFilter) => void
   statusCounts: Record<StatusFilter, number>
 }) {
+  const { theme } = useAdminVariation()
+
   return (
     <div
       role="tablist"
@@ -307,10 +344,14 @@ export function PreviewStatusFilterBar({
         active={statusFilter === "all"}
         label="الكل"
         count={statusCounts.all}
+        activeColor={theme.ink}
+        mutedColor={theme.mutedLight}
+        underlineColor={theme.id === "warm" ? theme.accent : theme.ink}
         onClick={() => onSelectStatusFilter("all")}
       />
       {ORDER_STATUS_FLOW.map((status) => {
         const meta = ORDER_STATUS_META[status]
+        const colors = getThemedStatusColors(status, theme)
         return (
           <MinimalStatusTab
             key={status}
@@ -318,7 +359,10 @@ export function PreviewStatusFilterBar({
             label={meta.shortLabel}
             ariaLabel={meta.label}
             count={statusCounts[status]}
-            dotColor={meta.dotColor}
+            dotColor={colors.dotColor}
+            activeColor={theme.ink}
+            mutedColor={theme.mutedLight}
+            underlineColor={theme.id === "warm" ? theme.accent : theme.ink}
             onClick={() => onSelectStatusFilter(status)}
           />
         )
@@ -333,6 +377,9 @@ function MinimalStatusTab({
   ariaLabel,
   count,
   dotColor,
+  activeColor,
+  mutedColor,
+  underlineColor,
   onClick,
 }: {
   active: boolean
@@ -340,6 +387,9 @@ function MinimalStatusTab({
   ariaLabel?: string
   count: number
   dotColor?: string
+  activeColor: string
+  mutedColor: string
+  underlineColor: string
   onClick: () => void
 }) {
   return (
@@ -351,9 +401,9 @@ function MinimalStatusTab({
       onClick={onClick}
       className="flex min-h-[36px] shrink-0 items-center gap-1.5 border-b-2 pb-1.5 text-[13px] transition-colors"
       style={{
-        color: active ? APPLE_TOKENS.ink : APPLE_TOKENS.mutedLight,
+        color: active ? activeColor : mutedColor,
         fontWeight: active ? 600 : 400,
-        borderColor: active ? APPLE_TOKENS.ink : "transparent",
+        borderColor: active ? underlineColor : "transparent",
       }}
     >
       {dotColor ? (

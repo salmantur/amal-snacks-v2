@@ -5,9 +5,9 @@ import { Inbox, Receipt } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { InvoiceModal } from "@/components/invoice-modal"
 import type { PrintFeedback } from "@/components/order-print-feedback"
-import { PreviewOrderCard } from "./preview-order-card"
+import { PreviewOrderCard, PreviewOrderInsetRow } from "./preview-order-card"
 import { PreviewOrderDetailSheet } from "./preview-order-detail-sheet"
-import { APPLE_TOKENS } from "./types"
+import { useAdminVariation } from "./variations"
 
 const DESKTOP_QUERY = "(min-width: 1024px)"
 
@@ -48,6 +48,7 @@ export function PreviewOrdersWorkspace({
   emptyMessage = "لا توجد طلبات مطابقة",
   onResetFilters,
 }: PreviewOrdersWorkspaceProps) {
+  const { theme } = useAdminVariation()
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null)
   const desktop = useSyncExternalStore(subscribeToDesktopSize, isDesktopSize, () => false)
 
@@ -66,24 +67,32 @@ export function PreviewOrdersWorkspace({
   if (orders.length === 0) {
     return (
       <div
-        className="flex flex-col items-center justify-center rounded-[20px] bg-white px-6 py-16 text-center"
-        style={{ boxShadow: APPLE_TOKENS.cardShadow }}
+        className="flex flex-col items-center justify-center px-6 py-16 text-center"
+        style={{
+          background: theme.surface,
+          borderRadius: theme.cardRadius,
+          border: `1px solid ${theme.cardBorder}`,
+          boxShadow: theme.cardShadow,
+        }}
       >
         <span
           className="mb-3 flex size-12 items-center justify-center rounded-full"
-          style={{ background: APPLE_TOKENS.surfaceSoft, color: APPLE_TOKENS.muted }}
+          style={{ background: theme.surfaceSoft, color: theme.muted }}
         >
           <Inbox aria-hidden="true" className="size-5" strokeWidth={1.8} />
         </span>
-        <p className="text-[15px] font-semibold" style={{ color: APPLE_TOKENS.ink }}>
+        <p className="text-[15px] font-semibold" style={{ color: theme.ink }}>
           {emptyMessage}
         </p>
         {onResetFilters ? (
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ background: APPLE_TOKENS.ink }}
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[13px] font-semibold transition-opacity hover:opacity-90"
+            style={{
+              background: theme.isDark ? "#F5F5F7" : theme.ink,
+              color: theme.isDark ? "#000000" : "#FFFFFF",
+            }}
           >
             عرض جميع الطلبات
           </button>
@@ -92,10 +101,36 @@ export function PreviewOrdersWorkspace({
     )
   }
 
-  return (
-    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <section aria-label="قائمة الطلبات" className="min-w-0 space-y-3.5">
-        {activeOrders.map((order) => (
+  const renderOrdersGroup = (group: Order[]) => {
+    if (theme.layout === "inset-list") {
+      return (
+        <div
+          className="divide-y overflow-hidden"
+          style={{
+            background: theme.surface,
+            borderRadius: theme.cardRadius,
+            borderColor: theme.line,
+            boxShadow: theme.cardShadow,
+          }}
+        >
+          {group.map((order) => (
+            <PreviewOrderInsetRow
+              key={order.id}
+              order={order}
+              selected={selectedOrder?.id === order.id}
+              onOpen={onSelectOrder}
+              onPrint={onPrint}
+              onStatusChange={onStatusChange}
+              printFeedback={printFeedback[order.id]}
+            />
+          ))}
+        </div>
+      )
+    }
+
+    return (
+      <div className="space-y-3">
+        {group.map((order) => (
           <PreviewOrderCard
             key={order.id}
             order={order}
@@ -106,35 +141,24 @@ export function PreviewOrdersWorkspace({
             printFeedback={printFeedback[order.id]}
           />
         ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section aria-label="قائمة الطلبات" className="min-w-0 space-y-4">
+        {activeOrders.length > 0 ? renderOrdersGroup(activeOrders) : null}
 
         {deliveredOrders.length > 0 ? (
-          <div className="pt-3">
-            <div className="mb-3 flex items-center gap-3 px-1">
-              <span
-                className="text-[12px] font-semibold"
-                style={{ color: APPLE_TOKENS.muted }}
-              >
+          <div className="pt-2">
+            <div className="mb-2.5 flex items-center gap-3 px-1">
+              <span className="text-[12px] font-semibold" style={{ color: theme.muted }}>
                 مكتملة ({deliveredOrders.length})
               </span>
-              <span
-                aria-hidden="true"
-                className="h-px flex-1"
-                style={{ background: APPLE_TOKENS.line }}
-              />
+              <span aria-hidden="true" className="h-px flex-1" style={{ background: theme.line }} />
             </div>
-            <div className="space-y-3.5">
-              {deliveredOrders.map((order) => (
-                <PreviewOrderCard
-                  key={order.id}
-                  order={order}
-                  selected={selectedOrder?.id === order.id}
-                  onOpen={onSelectOrder}
-                  onPrint={onPrint}
-                  onStatusChange={onStatusChange}
-                  printFeedback={printFeedback[order.id]}
-                />
-              ))}
-            </div>
+            {renderOrdersGroup(deliveredOrders)}
           </div>
         ) : null}
       </section>
@@ -158,19 +182,24 @@ export function PreviewOrdersWorkspace({
         />
       ) : (
         <aside
-          className="sticky top-[11rem] hidden min-h-64 flex-col items-center justify-center gap-2.5 rounded-[20px] bg-white p-8 text-center lg:flex"
-          style={{ boxShadow: APPLE_TOKENS.cardShadow }}
+          className="sticky top-[10rem] hidden min-h-64 flex-col items-center justify-center gap-2.5 p-8 text-center lg:flex"
+          style={{
+            background: theme.surface,
+            borderRadius: theme.cardRadius,
+            border: `1px solid ${theme.cardBorder}`,
+            boxShadow: theme.cardShadow,
+          }}
         >
           <span
             className="grid size-12 place-items-center rounded-full"
-            style={{ background: APPLE_TOKENS.surfaceSoft, color: APPLE_TOKENS.muted }}
+            style={{ background: theme.surfaceSoft, color: theme.muted }}
           >
             <Receipt aria-hidden="true" className="size-5" strokeWidth={1.8} />
           </span>
-          <p className="text-[15px] font-semibold" style={{ color: APPLE_TOKENS.ink }}>
+          <p className="text-[15px] font-semibold" style={{ color: theme.ink }}>
             اختر طلبًا لعرض تفاصيله
           </p>
-          <p className="text-[13px]" style={{ color: APPLE_TOKENS.muted }}>
+          <p className="text-[13px]" style={{ color: theme.muted }}>
             لتغيير الحالة أو طباعة تذكرة المطبخ مباشرة
           </p>
         </aside>

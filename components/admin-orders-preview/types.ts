@@ -105,6 +105,64 @@ export const ORDER_STATUS_META: Record<Order["status"], OrderStatusMeta> = {
   },
 }
 
+export function getThemedStatusColors(
+  status: Order["status"],
+  theme: {
+    ink: string
+    muted: string
+    mutedLight: string
+    border: string
+    surfaceSoft: string
+    accent: string
+    accentSoft: string
+    orange: string
+    orangeSoft: string
+    green: string
+    greenSoft: string
+    isDark: boolean
+  },
+) {
+  switch (status) {
+    case "pending":
+      return {
+        dotColor: theme.accent,
+        textColor: theme.accent,
+        cardActionBg: theme.accentSoft,
+        cardActionText: theme.accent,
+        sheetCtaBg: theme.accent,
+        sheetCtaText: "#FFFFFF",
+      }
+    case "preparing":
+      return {
+        dotColor: theme.orange,
+        textColor: theme.orange,
+        cardActionBg: theme.surfaceSoft,
+        cardActionText: theme.ink,
+        sheetCtaBg: theme.isDark ? "#F5F5F7" : theme.ink,
+        sheetCtaText: theme.isDark ? "#000000" : "#FFFFFF",
+      }
+    case "ready":
+      return {
+        dotColor: theme.green,
+        textColor: theme.green,
+        cardActionBg: theme.greenSoft,
+        cardActionText: theme.green,
+        sheetCtaBg: theme.green,
+        sheetCtaText: theme.isDark ? "#000000" : "#FFFFFF",
+      }
+    case "delivered":
+    default:
+      return {
+        dotColor: theme.border,
+        textColor: theme.mutedLight,
+        cardActionBg: "transparent",
+        cardActionText: theme.muted,
+        sheetCtaBg: theme.surfaceSoft,
+        sheetCtaText: theme.ink,
+      }
+  }
+}
+
 export function formatRelativeArabicTime(date: Date, nowMs = Date.now()): string {
   const seconds = Math.max(0, Math.floor((nowMs - date.getTime()) / 1000))
   if (seconds < 60) return "الآن"

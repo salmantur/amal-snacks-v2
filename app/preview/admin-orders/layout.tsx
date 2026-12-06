@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { IBM_Plex_Mono } from "next/font/google"
 import { PreviewAdminShell } from "@/components/admin-orders-preview/preview-admin-shell"
+import { PreviewAdminVariationProvider } from "@/components/admin-orders-preview/variations"
 
 const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
@@ -12,7 +13,9 @@ const ibmPlexMono = IBM_Plex_Mono({
 export default function PreviewAdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className={ibmPlexMono.variable}>
-      <PreviewAdminShell basePath="/preview/admin-orders">{children}</PreviewAdminShell>
+      <PreviewAdminVariationProvider>
+        <PreviewAdminShell basePath="/preview/admin-orders">{children}</PreviewAdminShell>
+      </PreviewAdminVariationProvider>
     </div>
   )
 }

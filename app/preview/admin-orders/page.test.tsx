@@ -20,7 +20,7 @@ describe("AdminOrdersPreview mobile RTL flows", () => {
     // Orders load in Arabic RTL
     const trayOrderCard = within(await screen.findByRole("article", { name: "الطلب #2403" }))
     expect(trayOrderCard.getByText("نورة القحطاني")).toBeVisible()
-    expect(trayOrderCard.getByText("صينية تقديمات فاخرة")).toBeVisible()
+    expect(trayOrderCard.getByText(/صينية تقديمات فاخرة/)).toBeVisible()
     expect(trayOrderCard.getByText(/تغليف منفصل/)).toBeVisible()
 
     // Status filter narrows down to pending orders

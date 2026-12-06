@@ -6,32 +6,32 @@ export const APPLE_FONT =
   '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), var(--font-tajawal), sans-serif'
 
 export const APPLE_HEADING_FONT =
-  'var(--font-thmanyah-serif-text), -apple-system, BlinkMacSystemFont, "SF Pro Arabic", sans-serif'
+  '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", var(--font-thmanyah-sans), sans-serif'
 
 /**
- * Locked Apple + Amal Snacks design tokens
- * Calm #F5F5F7 canvas, pure #FFFFFF borderless elevated cards, #1D1D1F graphite ink,
- * #6E6E73 muted ink, #E8E8ED hairlines, and restrained #C23862 Amal berry accent.
+ * Ultra-minimal Apple HIG + Amal Snacks palette
+ * Pure monochrome foundation (#F5F5F7 canvas, #FFFFFF cards, #1D1D1F ink, #6E6E73 muted)
+ * with #C23862 Amal berry reserved strictly for brand-new ("جديد") order attention.
  */
 export const APPLE_TOKENS = {
   canvas: "#F5F5F7",
-  headerBg: "rgba(245, 245, 247, 0.86)",
-  tabBarBg: "rgba(255, 255, 255, 0.88)",
+  headerBg: "rgba(245, 245, 247, 0.85)",
+  tabBarBg: "rgba(255, 255, 255, 0.86)",
   surface: "#FFFFFF",
   surfaceSoft: "#F5F5F7",
   ink: "#1D1D1F",
   muted: "#6E6E73",
   mutedLight: "#86868B",
-  line: "#E8E8ED",
+  line: "#EAEAEF",
   border: "#D2D2D7",
   berry: "#C23862",
   berrySoft: "#FDF1F4",
-  orange: "#BF4800",
-  orangeSoft: "#FFF4ED",
+  orange: "#B85000",
+  orangeSoft: "#FFF6EE",
   green: "#1E6B45",
-  greenSoft: "#ECF6F0",
-  cardShadow: "0 2px 16px rgba(0, 0, 0, 0.035)",
-  cardShadowSelected: "0 4px 20px rgba(0, 0, 0, 0.07)",
+  greenSoft: "#EEF7F2",
+  cardShadow: "0 1px 8px rgba(0, 0, 0, 0.03)",
+  cardShadowSelected: "0 2px 16px rgba(0, 0, 0, 0.06)",
 } as const
 
 export const ORDER_STATUS_FLOW: Order["status"][] = [
@@ -46,11 +46,12 @@ export interface OrderStatusMeta {
   shortLabel: string
   dotColor: string
   textColor: string
-  tintBg: string
   nextStatus: Order["status"] | null
   nextActionLabel: string | null
-  nextButtonBg: string
-  nextButtonText: string
+  cardActionBg: string
+  cardActionText: string
+  sheetCtaBg: string
+  sheetCtaText: string
 }
 
 export const ORDER_STATUS_META: Record<Order["status"], OrderStatusMeta> = {
@@ -59,44 +60,48 @@ export const ORDER_STATUS_META: Record<Order["status"], OrderStatusMeta> = {
     shortLabel: "جديد",
     dotColor: APPLE_TOKENS.berry,
     textColor: APPLE_TOKENS.berry,
-    tintBg: APPLE_TOKENS.berrySoft,
     nextStatus: "preparing",
     nextActionLabel: "بدء التحضير",
-    nextButtonBg: APPLE_TOKENS.berry,
-    nextButtonText: "#FFFFFF",
+    cardActionBg: APPLE_TOKENS.berrySoft,
+    cardActionText: APPLE_TOKENS.berry,
+    sheetCtaBg: APPLE_TOKENS.berry,
+    sheetCtaText: "#FFFFFF",
   },
   preparing: {
     label: "قيد التحضير",
     shortLabel: "تحضير",
     dotColor: APPLE_TOKENS.orange,
     textColor: APPLE_TOKENS.orange,
-    tintBg: APPLE_TOKENS.orangeSoft,
     nextStatus: "ready",
     nextActionLabel: "جاهز للتسليم",
-    nextButtonBg: APPLE_TOKENS.ink,
-    nextButtonText: "#FFFFFF",
+    cardActionBg: APPLE_TOKENS.surfaceSoft,
+    cardActionText: APPLE_TOKENS.ink,
+    sheetCtaBg: APPLE_TOKENS.ink,
+    sheetCtaText: "#FFFFFF",
   },
   ready: {
     label: "جاهز",
     shortLabel: "جاهز",
     dotColor: APPLE_TOKENS.green,
     textColor: APPLE_TOKENS.green,
-    tintBg: APPLE_TOKENS.greenSoft,
     nextStatus: "delivered",
     nextActionLabel: "تم التسليم",
-    nextButtonBg: APPLE_TOKENS.green,
-    nextButtonText: "#FFFFFF",
+    cardActionBg: APPLE_TOKENS.greenSoft,
+    cardActionText: APPLE_TOKENS.green,
+    sheetCtaBg: APPLE_TOKENS.green,
+    sheetCtaText: "#FFFFFF",
   },
   delivered: {
     label: "تم التسليم",
     shortLabel: "مكتمل",
-    dotColor: APPLE_TOKENS.mutedLight,
-    textColor: APPLE_TOKENS.muted,
-    tintBg: APPLE_TOKENS.surfaceSoft,
+    dotColor: APPLE_TOKENS.border,
+    textColor: APPLE_TOKENS.mutedLight,
     nextStatus: null,
     nextActionLabel: null,
-    nextButtonBg: APPLE_TOKENS.surfaceSoft,
-    nextButtonText: APPLE_TOKENS.muted,
+    cardActionBg: "transparent",
+    cardActionText: APPLE_TOKENS.muted,
+    sheetCtaBg: APPLE_TOKENS.surfaceSoft,
+    sheetCtaText: APPLE_TOKENS.ink,
   },
 }
 

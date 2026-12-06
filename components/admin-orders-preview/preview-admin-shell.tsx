@@ -197,11 +197,11 @@ export function PreviewAdminShell({
                   aria-current={current ? "page" : undefined}
                   className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] transition-opacity active:opacity-60"
                   style={{
-                    color: current ? APPLE_TOKENS.berry : APPLE_TOKENS.muted,
-                    fontWeight: current ? 600 : 500,
+                    color: current ? APPLE_TOKENS.ink : APPLE_TOKENS.mutedLight,
+                    fontWeight: current ? 600 : 400,
                   }}
                 >
-                  <item.icon aria-hidden="true" className="size-[21px]" strokeWidth={current ? 2.15 : 1.7} />
+                  <item.icon aria-hidden="true" className="size-[20px]" strokeWidth={current ? 2.1 : 1.6} />
                   <span className="leading-none">{item.label}</span>
                 </Link>
               )
@@ -211,10 +211,10 @@ export function PreviewAdminShell({
               aria-expanded={open}
               aria-haspopup="dialog"
               onClick={(event) => openDrawer(event.currentTarget)}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-opacity active:opacity-60"
-              style={{ color: APPLE_TOKENS.muted }}
+              className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] font-normal transition-opacity active:opacity-60"
+              style={{ color: APPLE_TOKENS.mutedLight }}
             >
-              <Menu aria-hidden="true" className="size-[21px]" strokeWidth={1.7} />
+              <Menu aria-hidden="true" className="size-[20px]" strokeWidth={1.6} />
               <span className="leading-none">المزيد</span>
             </button>
           </div>

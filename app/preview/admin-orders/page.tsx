@@ -8,7 +8,11 @@ import { getOrderDayTabs } from "@/lib/admin-order-queue"
 import type { Order } from "@/lib/data"
 import { TRAY_ITEMS, TRAY_REQUIRED } from "@/lib/tray-configurator"
 import { PreviewAdminMenuButton } from "@/components/admin-orders-preview/preview-admin-shell"
-import { PreviewOrdersHeader, type StatusFilter } from "@/components/admin-orders-preview/preview-orders-header"
+import {
+  PreviewOrdersHeader,
+  PreviewStatusFilterBar,
+  type StatusFilter,
+} from "@/components/admin-orders-preview/preview-orders-header"
 import { PreviewOrdersWorkspace } from "@/components/admin-orders-preview/preview-orders-workspace"
 import { PreviewPrintTicketDialog } from "@/components/admin-orders-preview/preview-print-ticket-dialog"
 import { APPLE_TOKENS, ORDER_STATUS_META } from "@/components/admin-orders-preview/types"
@@ -341,7 +345,7 @@ export default function AdminOrdersPreview() {
         </div>
       ) : null}
 
-      {/* Branded Mobile-First Sticky Header */}
+      {/* Ultra-Minimal Sticky Header */}
       <PreviewOrdersHeader
         tabs={queue.filterTabs}
         day={dayFilter}
@@ -350,9 +354,6 @@ export default function AdminOrdersPreview() {
           setSelectedOrderId(null)
         }}
         count={queue.loading ? undefined : queue.count}
-        statusFilter={statusFilter}
-        onSelectStatusFilter={setStatusFilter}
-        statusCounts={statusCounts}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         refreshing={queue.refreshing}
@@ -366,7 +367,12 @@ export default function AdminOrdersPreview() {
       />
 
       {/* Main Orders Feed */}
-      <main className="mx-auto max-w-[1280px] px-4 pb-12 pt-5 sm:px-8">
+      <main className="mx-auto max-w-[1160px] px-4 pb-12 pt-3.5 sm:px-8">
+        <PreviewStatusFilterBar
+          statusFilter={statusFilter}
+          onSelectStatusFilter={setStatusFilter}
+          statusCounts={statusCounts}
+        />
         {queue.loading ? (
           <div className="space-y-3.5" aria-busy="true" aria-label="جاري تحميل الطلبات">
             {[1, 2, 3].map((idx) => (

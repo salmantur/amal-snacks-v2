@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useRef, useState } from "react"
+import { AdminOrderQueueStatus } from "@/components/admin-order-queue-status"
+import { useAdminOrderQueue } from "@/hooks/use-admin-order-queue"
 import { AdminMenuButton } from "@/app/admin/admin-shell"
 import { AdminOrdersHeader, AdminOrdersWorkspace } from "@/components/admin-orders-workspace"
 import type { PrintFeedback } from "@/components/order-print-feedback"
@@ -91,20 +93,61 @@ const samples: { day: string; order: Order }[] = [
 ]
 
 export default function AdminOrdersPreview() {
-  const [day, setDay] = useState("0")
+  const sampleOrders = useRef(samples)
+  const failNextRefresh = useRef(false)
+  const onInsert = useRef<((order: Order) => void) | null>(null)
+  const [added, setAdded] = useState(false)
+  const source = useMemo(() => ({
+    async fetchPage(date: Date | null) {
+      if (failNextRefresh.current) {
+        failNextRefresh.current = false
+        throw new Error("Simulated connection failure")
+      }
+      const day = date ? tabs.find((tab) => tab.date?.getTime() === date.getTime())?.key : "all"
+      const orders = sampleOrders.current.filter((sample) => day === "all" || sample.day === day).map(({ order }) => order)
+      return { orders, count: orders.length }
+    },
+    subscribe(insert: (order: Order) => void) {
+      onInsert.current = insert
+      return () => { onInsert.current = null }
+    },
+  }), [])
+  const queue = useAdminOrderQueue({ source, initialDate: sampleDate })
+  const { orders, dayFilter, selectDay } = queue
   const [ticket, setTicket] = useState<Order | null>(null)
   const [feedback, setFeedback] = useState<Partial<Record<string, PrintFeedback>>>({})
-  const orders = samples.filter((sample) => day === "all" || sample.day === day).map(({ order }) => order)
+  function addSampleOrder() {
+    const order: Order = { ...samples[1].order, id: "demo-2404", orderNumber: 2404, status: "pending", customerName: "طلب تجريبي جديد" }
+    sampleOrders.current = [{ day: "0", order }, ...sampleOrders.current]
+    setAdded(true)
+    onInsert.current?.(order)
+  }
+
+  function simulateFailure() {
+    failNextRefresh.current = true
+    queue.refresh()
+  }
 
   return (
     <div dir="rtl" className="min-h-dvh bg-admin-bg text-admin-ink">
-      <AdminOrdersHeader tabs={tabs} day={day} onSelectDay={setDay} count={orders.length} menu={<AdminMenuButton />} />
+      <AdminOrdersHeader tabs={queue.filterTabs} day={dayFilter} onSelectDay={selectDay} count={queue.loading ? undefined : queue.count} menu={<AdminMenuButton />} />
       <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-5 sm:px-8">
         <p className="mb-4 rounded-xl border border-admin-border bg-white px-4 py-2 text-sm text-admin-muted">
           معاينة بطلبات تجريبية. الطباعة هنا للمراجعة فقط.
         </p>
-        {orders.length ? (
-          <AdminOrdersWorkspace key={day} orders={orders} onPrint={setTicket} printFeedback={feedback} />
+        <div className="mb-4 flex flex-wrap gap-2">
+          <button type="button" onClick={addSampleOrder} disabled={added} className="min-h-11 rounded-lg border border-admin-border bg-white px-3 text-sm font-bold disabled:opacity-60">
+            محاكاة وصول طلب
+          </button>
+          <button type="button" onClick={simulateFailure} disabled={queue.refreshing} className="min-h-11 rounded-lg border border-admin-border bg-white px-3 text-sm font-bold disabled:opacity-60">
+            محاكاة انقطاع الاتصال
+          </button>
+        </div>
+        <AdminOrderQueueStatus updatedAt={queue.updatedAt} error={queue.loadError} refreshing={queue.refreshing} onRefresh={queue.refresh} />
+        {queue.loading ? (
+          <p className="py-16 text-center text-admin-muted">جاري تحميل الطلبات…</p>
+        ) : orders.length ? (
+          <AdminOrdersWorkspace key={dayFilter} orders={orders} onPrint={setTicket} printFeedback={feedback} />
         ) : (
           <p className="py-16 text-center text-admin-muted">لا توجد طلبات</p>
         )}

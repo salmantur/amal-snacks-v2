@@ -40,7 +40,6 @@ export function getTimeAgo(date: Date): string {
 
 export function OrderCard({ order, selected, onOpen, onPrint, onInvoice, printFeedback }: OrderCardProps) {
   const pickup = order.orderType === "pickup"
-  const quantity = order.items.reduce((total, item) => total + item.quantity, 0)
   const printing = printFeedback?.status === "printing"
 
   return (
@@ -74,7 +73,7 @@ export function OrderCard({ order, selected, onOpen, onPrint, onInvoice, printFe
               <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
               {order.scheduledTime || "بدون موعد محدد"}
             </span>
-            <span className="text-admin-muted">{quantity} قطعة</span>
+            <span className="text-admin-muted">عدد الأصناف: {order.items.length}</span>
           </span>
         </button>
         <div className="grid grid-cols-2 gap-2 border-t border-admin-border-soft px-4 py-2 lg:flex lg:shrink-0 lg:border-s lg:border-t-0 lg:px-3">

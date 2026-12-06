@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { AdminMenuButton } from "@/app/admin/admin-shell"
 import { AdminOrdersHeader, AdminOrdersWorkspace } from "@/components/admin-orders-workspace"
 import type { PrintFeedback } from "@/components/order-print-feedback"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -97,7 +98,7 @@ export default function AdminOrdersPreview() {
 
   return (
     <div dir="rtl" className="min-h-dvh bg-admin-bg text-admin-ink">
-      <AdminOrdersHeader tabs={tabs} day={day} onSelectDay={setDay} count={orders.length} />
+      <AdminOrdersHeader tabs={tabs} day={day} onSelectDay={setDay} count={orders.length} menu={<AdminMenuButton />} />
       <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-5 sm:px-8">
         <p className="mb-4 rounded-xl border border-admin-border bg-white px-4 py-2 text-sm text-admin-muted">
           معاينة بطلبات تجريبية. الطباعة هنا للمراجعة فقط.

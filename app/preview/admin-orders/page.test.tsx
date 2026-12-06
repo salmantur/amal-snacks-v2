@@ -22,12 +22,14 @@ describe("AdminOrdersPreview mobile RTL flows", () => {
       </PreviewAdminVariationProvider>,
     )
 
-    // Orders load showing day & time, with zero status badges or status filter tabs
+    // Orders load showing full receipt card with day & time, items, Print & Invoice — no status UI
     const trayOrderCard = within(await screen.findByRole("article", { name: "الطلب #2403" }))
     expect(trayOrderCard.getByText("نورة القحطاني")).toBeVisible()
-    expect(trayOrderCard.getByText("4:30 م")).toBeVisible()
+    expect(trayOrderCard.getByText(/4:30 م/)).toBeVisible()
     expect(trayOrderCard.getByText(/صينية تقديمات فاخرة/)).toBeVisible()
     expect(trayOrderCard.getByText(/تغليف منفصل/)).toBeVisible()
+    expect(trayOrderCard.getByRole("button", { name: "طباعة الطلب #2403" })).toBeVisible()
+    expect(trayOrderCard.getByRole("button", { name: "فاتورة الطلب #2403" })).toBeVisible()
     expect(screen.queryByRole("tablist", { name: "تصفية حسب الحالة" })).not.toBeInTheDocument()
     expect(screen.queryByText("قيد التحضير")).not.toBeInTheDocument()
     expect(screen.queryByText("بدء التحضير")).not.toBeInTheDocument()
@@ -70,8 +72,8 @@ describe("AdminOrdersPreview mobile RTL flows", () => {
     expect(screen.getByRole("article", { name: "الطلب #2403" })).toBeVisible()
 
     // Switch across all 4 minimal Apple variations
-    fireEvent.click(screen.getByRole("button", { name: "٢ · قائمة iOS" }))
-    expect(screen.getByRole("button", { name: "٢ · قائمة iOS" })).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByRole("button", { name: "٢ · مكثّف" }))
+    expect(screen.getByRole("button", { name: "٢ · مكثّف" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("article", { name: "الطلب #2403" })).toBeVisible()
     expect(screen.getByRole("button", { name: "طباعة الطلب #2403" })).toBeVisible()
 

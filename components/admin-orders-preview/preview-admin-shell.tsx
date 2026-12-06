@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowRight, Menu, X } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
-import { ADMIN_NAV_GROUPS, ADMIN_QUICK_LINKS } from "@/app/admin/nav-items"
+import { ADMIN_NAV_GROUPS } from "@/app/admin/nav-items"
 import { APPLE_FONT } from "./types"
 import { useAdminVariation } from "./variations"
 
@@ -14,6 +14,10 @@ const PreviewDrawerContext = createContext<{
   openDrawer: (trigger: HTMLButtonElement) => void
 } | null>(null)
 
+/**
+ * Clean circular top-bar menu button (visible on mobile & tablet, hidden on xl desktop sidebar)
+ * matching the single-row minimal top bar principle with zero bottom tab bar clutter.
+ */
 export function PreviewAdminMenuButton() {
   const drawer = useContext(PreviewDrawerContext)
   const { theme } = useAdminVariation()
@@ -25,11 +29,12 @@ export function PreviewAdminMenuButton() {
       aria-label="فتح القائمة"
       aria-expanded={drawer.open}
       aria-haspopup="dialog"
-      className="hidden size-10 flex-none items-center justify-center rounded-full transition-opacity active:opacity-60 sm:flex xl:hidden"
+      className="grid size-10 flex-none place-items-center rounded-full transition-opacity active:opacity-60 xl:hidden"
       style={{
         background: theme.surface,
         color: theme.ink,
         boxShadow: theme.cardShadow,
+        border: `1px solid ${theme.cardBorder}`,
       }}
     >
       <Menu aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
@@ -183,54 +188,10 @@ export function PreviewAdminShell({
           <PreviewNavList basePath={basePath} pathname={pathname} />
         </aside>
 
-        {/* Main Viewport */}
-        <div className="min-w-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:pb-0">
+        {/* Main Viewport — Full-Height Edge-to-Edge on iPhone (No Bottom Tab Bar Clutter) */}
+        <div className="min-w-0 pb-[env(safe-area-inset-bottom)]">
           {children}
         </div>
-
-        {/* Native iOS Frosted Tab Bar */}
-        <nav
-          aria-label="التنقل السريع"
-          className="fixed inset-x-0 bottom-0 z-30 border-t px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden"
-          style={{
-            background: theme.tabBarBg,
-            borderColor: theme.line,
-          }}
-        >
-          <div className="mx-auto grid max-w-md grid-cols-4">
-            {ADMIN_QUICK_LINKS.map((item) => {
-              const href = navHref(item.href, basePath)
-              const current = isCurrent(pathname, href, basePath)
-              return (
-                <Link
-                  key={item.href}
-                  href={href}
-                  prefetch={false}
-                  aria-current={current ? "page" : undefined}
-                  className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] transition-opacity active:opacity-60"
-                  style={{
-                    color: current ? theme.ink : theme.mutedLight,
-                    fontWeight: current ? 600 : 400,
-                  }}
-                >
-                  <item.icon aria-hidden="true" className="size-[20px]" strokeWidth={current ? 2.1 : 1.6} />
-                  <span className="leading-none">{item.label}</span>
-                </Link>
-              )
-            })}
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-haspopup="dialog"
-              onClick={(event) => openDrawer(event.currentTarget)}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] font-normal transition-opacity active:opacity-60"
-              style={{ color: theme.mutedLight }}
-            >
-              <Menu aria-hidden="true" className="size-[20px]" strokeWidth={1.6} />
-              <span className="leading-none">المزيد</span>
-            </button>
-          </div>
-        </nav>
       </div>
 
       {/* Navigation Drawer */}

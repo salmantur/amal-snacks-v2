@@ -5,7 +5,7 @@ import { Inbox, Receipt } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { InvoiceModal } from "@/components/invoice-modal"
 import type { PrintFeedback } from "@/components/order-print-feedback"
-import { PreviewOrderCard, PreviewOrderInsetRow } from "./preview-order-card"
+import { PreviewOrderCard } from "./preview-order-card"
 import { PreviewOrderDetailSheet } from "./preview-order-detail-sheet"
 import { useAdminVariation } from "./variations"
 
@@ -92,42 +92,21 @@ export function PreviewOrdersWorkspace({
 
   return (
     <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <section aria-label="قائمة الطلبات" className="min-w-0">
-        {theme.layout === "inset-list" ? (
-          <div
-            className="divide-y overflow-hidden"
-            style={{
-              background: theme.surface,
-              borderRadius: theme.cardRadius,
-              borderColor: theme.line,
-              boxShadow: theme.cardShadow,
-            }}
-          >
-            {orders.map((order) => (
-              <PreviewOrderInsetRow
-                key={order.id}
-                order={order}
-                selected={selectedOrder?.id === order.id}
-                onOpen={onSelectOrder}
-                onPrint={onPrint}
-                printFeedback={printFeedback[order.id]}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {orders.map((order) => (
-              <PreviewOrderCard
-                key={order.id}
-                order={order}
-                selected={selectedOrder?.id === order.id}
-                onOpen={onSelectOrder}
-                onPrint={onPrint}
-                printFeedback={printFeedback[order.id]}
-              />
-            ))}
-          </div>
-        )}
+      <section
+        aria-label="قائمة الطلبات"
+        className={theme.density === "compact" ? "min-w-0 space-y-3" : "min-w-0 space-y-4"}
+      >
+        {orders.map((order) => (
+          <PreviewOrderCard
+            key={order.id}
+            order={order}
+            selected={selectedOrder?.id === order.id}
+            onOpen={onSelectOrder}
+            onPrint={onPrint}
+            onInvoice={openInvoice}
+            printFeedback={printFeedback[order.id]}
+          />
+        ))}
       </section>
 
       {selectedOrder ? (
@@ -142,7 +121,7 @@ export function PreviewOrdersWorkspace({
         />
       ) : (
         <aside
-          className="sticky top-[10rem] hidden min-h-64 flex-col items-center justify-center gap-2.5 p-8 text-center lg:flex"
+          className="sticky top-[7.5rem] hidden min-h-64 flex-col items-center justify-center gap-2.5 p-8 text-center lg:flex"
           style={{
             background: theme.surface,
             borderRadius: theme.cardRadius,

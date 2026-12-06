@@ -1,11 +1,16 @@
 "use client"
 
-import { AlertCircle, Calendar, Check, ChevronLeft, Clock3, Printer } from "lucide-react"
+import { AlertCircle, Check, Download, Printer } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import type { PrintFeedback } from "@/components/order-print-feedback"
-import { getOrderDayAndTime, parseStructuredSelections } from "./types"
+import {
+  formatRelativeArabicTime,
+  formatSaudiPhone,
+  getOrderDayAndTime,
+  parseStructuredSelections,
+} from "./types"
 import { useAdminVariation } from "./variations"
 
 interface PreviewOrderCardProps {
@@ -13,31 +18,32 @@ interface PreviewOrderCardProps {
   selected: boolean
   onOpen: (order: Order) => void
   onPrint: (order: Order) => void
+  onInvoice: (order: Order) => void
   printFeedback?: PrintFeedback
 }
 
 /**
- * Variation 1 (Apple Minimal), Variation 3 (Amal Warm Editorial), Variation 4 (Apple Pro Dark)
- * Pure focus on order time, day, customer, items, and 1-tap Print — zero status clutter.
+ * Self-contained Apple Minimal Order Receipt Card:
+ * Everything staff need is scannable directly on the card (#number, relative time,
+ * delivery/pickup, customer + phone, location, scheduled day & time, full items list,
+ * total, Print & Invoice) with zero status clutter. Tap card body for full sheet details.
  */
 export function PreviewOrderCard({
   order,
   selected,
   onOpen,
   onPrint,
+  onInvoice,
   printFeedback,
 }: PreviewOrderCardProps) {
   const { theme } = useAdminVariation()
+  const isCompact = theme.density === "compact"
   const isPickup = order.orderType === "pickup"
-  const { dayLabel, timeLabel } = getOrderDayAndTime(order.scheduledTime, order.createdAt)
+  const { fullLabel, isScheduled } = getOrderDayAndTime(order.scheduledTime, order.createdAt)
   const printing = printFeedback?.status === "printing"
   const printed = printFeedback?.status === "sent"
   const printError = printFeedback?.status === "error"
-
-  const leadItem = order.items[0]
-  const extraItemsCount = Math.max(0, order.items.length - 1)
-  const leadTray = leadItem ? parseStructuredSelections(leadItem.selectedIngredients).tray : null
-  const areaShort = order.customerAddress?.split("·")[0]?.trim()
+  const formattedPhone = order.customerPhone ? formatSaudiPhone(order.customerPhone) : ""
 
   return (
     <article
@@ -52,129 +58,216 @@ export function PreviewOrderCard({
         boxShadow: selected ? theme.cardShadowSelected : theme.cardShadow,
       }}
     >
-      {/* Tappable Card Body */}
-      <button
-        type="button"
+      {/* Tappable Receipt Body — Opens Full Detail Sheet */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => onOpen(order)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault()
+            onOpen(order)
+          }
+        }}
         aria-pressed={selected}
-        className="flex w-full min-w-0 flex-col px-4 pb-3 pt-3.5 text-start transition-opacity active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+        className={cn(
+          "w-full cursor-pointer text-start transition-opacity active:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
+          isCompact ? "px-4 pb-3 pt-3" : "px-5 pb-3.5 pt-4",
+        )}
       >
-        {/* Row 1: Order Time & Day | #OrderNumber + Chevron */}
-        <div className="flex w-full items-center justify-between gap-2">
+        {/* Top Row: #Order + Relative Time (Start) | Pickup / Delivery Text (End) */}
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3 border-b",
+            isCompact ? "pb-2.5" : "pb-3",
+          )}
+          style={{ borderColor: theme.line }}
+        >
           <div className="flex min-w-0 items-center gap-2">
             <span
-              className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums"
-              style={{ color: theme.id === "warm" ? theme.accent : theme.ink }}
-            >
-              <Clock3 aria-hidden="true" className="size-3.5 shrink-0 opacity-75" strokeWidth={1.9} />
-              <span>{timeLabel}</span>
-            </span>
-            <span aria-hidden="true" className="text-[11px]" style={{ color: theme.border }}>
-              ·
-            </span>
-            <span
-              className="inline-flex min-w-0 items-center gap-1 truncate text-[12.5px] font-normal"
-              style={{ color: theme.muted }}
-            >
-              <Calendar aria-hidden="true" className="size-3 shrink-0 opacity-70" strokeWidth={1.8} />
-              <span className="truncate">{dayLabel}</span>
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-0.5">
-            <span
               dir="ltr"
-              className="font-admin-mono text-[12.5px] font-medium tabular-nums"
-              style={{ color: theme.mutedLight }}
+              className={cn(
+                "font-admin-mono font-bold tabular-nums",
+                isCompact ? "text-[14.5px]" : "text-[15.5px]",
+              )}
+              style={{ color: theme.ink }}
             >
               #{order.orderNumber}
             </span>
-            <ChevronLeft aria-hidden="true" className="size-3.5" style={{ color: theme.border }} />
+            <span
+              className="truncate text-[12px] font-normal"
+              style={{ color: theme.mutedLight }}
+            >
+              {formatRelativeArabicTime(order.createdAt)}
+            </span>
           </div>
-        </div>
 
-        {/* Row 2: Customer Name + Total */}
-        <div className="mt-2 flex w-full items-baseline justify-between gap-3">
-          <h2
-            className="min-w-0 truncate text-[16px] font-semibold leading-snug"
-            style={{
-              color: theme.ink,
-              fontFamily: theme.id === "warm" ? theme.headingFont : undefined,
-            }}
-          >
-            {order.customerName}
-          </h2>
           <span
-            className="shrink-0 text-[16px] font-semibold tabular-nums"
-            style={{ color: theme.ink }}
+            className="shrink-0 text-[13.5px] font-semibold"
+            style={{ color: isPickup ? theme.pickup : theme.delivery }}
           >
-            <PriceWithRiyalLogo value={order.total} iconClassName="opacity-65" />
+            {isPickup ? "استلام" : "توصيل"}
           </span>
         </div>
 
-        {/* Row 3: Single Calm Summary Line (Fulfillment + Lead Item) */}
-        <p
-          className="mt-1 truncate text-[13px] font-normal leading-normal"
-          style={{ color: theme.muted }}
+        {/* Customer + Phone + Address + Scheduled Day & Time */}
+        <div
+          className={cn(
+            "border-b",
+            isCompact ? "space-y-1 py-2.5" : "space-y-1.5 py-3.5",
+          )}
+          style={{ borderColor: theme.line }}
         >
-          <span>{isPickup ? "استلام" : areaShort ? `توصيل · ${areaShort}` : "توصيل"}</span>
-          {leadItem ? (
-            <>
-              <span aria-hidden="true" className="mx-1.5 opacity-45">—</span>
-              <span style={{ color: theme.ink }}>
-                {leadItem.quantity}× {leadItem.name}
-              </span>
-              {leadTray ? ` (${leadTray.sizeLabel})` : ""}
-              {extraItemsCount > 0 ? ` +${extraItemsCount}` : ""}
-            </>
-          ) : null}
-        </p>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2
+              className={cn(
+                "min-w-0 truncate font-semibold leading-snug",
+                isCompact ? "text-[15.5px]" : "text-[17px]",
+              )}
+              style={{
+                color: theme.ink,
+                fontFamily: theme.id === "warm" ? theme.headingFont : undefined,
+              }}
+            >
+              {order.customerName}
+            </h2>
 
-        {/* Optional Kitchen Note */}
-        {order.notes ? (
-          <p
-            className="mt-1 truncate text-[12px] font-medium"
-            style={{ color: theme.orange }}
-          >
-            ملاحظة: {order.notes}
+            {formattedPhone ? (
+              <a
+                href={`tel:${order.customerPhone}`}
+                onClick={(event) => event.stopPropagation()}
+                dir="ltr"
+                className="shrink-0 font-admin-mono text-[13px] font-normal tabular-nums transition-opacity hover:opacity-75"
+                style={{ color: theme.muted }}
+              >
+                {formattedPhone}
+              </a>
+            ) : null}
+          </div>
+
+          <p className="text-[13.5px] font-normal" style={{ color: theme.muted }}>
+            {isPickup ? "استلام من المحل" : order.customerAddress || "—"}
           </p>
-        ) : null}
-      </button>
 
-      {/* Whisper-Clean Footer: Open Details + Print */}
-      <div
-        className="flex items-center justify-between gap-2 border-t px-4 py-2"
-        style={{ borderColor: theme.line }}
-      >
-        <button
-          type="button"
-          onClick={() => onOpen(order)}
-          className="inline-flex min-h-[38px] items-center text-[13px] font-medium transition-opacity active:opacity-60"
-          style={{ color: theme.muted }}
+          <p
+            className={cn(
+              "tabular-nums",
+              isCompact ? "text-[13px]" : "text-[13.5px]",
+            )}
+            style={{ color: theme.muted }}
+          >
+            <span>
+              {isScheduled
+                ? isPickup
+                  ? "موعد الاستلام: "
+                  : "موعد التوصيل: "
+                : "وقت الطلب: "}
+            </span>
+            <span className="font-medium" style={{ color: theme.ink }}>
+              {fullLabel}
+            </span>
+          </p>
+
+          {order.notes ? (
+            <p className="pt-0.5 text-[12.5px] font-medium" style={{ color: theme.orange }}>
+              ملاحظة: {order.notes}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Full Items List — Arabic Name (Start) | Quantity (End) */}
+        <div className={cn(isCompact ? "space-y-1.5 py-2.5" : "space-y-2 py-3.5")}>
+          {order.items.map((item, idx) => {
+            const { tray } = parseStructuredSelections(item.selectedIngredients)
+            return (
+              <div key={idx} className="flex items-baseline justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={cn(
+                      "font-medium leading-snug",
+                      isCompact ? "text-[14.5px]" : "text-[15.5px]",
+                    )}
+                    style={{ color: theme.ink }}
+                  >
+                    {item.name}
+                  </p>
+                  {tray ? (
+                    <p className="mt-0.5 text-[12px]" style={{ color: theme.muted }}>
+                      {tray.sizeLabel}
+                      {tray.pieces ? ` · ${tray.pieces} قطعة` : ""}
+                      {" · اضغط لعرض الأصناف"}
+                    </p>
+                  ) : null}
+                </div>
+                <span
+                  dir="ltr"
+                  className={cn(
+                    "shrink-0 font-admin-mono font-medium tabular-nums",
+                    isCompact ? "text-[13px]" : "text-[14px]",
+                  )}
+                  style={{ color: theme.muted }}
+                >
+                  {item.quantity}x
+                </span>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Total Row */}
+        <div
+          className={cn(
+            "flex items-baseline justify-between border-t",
+            isCompact ? "pt-2.5" : "pt-3",
+          )}
+          style={{ borderColor: theme.line }}
         >
-          عرض التفاصيل
-        </button>
+          <span className="text-[13.5px] font-normal" style={{ color: theme.muted }}>
+            الإجمالي
+          </span>
+          <span
+            className={cn(
+              "font-semibold tabular-nums",
+              isCompact ? "text-[16px]" : "text-[17.5px]",
+            )}
+            style={{ color: theme.ink }}
+          >
+            <PriceWithRiyalLogo value={order.total} iconClassName="opacity-70" />
+          </span>
+        </div>
+      </div>
 
+      {/* Dual Action Buttons: Print + Invoice */}
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-2.5",
+          isCompact ? "px-4 pb-3.5 pt-0.5" : "px-5 pb-4 pt-1",
+        )}
+      >
         <button
           type="button"
           onClick={() => onPrint(order)}
           disabled={printing}
           aria-label={`طباعة الطلب #${order.orderNumber}`}
           className={cn(
-            "inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 px-3.5 text-[13.5px] font-semibold transition-opacity active:opacity-65 disabled:opacity-50",
-            theme.id === "warm" ? "rounded-full" : "rounded-[10px]",
+            "inline-flex items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:opacity-50",
+            isCompact ? "min-h-[42px] rounded-[12px] text-[13.5px]" : "min-h-[46px] rounded-[14px] text-[14.5px]",
           )}
           style={{
             background: printError
               ? theme.accentSoft
               : printed
                 ? theme.greenSoft
-                : theme.surfaceSoft,
+                : theme.id === "warm"
+                  ? theme.accentSoft
+                  : theme.surfaceSoft,
             color: printError
               ? theme.accent
               : printed
                 ? theme.green
-                : theme.ink,
+                : theme.id === "warm"
+                  ? theme.accent
+                  : theme.ink,
           }}
         >
           {printError ? (
@@ -182,147 +275,41 @@ export function PreviewOrderCard({
           ) : printed ? (
             <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.1} />
           ) : (
-            <Printer aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+            <Printer aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
           )}
           <span>
             {printing ? "جاري…" : printError ? "إعادة" : printed ? "طُبع" : "طباعة"}
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => onInvoice(order)}
+          aria-label={`فاتورة الطلب #${order.orderNumber}`}
+          className={cn(
+            "inline-flex items-center justify-center gap-2 font-medium transition-all active:scale-[0.98]",
+            isCompact ? "min-h-[42px] rounded-[12px] text-[13.5px]" : "min-h-[46px] rounded-[14px] text-[14.5px]",
+          )}
+          style={{
+            background: "transparent",
+            color: theme.ink,
+            border: `1px solid ${theme.line}`,
+          }}
+        >
+          <Download aria-hidden="true" className="size-4 shrink-0 opacity-75" strokeWidth={1.8} />
+          <span>الفاتورة</span>
+        </button>
       </div>
 
       {printFeedback?.status === "error" ? (
         <div
           role="alert"
-          className="border-t px-4 py-2 text-[12px] font-medium"
+          className="border-t px-5 py-2.5 text-[12px] font-medium"
           style={{
             borderColor: theme.line,
             background: theme.accentSoft,
             color: theme.accent,
           }}
-        >
-          {printFeedback.message}
-        </div>
-      ) : null}
-    </article>
-  )
-}
-
-/**
- * Variation 2 (iOS Grouped Inset List) — Apple Calendar / Wallet high-density minimal row
- * Spotlights order time & day with 1-tap open and 1-tap Print.
- */
-export function PreviewOrderInsetRow({
-  order,
-  selected,
-  onOpen,
-  onPrint,
-  printFeedback,
-}: PreviewOrderCardProps) {
-  const { theme } = useAdminVariation()
-  const isPickup = order.orderType === "pickup"
-  const { dayLabel, timeLabel } = getOrderDayAndTime(order.scheduledTime, order.createdAt)
-  const printing = printFeedback?.status === "printing"
-  const printed = printFeedback?.status === "sent"
-  const printError = printFeedback?.status === "error"
-
-  const leadItem = order.items[0]
-  const extraItemsCount = Math.max(0, order.items.length - 1)
-  const areaShort = order.customerAddress?.split("·")[0]?.trim()
-
-  return (
-    <article
-      aria-label={`الطلب #${order.orderNumber}`}
-      className="transition-colors"
-      style={{
-        background: selected ? theme.accentSoft : theme.surface,
-      }}
-    >
-      <div className="flex items-stretch">
-        {/* Tappable Primary Row Area */}
-        <button
-          type="button"
-          onClick={() => onOpen(order)}
-          aria-pressed={selected}
-          className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pe-2 ps-4 py-3 text-start transition-opacity active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
-        >
-          {/* Line 1: Time + Day + #Order */}
-          <div className="flex items-center gap-2 text-[12px]">
-            <span className="font-semibold tabular-nums" style={{ color: theme.accent }}>
-              {timeLabel}
-            </span>
-            <span aria-hidden="true" style={{ color: theme.border }}>·</span>
-            <span className="truncate" style={{ color: theme.muted }}>
-              {dayLabel}
-            </span>
-            <span
-              dir="ltr"
-              className="ms-auto shrink-0 font-admin-mono text-[11.5px] tabular-nums"
-              style={{ color: theme.mutedLight }}
-            >
-              #{order.orderNumber}
-            </span>
-          </div>
-
-          {/* Line 2: Customer Name + Price */}
-          <div className="mt-0.5 flex items-baseline justify-between gap-2">
-            <span
-              className="min-w-0 truncate text-[15px] font-semibold leading-snug"
-              style={{ color: theme.ink }}
-            >
-              {order.customerName}
-            </span>
-            <span className="shrink-0 text-[14.5px] font-semibold tabular-nums" style={{ color: theme.ink }}>
-              <PriceWithRiyalLogo value={order.total} iconClassName="opacity-65" />
-            </span>
-          </div>
-
-          {/* Line 3: Item summary + logistics + optional note */}
-          <p className="truncate text-[12.5px]" style={{ color: theme.muted }}>
-            {leadItem ? `${leadItem.quantity}× ${leadItem.name}` : ""}
-            {extraItemsCount > 0 ? ` +${extraItemsCount}` : ""}
-            {" · "}
-            {isPickup ? "استلام" : areaShort || "توصيل"}
-            {order.notes ? ` · ${order.notes}` : ""}
-          </p>
-        </button>
-
-        {/* Compact 1-Tap Print Action */}
-        <div className="flex shrink-0 items-center pe-3 ps-1">
-          <button
-            type="button"
-            onClick={() => onPrint(order)}
-            disabled={printing}
-            aria-label={`طباعة الطلب #${order.orderNumber}`}
-            className="grid size-10 place-items-center rounded-full transition-opacity active:opacity-65 disabled:opacity-50"
-            style={{
-              background: printError
-                ? theme.accentSoft
-                : printed
-                  ? theme.greenSoft
-                  : theme.surfaceSoft,
-              color: printError
-                ? theme.accent
-                : printed
-                  ? theme.green
-                  : theme.ink,
-            }}
-          >
-            {printError ? (
-              <AlertCircle aria-hidden="true" className="size-4" strokeWidth={1.9} />
-            ) : printed ? (
-              <Check aria-hidden="true" className="size-4" strokeWidth={2.2} />
-            ) : (
-              <Printer aria-hidden="true" className="size-4" strokeWidth={1.8} />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {printFeedback?.status === "error" ? (
-        <div
-          role="alert"
-          className="px-4 pb-2.5 text-[12px] font-medium"
-          style={{ color: theme.accent }}
         >
           {printFeedback.message}
         </div>

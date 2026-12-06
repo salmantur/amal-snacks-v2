@@ -68,96 +68,104 @@ export function PreviewOrdersHeader({
         paddingTop: "env(safe-area-inset-top)",
       }}
     >
-      {/* Slim Interactive Design Variation Switcher */}
-      <AdminVariationSwitcher />
-
-      <div className="mx-auto max-w-[1160px] px-4 pt-2.5 sm:px-8">
-        {/* Minimal iOS Large-Title Bar */}
-        <div className="flex items-center justify-between gap-3 pb-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {menu}
-            <div className="flex items-baseline gap-2">
-              <h1
-                className="text-[28px] font-bold leading-none tracking-tight"
-                style={{ color: theme.ink, fontFamily: theme.headingFont }}
-              >
-                الطلبات
-              </h1>
-              {count !== undefined ? (
-                <span
-                  className="font-admin-mono text-[14px] font-medium tabular-nums"
-                  style={{ color: theme.mutedLight }}
-                >
-                  {count}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1">
+      {/* Slim Preview Switcher + Quiet Utilities (keeps the main Orders bar pure single-row) */}
+      <AdminVariationSwitcher
+        rightSlot={
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={toggleSearch}
               aria-label={searchOpen ? "إغلاق البحث" : "بحث في الطلبات"}
               aria-expanded={searchOpen}
-              className="grid size-10 place-items-center rounded-full transition-colors active:opacity-50"
+              className="grid size-8 place-items-center rounded-full transition-opacity active:opacity-50"
               style={{
-                background:
-                  searchOpen || searchQuery
-                    ? theme.isDark
-                      ? "#F5F5F7"
-                      : theme.ink
-                    : "transparent",
-                color:
-                  searchOpen || searchQuery
-                    ? theme.isDark
-                      ? "#000000"
-                      : "#FFFFFF"
-                    : theme.ink,
+                background: searchOpen || searchQuery ? theme.surfaceSoft : "transparent",
+                color: searchOpen || searchQuery ? theme.ink : theme.muted,
               }}
             >
               {searchOpen ? (
-                <X aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
+                <X aria-hidden="true" className="size-3.5" strokeWidth={2} />
               ) : (
-                <Search aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
+                <Search aria-hidden="true" className="size-3.5" strokeWidth={2} />
               )}
             </button>
-
             <button
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
               aria-label="تحديث الطلبات"
-              className="grid size-10 place-items-center rounded-full transition-colors active:opacity-50 disabled:opacity-40"
-              style={{
-                color: loadError ? theme.orange : theme.ink,
-              }}
+              className="grid size-8 place-items-center rounded-full transition-opacity active:opacity-50 disabled:opacity-40"
+              style={{ color: loadError ? theme.orange : theme.muted }}
             >
               <RefreshCw
                 aria-hidden="true"
-                strokeWidth={1.8}
-                className={cn("size-[17px]", refreshing && "motion-safe:animate-spin")}
+                strokeWidth={2}
+                className={cn("size-3.5", refreshing && "motion-safe:animate-spin")}
               />
             </button>
-
             <button
               type="button"
               onClick={() => setDemoToolsOpen((prev) => !prev)}
               aria-expanded={demoToolsOpen}
               aria-label="أدوات المعاينة التجريبية"
-              className="inline-flex h-10 items-center rounded-full px-2.5 text-[13px] font-medium transition-opacity active:opacity-50"
-              style={{
-                color: demoToolsOpen ? theme.accent : theme.muted,
-              }}
+              className="inline-flex h-8 items-center rounded-full px-2 text-[11.5px] font-medium transition-opacity active:opacity-50"
+              style={{ color: demoToolsOpen ? theme.accent : theme.muted }}
             >
               معاينة
             </button>
           </div>
+        }
+      />
+
+      {/* Single-Row Orders Top Bar: Day Tabs (with count in active pill) + Menu Circle */}
+      <div className="mx-auto max-w-[1160px] px-4 py-2.5 sm:px-8">
+        <div className="flex items-center justify-between gap-2.5">
+          <nav
+            aria-label="أيام الطلبات"
+            className="flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {tabs.map((tab) => {
+              const active = day === tab.key
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectDay(tab.key)}
+                  className="inline-flex min-h-[40px] shrink-0 snap-start items-center gap-2 rounded-[12px] px-3.5 text-[13.5px] transition-all active:scale-[0.98]"
+                  style={{
+                    background: active
+                      ? theme.id === "warm"
+                        ? theme.accent
+                        : theme.isDark
+                          ? "#F5F5F7"
+                          : theme.ink
+                      : "transparent",
+                    color: active
+                      ? theme.isDark
+                        ? "#000000"
+                        : "#FFFFFF"
+                      : theme.muted,
+                    fontWeight: active ? 600 : 500,
+                  }}
+                >
+                  <span>{tab.label}</span>
+                  {active && count !== undefined ? (
+                    <span className="font-admin-mono text-[12px] font-medium tabular-nums opacity-75">
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </nav>
+
+          {menu}
         </div>
 
-        {/* Collapsible Minimal iOS Search Input (16px text-base prevents Safari zoom) */}
+        {/* Collapsible Minimal Search Field (16px text-base prevents iOS Safari auto-zoom) */}
         {searchOpen ? (
-          <div className="pb-2.5">
+          <div className="pt-2.5">
             <div className="relative flex items-center">
               <Search
                 aria-hidden="true"
@@ -169,7 +177,7 @@ export function PreviewOrdersHeader({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="بحث برقم الطلب أو الاسم…"
+                placeholder="بحث برقم الطلب، الاسم، أو الصنف…"
                 className="h-10 w-full rounded-[12px] pe-9 ps-10 text-base font-normal focus:outline-none"
                 style={{
                   background: theme.surface,
@@ -194,7 +202,7 @@ export function PreviewOrdersHeader({
         {/* Collapsible Demo Panel */}
         {demoToolsOpen ? (
           <div
-            className="mb-3 rounded-[16px] p-3.5"
+            className="mt-2.5 rounded-[16px] p-3.5"
             style={{
               background: theme.surface,
               border: `1px solid ${theme.cardBorder}`,
@@ -247,42 +255,6 @@ export function PreviewOrdersHeader({
             </div>
           </div>
         ) : null}
-
-        {/* Minimal Single-Row Day Strip */}
-        <nav
-          aria-label="أيام الطلبات"
-          className="-mx-4 flex snap-x gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
-        >
-          {tabs.map((tab) => {
-            const active = day === tab.key
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectDay(tab.key)}
-                className="min-h-[34px] shrink-0 snap-start rounded-full px-3.5 text-[13px] transition-colors active:opacity-70"
-                style={{
-                  background: active
-                    ? theme.id === "warm"
-                      ? theme.accent
-                      : theme.isDark
-                        ? "#F5F5F7"
-                        : theme.ink
-                    : "transparent",
-                  color: active
-                    ? theme.isDark
-                      ? "#000000"
-                      : "#FFFFFF"
-                    : theme.muted,
-                  fontWeight: active ? 600 : 500,
-                }}
-              >
-                {tab.label}
-              </button>
-            )
-          })}
-        </nav>
       </div>
 
       {/* Connection Error Banner (only when refresh fails — keeps orders visible) */}

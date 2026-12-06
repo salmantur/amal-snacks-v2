@@ -32,7 +32,7 @@ import {
 } from "@/lib/checkout-schedule";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { DeliveryFlowEditorial } from "@/components/checkout-flow-editorial";
+import { DeliveryFlowEditorial, type CheckoutFieldFocusRequest } from "@/components/checkout-flow-editorial";
 
 type CheckoutErrors = {
   name?: string;
@@ -317,6 +317,8 @@ function CheckoutContent() {
   const animatedTotalRef = useRef<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<CheckoutErrors>({});
+  const [fieldFocusRequest, setFieldFocusRequest] =
+    useState<CheckoutFieldFocusRequest | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [, setAreaFocused] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
@@ -736,18 +738,29 @@ function CheckoutContent() {
     setSubmitted(true);
     const nextErrors = validate();
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
+    const invalidField = (["area", "scheduledTime", "name", "phone"] as const)
+      .find((field) => nextErrors[field]);
+    if (invalidField) {
       recordCheckoutEvent("validation_failed");
       showActionFeedback("يرجى تصحيح الحقول المحددة");
-      window.setTimeout(() => focusFirstInvalidSection(nextErrors), 120);
+      if (
+        invalidField === "scheduledTime" && !nextErrors.name && !nextErrors.phone &&
+        !loadingSchedule && hasAvailableScheduleDays
+      ) {
+        setFieldFocusRequest(null);
+        focusSchedulePicker();
+      } else {
+        setFieldFocusRequest({ field: invalidField });
+      }
       return;
     }
 
     trackCheckoutEvent("checkout_step_advanced", { orderType });
     recordCheckoutEvent("review_opened");
+    setFieldFocusRequest(null);
     setStep(3);
     window.setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
-  }, [focusFirstInvalidSection, orderType, showActionFeedback, validate]);
+  }, [focusSchedulePicker, hasAvailableScheduleDays, loadingSchedule, orderType, setFieldFocusRequest, showActionFeedback, validate]);
 
   const goToDetails = useCallback(() => {
     setStep(2);
@@ -1061,6 +1074,7 @@ function CheckoutContent() {
 
   {
     const selectFulfillment = (method: OrderMode) => {
+      setFieldFocusRequest(null);
       const nextParams = new URLSearchParams(searchParams.toString());
       nextParams.set("type", method);
       router.replace(`/checkout?${nextParams.toString()}`, { scroll: false });
@@ -1075,6 +1089,7 @@ function CheckoutContent() {
         onPhoneChange={(v) => handleInputChange("phone", v)}
         nameError={errors.name}
         phoneError={errors.phone}
+        fieldFocusRequest={fieldFocusRequest}
         deliveryAreas={deliveryAreas}
         loadingDeliveryAreas={loadingDeliveryAreas}
         selectedArea={selectedArea}

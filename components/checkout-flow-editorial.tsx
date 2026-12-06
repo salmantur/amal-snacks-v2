@@ -2,7 +2,7 @@
 
 import { formatOrderSelections } from "@/lib/data"
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import type { CartItem, DeliveryInfo } from "@/components/cart-provider"
 import { TimePicker } from "@/components/time-picker"
@@ -24,6 +24,16 @@ const DF_DARK_INPUT_BORDER = "oklch(35% 0.01 280)"
 
 type ScreenPhase = "fulfillment" | "flow"
 type FlowStep = 2 | 3
+const CHECKOUT_FIELD_IDS = {
+  area: "checkout-area",
+  scheduledTime: "checkout-schedule",
+  name: "checkout-name",
+  phone: "checkout-phone",
+}
+
+export interface CheckoutFieldFocusRequest {
+  field: keyof typeof CHECKOUT_FIELD_IDS
+}
 
 export interface DeliveryFlowEditorialProps {
   isPickup: boolean
@@ -34,6 +44,7 @@ export interface DeliveryFlowEditorialProps {
   onPhoneChange: (v: string) => void
   nameError?: string
   phoneError?: string
+  fieldFocusRequest: CheckoutFieldFocusRequest | null
 
   deliveryAreas: DeliveryArea[]
   loadingDeliveryAreas: boolean
@@ -227,6 +238,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
     onPhoneChange,
     nameError,
     phoneError,
+    fieldFocusRequest,
     isPickup,
     deliveryAreas,
     loadingDeliveryAreas,
@@ -245,11 +257,25 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
     onGoToReview,
     onBack,
   } = props
+  const detailsScrollRef = useRef<HTMLDivElement>(null)
   const [zonePickerOpen, setZonePickerOpen] = useState(false)
   const firstDay = scheduleDays[0]
   const earliestSlot = firstDay ? `${firstDay.date} - ${firstDay.slots[0]}` : null
   const canShowSchedule = isPickup || Boolean(selectedArea)
   const deliveryUnavailable = !loadingDeliveryAreas && deliveryAreas.length === 0
+
+  useEffect(() => {
+    const details = detailsScrollRef.current
+    if (!details || !fieldFocusRequest) return
+
+    const id = CHECKOUT_FIELD_IDS[fieldFocusRequest.field]
+    const control = details.querySelector<HTMLInputElement | HTMLButtonElement>(`#${id}`)
+    if (!control) return
+
+    const target = control.disabled ? details.querySelector<HTMLElement>(`#${id}-error`) : control
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: "center", behavior: "instant" })
+  }, [fieldFocusRequest])
 
   return (
     <div className="absolute inset-0 flex flex-col motion-safe:animate-fade-in" style={{ background: DF_SURFACE }}>
@@ -259,13 +285,15 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
           أخبرنا بالتفاصيل
         </h1>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-5">
+      <div ref={detailsScrollRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-5">
         {!isPickup ? (
           <div className="flex flex-col gap-2">
             <button
+              id={CHECKOUT_FIELD_IDS.area}
               type="button"
               onClick={() => setZonePickerOpen((v) => !v)}
               aria-expanded={zonePickerOpen}
+              aria-describedby={areaError ? "checkout-area-error" : undefined}
               disabled={loadingDeliveryAreas || deliveryUnavailable}
               className="flex w-full items-center justify-between rounded-[18px] bg-transparent px-5 py-4.5"
               style={{ border: `1.5px solid ${areaError ? DF_ACCENT : DF_BORDER}` }}
@@ -301,7 +329,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
                 ) : null}
               </div>
             ) : null}
-            {areaError ? <p className="m-0 px-1 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{areaError}</p> : null}
+            {areaError ? <p id="checkout-area-error" tabIndex={-1} className="m-0 px-1 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{areaError}</p> : null}
             {zonePickerOpen ? (
               <div className="max-h-[220px] overflow-y-auto rounded-[18px]" style={{ border: `1.5px solid ${DF_BORDER}` }}>
                 {deliveryAreas.length === 0 ? (
@@ -336,9 +364,11 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
 
         <div className="flex flex-col gap-2">
           <button
+            id={CHECKOUT_FIELD_IDS.scheduledTime}
             type="button"
             onClick={onOpenSchedulePicker}
             disabled={loadingSchedule || !earliestSlot}
+            aria-describedby={scheduleError ? "checkout-schedule-error" : undefined}
             className="flex w-full items-center justify-between rounded-[18px] bg-transparent px-5 py-4.5"
             style={{ border: `1.5px solid ${scheduleError ? DF_ACCENT : DF_BORDER}` }}
           >
@@ -363,7 +393,7 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
                   : "لا توجد مواعيد متاحة حاليًا"}
             </p>
           ) : null}
-          {scheduleError ? <p className="m-0 px-1 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{scheduleError}</p> : null}
+          {scheduleError ? <p id="checkout-schedule-error" tabIndex={-1} className="m-0 px-1 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{scheduleError}</p> : null}
         </div>
         {canShowSchedule && !loadingSchedule && earliestSlot ? (
           <p className="m-0 px-1 text-right text-[11.5px]" style={{ color: DF_STEP_LABEL }}>
@@ -376,9 +406,9 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
             التواصل
           </span>
           <div>
-            <label className="sr-only" htmlFor="checkout-name">الاسم الكامل</label>
+            <label className="sr-only" htmlFor={CHECKOUT_FIELD_IDS.name}>الاسم الكامل</label>
             <input
-              id="checkout-name"
+              id={CHECKOUT_FIELD_IDS.name}
               type="text"
               autoComplete="name"
               aria-invalid={Boolean(nameError)}
@@ -392,9 +422,9 @@ function DetailsScreen(props: DeliveryFlowEditorialProps & { onBack: () => void 
             {nameError ? <p id="checkout-name-error" className="m-0 mt-1.5 text-right text-[11.5px] font-bold" style={{ color: DF_ACCENT }}>{nameError}</p> : null}
           </div>
           <div>
-            <label className="sr-only" htmlFor="checkout-phone">رقم الجوال</label>
+            <label className="sr-only" htmlFor={CHECKOUT_FIELD_IDS.phone}>رقم الجوال</label>
             <input
-              id="checkout-phone"
+              id={CHECKOUT_FIELD_IDS.phone}
               type="tel"
               autoComplete="tel-national"
               aria-invalid={Boolean(phoneError)}

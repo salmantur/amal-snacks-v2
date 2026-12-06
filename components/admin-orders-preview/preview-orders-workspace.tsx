@@ -7,6 +7,7 @@ import { InvoiceModal } from "@/components/invoice-modal"
 import type { PrintFeedback } from "@/components/order-print-feedback"
 import { PreviewOrderCard } from "./preview-order-card"
 import { PreviewOrderDetailSheet } from "./preview-order-detail-sheet"
+import { APPLE_TOKENS } from "./types"
 
 const DESKTOP_QUERY = "(min-width: 1024px)"
 
@@ -64,16 +65,25 @@ export function PreviewOrdersWorkspace({
 
   if (orders.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-admin-border bg-white/70 px-6 py-14 text-center">
-        <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-admin-bg text-admin-muted">
-          <Inbox aria-hidden="true" className="size-6" />
+      <div
+        className="flex flex-col items-center justify-center rounded-[20px] bg-white px-6 py-16 text-center"
+        style={{ boxShadow: APPLE_TOKENS.cardShadow }}
+      >
+        <span
+          className="mb-3 flex size-12 items-center justify-center rounded-full"
+          style={{ background: APPLE_TOKENS.surfaceSoft, color: APPLE_TOKENS.muted }}
+        >
+          <Inbox aria-hidden="true" className="size-5" strokeWidth={1.8} />
         </span>
-        <p className="text-sm font-bold text-admin-ink">{emptyMessage}</p>
+        <p className="text-[15px] font-semibold" style={{ color: APPLE_TOKENS.ink }}>
+          {emptyMessage}
+        </p>
         {onResetFilters ? (
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-admin-ink px-4 text-xs font-bold text-white transition-opacity hover:opacity-90"
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            style={{ background: APPLE_TOKENS.ink }}
           >
             عرض جميع الطلبات
           </button>
@@ -83,8 +93,8 @@ export function PreviewOrdersWorkspace({
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <section aria-label="قائمة الطلبات" className="min-w-0 space-y-3">
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section aria-label="قائمة الطلبات" className="min-w-0 space-y-3.5">
         {activeOrders.map((order) => (
           <PreviewOrderCard
             key={order.id}
@@ -98,14 +108,21 @@ export function PreviewOrdersWorkspace({
         ))}
 
         {deliveredOrders.length > 0 ? (
-          <div className="pt-2">
-            <div className="mb-2.5 flex items-center gap-2">
-              <span className="text-xs font-extrabold text-admin-muted">
+          <div className="pt-3">
+            <div className="mb-3 flex items-center gap-3 px-1">
+              <span
+                className="text-[12px] font-semibold"
+                style={{ color: APPLE_TOKENS.muted }}
+              >
                 مكتملة ({deliveredOrders.length})
               </span>
-              <span aria-hidden="true" className="h-px flex-1 bg-admin-border-soft" />
+              <span
+                aria-hidden="true"
+                className="h-px flex-1"
+                style={{ background: APPLE_TOKENS.line }}
+              />
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {deliveredOrders.map((order) => (
                 <PreviewOrderCard
                   key={order.id}
@@ -140,12 +157,22 @@ export function PreviewOrdersWorkspace({
           printFeedback={printFeedback[selectedOrder.id]}
         />
       ) : (
-        <aside className="sticky top-[10.5rem] hidden min-h-60 flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-admin-border bg-white/60 p-6 text-center text-admin-muted lg:flex">
-          <span className="grid size-11 place-items-center rounded-2xl bg-admin-bg text-admin-muted">
-            <Receipt aria-hidden="true" className="size-5" />
+        <aside
+          className="sticky top-[11rem] hidden min-h-64 flex-col items-center justify-center gap-2.5 rounded-[20px] bg-white p-8 text-center lg:flex"
+          style={{ boxShadow: APPLE_TOKENS.cardShadow }}
+        >
+          <span
+            className="grid size-12 place-items-center rounded-full"
+            style={{ background: APPLE_TOKENS.surfaceSoft, color: APPLE_TOKENS.muted }}
+          >
+            <Receipt aria-hidden="true" className="size-5" strokeWidth={1.8} />
           </span>
-          <p className="text-sm font-bold text-admin-ink">اختر طلبًا لعرض تفاصيله</p>
-          <p className="text-xs text-admin-muted">يمكنك تغيير الحالة أو طباعة التذكرة مباشرة</p>
+          <p className="text-[15px] font-semibold" style={{ color: APPLE_TOKENS.ink }}>
+            اختر طلبًا لعرض تفاصيله
+          </p>
+          <p className="text-[13px]" style={{ color: APPLE_TOKENS.muted }}>
+            لتغيير الحالة أو طباعة تذكرة المطبخ مباشرة
+          </p>
         </aside>
       )}
 

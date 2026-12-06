@@ -3,10 +3,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowRight, Menu, Sparkles, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ArrowRight, Menu, X } from "lucide-react"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { ADMIN_NAV_GROUPS, ADMIN_QUICK_LINKS } from "@/app/admin/nav-items"
+import { APPLE_FONT, APPLE_HEADING_FONT, APPLE_TOKENS } from "./types"
 
 const PreviewDrawerContext = createContext<{
   open: boolean
@@ -23,9 +23,10 @@ export function PreviewAdminMenuButton() {
       aria-label="فتح القائمة"
       aria-expanded={drawer.open}
       aria-haspopup="dialog"
-      className="hidden size-10 flex-none items-center justify-center rounded-xl border border-admin-border bg-white text-admin-ink transition-colors hover:bg-admin-bg active:scale-95 sm:flex xl:hidden"
+      className="hidden size-11 flex-none items-center justify-center rounded-full bg-white text-[#1D1D1F] transition-transform active:scale-95 sm:flex xl:hidden"
+      style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}
     >
-      <Menu aria-hidden="true" className="size-[18px]" />
+      <Menu aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
     </button>
   )
 }
@@ -38,21 +39,18 @@ function isCurrent(pathname: string, href: string, basePath: string) {
   return pathname === href || (href !== basePath && pathname.startsWith(href + "/"))
 }
 
-function BrandMark({ compact = false }: { compact?: boolean }) {
+function BrandWordmark() {
   return (
-    <div className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amal-pink-light text-primary ring-1 ring-primary/15"
+    <div className="min-w-0">
+      <p
+        className="text-[19px] font-bold leading-tight tracking-tight"
+        style={{ color: APPLE_TOKENS.ink, fontFamily: APPLE_HEADING_FONT }}
       >
-        <Sparkles className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <p className={cn("font-serif-text font-extrabold leading-tight text-admin-ink", compact ? "text-base" : "text-lg")}>
-          أمل سناك
-        </p>
-        <p className="text-[11px] font-medium text-admin-muted">لوحة الإدارة</p>
-      </div>
+        أمل سناك
+      </p>
+      <p className="mt-0.5 text-[11px] font-medium" style={{ color: APPLE_TOKENS.muted }}>
+        لوحة الإدارة
+      </p>
     </div>
   )
 }
@@ -68,11 +66,16 @@ function PreviewNavList({
 }) {
   return (
     <>
-      <nav aria-label="أقسام الإدارة" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <nav aria-label="أقسام الإدارة" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {ADMIN_NAV_GROUPS.map(({ label, items }) => (
           <section key={label} aria-label={label}>
-            <h2 className="mb-1.5 px-3 text-[11px] font-bold text-admin-muted-2">{label}</h2>
-            <div className="space-y-1">
+            <h2
+              className="mb-2 px-3 text-[11px] font-semibold tracking-wide"
+              style={{ color: APPLE_TOKENS.mutedLight }}
+            >
+              {label}
+            </h2>
+            <div className="space-y-0.5">
               {items.map((item) => {
                 const href = navHref(item.href, basePath)
                 const current = isCurrent(pathname, href, basePath)
@@ -83,16 +86,18 @@ function PreviewNavList({
                     prefetch={false}
                     onClick={onNavigate}
                     aria-current={current ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
-                      current
-                        ? "bg-admin-ink text-white shadow-sm"
-                        : "text-admin-ink/85 hover:bg-admin-bg",
-                    )}
+                    className="flex min-h-[44px] items-center gap-3 rounded-[12px] px-3 text-[14px] transition-colors"
+                    style={{
+                      background: current ? APPLE_TOKENS.surfaceSoft : "transparent",
+                      color: current ? APPLE_TOKENS.ink : APPLE_TOKENS.muted,
+                      fontWeight: current ? 600 : 500,
+                    }}
                   >
                     <item.icon
                       aria-hidden="true"
-                      className={cn("size-4 shrink-0", current ? "text-amal-pink" : "text-admin-muted")}
+                      className="size-[18px] shrink-0"
+                      strokeWidth={current ? 2.1 : 1.75}
+                      style={{ color: current ? APPLE_TOKENS.berry : APPLE_TOKENS.muted }}
                     />
                     <span>{item.label}</span>
                   </Link>
@@ -103,12 +108,13 @@ function PreviewNavList({
         ))}
       </nav>
 
-      <div className="border-t border-admin-border-soft px-3 py-3">
+      <div className="border-t px-3 py-3" style={{ borderColor: APPLE_TOKENS.line }}>
         <Link
           href="/"
           prefetch={false}
           onClick={onNavigate}
-          className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-admin-muted transition-colors hover:bg-admin-bg hover:text-admin-ink"
+          className="flex min-h-[44px] items-center gap-2.5 rounded-[12px] px-3 text-[14px] font-medium transition-colors hover:bg-[#F5F5F7]"
+          style={{ color: APPLE_TOKENS.muted }}
         >
           <ArrowRight aria-hidden="true" className="size-4" />
           <span>عرض المتجر</span>
@@ -147,12 +153,20 @@ export function PreviewAdminShell({
     <PreviewDrawerContext.Provider value={{ open, openDrawer }}>
       <div
         dir="rtl"
-        className="min-h-dvh bg-admin-bg font-sans text-admin-ink xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]"
+        className="min-h-dvh xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]"
+        style={{
+          background: APPLE_TOKENS.canvas,
+          color: APPLE_TOKENS.ink,
+          fontFamily: APPLE_FONT,
+        }}
       >
         {/* Desktop Sidebar */}
-        <aside className="sticky top-0 hidden h-dvh flex-col border-e border-admin-border bg-white xl:flex">
-          <div className="border-b border-admin-border-soft px-4 py-4">
-            <BrandMark />
+        <aside
+          className="sticky top-0 hidden h-dvh flex-col border-e bg-white xl:flex"
+          style={{ borderColor: APPLE_TOKENS.line }}
+        >
+          <div className="border-b px-5 py-5" style={{ borderColor: APPLE_TOKENS.line }}>
+            <BrandWordmark />
           </div>
           <PreviewNavList basePath={basePath} pathname={pathname} />
         </aside>
@@ -162,12 +176,16 @@ export function PreviewAdminShell({
           {children}
         </div>
 
-        {/* Mobile Bottom Navigation Bar — iPhone thumb-optimized */}
+        {/* Native iOS Frosted Tab Bar */}
         <nav
           aria-label="التنقل السريع"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-admin-border bg-white/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(17,24,39,0.05)] backdrop-blur-md sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden"
+          style={{
+            background: APPLE_TOKENS.tabBarBg,
+            borderColor: APPLE_TOKENS.line,
+          }}
         >
-          <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+          <div className="mx-auto grid max-w-md grid-cols-4">
             {ADMIN_QUICK_LINKS.map((item) => {
               const href = navHref(item.href, basePath)
               const current = isCurrent(pathname, href, basePath)
@@ -177,21 +195,14 @@ export function PreviewAdminShell({
                   href={href}
                   prefetch={false}
                   aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[11px] font-bold transition-all active:scale-95",
-                    current
-                      ? "bg-amal-pink-light/70 text-primary"
-                      : "text-admin-muted hover:text-admin-ink",
-                  )}
+                  className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] transition-opacity active:opacity-60"
+                  style={{
+                    color: current ? APPLE_TOKENS.berry : APPLE_TOKENS.muted,
+                    fontWeight: current ? 600 : 500,
+                  }}
                 >
-                  {current ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0.5 h-1 w-6 rounded-full bg-primary"
-                    />
-                  ) : null}
-                  <item.icon aria-hidden="true" className="size-[19px]" strokeWidth={current ? 2.3 : 1.9} />
-                  <span>{item.label}</span>
+                  <item.icon aria-hidden="true" className="size-[21px]" strokeWidth={current ? 2.15 : 1.7} />
+                  <span className="leading-none">{item.label}</span>
                 </Link>
               )
             })}
@@ -200,10 +211,11 @@ export function PreviewAdminShell({
               aria-expanded={open}
               aria-haspopup="dialog"
               onClick={(event) => openDrawer(event.currentTarget)}
-              className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[11px] font-bold text-admin-muted transition-all hover:text-admin-ink active:scale-95"
+              className="flex min-h-[48px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-opacity active:opacity-60"
+              style={{ color: APPLE_TOKENS.muted }}
             >
-              <Menu aria-hidden="true" className="size-[19px]" strokeWidth={1.9} />
-              <span>المزيد</span>
+              <Menu aria-hidden="true" className="size-[21px]" strokeWidth={1.7} />
+              <span className="leading-none">المزيد</span>
             </button>
           </div>
         </nav>
@@ -219,19 +231,20 @@ export function PreviewAdminShell({
             event.preventDefault()
             opener.current.focus()
           }}
-          className="flex w-[min(86vw,20rem)] flex-col gap-0 border-admin-border bg-white p-0 pb-[env(safe-area-inset-bottom)] text-admin-ink sm:max-w-xs [&>button:last-child]:hidden"
+          className="flex w-[min(85vw,19.5rem)] flex-col gap-0 border-[#E8E8ED] bg-white p-0 pb-[env(safe-area-inset-bottom)] text-[#1D1D1F] sm:max-w-xs [&>button:last-child]:hidden"
+          style={{ fontFamily: APPLE_FONT }}
           dir="rtl"
         >
-          <div className="flex items-center justify-between border-b border-admin-border-soft px-4 py-4">
+          <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: APPLE_TOKENS.line }}>
             <SheetTitle className="sr-only">لوحة التحكم</SheetTitle>
-            <BrandMark compact />
+            <BrandWordmark />
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="إغلاق القائمة"
-              className="grid size-10 place-items-center rounded-full bg-admin-bg text-admin-ink transition-colors hover:bg-admin-header active:scale-95"
+              className="grid size-10 place-items-center rounded-full bg-[#F5F5F7] text-[#1D1D1F] transition-opacity active:opacity-60"
             >
-              <X aria-hidden="true" className="size-4" />
+              <X aria-hidden="true" className="size-4" strokeWidth={2} />
             </button>
           </div>
           <PreviewNavList basePath={basePath} pathname={pathname} onNavigate={() => setOpen(false)} />

@@ -3,13 +3,9 @@
 import {
   AlertCircle,
   Check,
-  CheckCheck,
   ChevronLeft,
   Clock3,
-  Flame,
-  MapPin,
   Printer,
-  StickyNote,
   Store,
   Truck,
 } from "lucide-react"
@@ -18,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import type { PrintFeedback } from "@/components/order-print-feedback"
 import {
+  APPLE_TOKENS,
   ORDER_STATUS_META,
   extractCompactScheduleLabel,
   formatRelativeArabicTime,
@@ -44,20 +41,19 @@ export function PreviewOrderStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-bold",
-        size === "sm" ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1 text-xs",
-        meta.badgeClass,
+        "inline-flex items-center gap-1.5 rounded-full font-semibold",
+        size === "sm" ? "px-2.5 py-0.5 text-[12px]" : "px-3 py-1 text-[12.5px]",
       )}
+      style={{
+        background: meta.tintBg,
+        color: meta.textColor,
+      }}
     >
-      <span className="relative flex size-1.5 items-center justify-center">
-        {status === "pending" ? (
-          <span
-            aria-hidden="true"
-            className={cn("absolute inline-flex size-full rounded-full opacity-75 motion-safe:animate-ping", meta.dotClass)}
-          />
-        ) : null}
-        <span aria-hidden="true" className={cn("relative inline-flex size-1.5 rounded-full", meta.dotClass)} />
-      </span>
+      <span
+        aria-hidden="true"
+        className="size-[6px] rounded-full"
+        style={{ background: meta.dotColor }}
+      />
       {meta.label}
     </span>
   )
@@ -85,114 +81,116 @@ export function PreviewOrderCard({
     <article
       aria-label={`الطلب #${order.orderNumber}`}
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-white text-admin-ink shadow-[0_1px_3px_rgba(17,24,39,0.04)] transition-all",
-        selected
-          ? "border-primary/60 ring-2 ring-primary/15"
-          : order.status === "pending"
-            ? "border-rose-200/80"
-            : "border-admin-border",
-        isDelivered && "bg-white/80 opacity-85",
+        "overflow-hidden rounded-[20px] bg-white transition-all",
+        isDelivered && "opacity-75",
       )}
+      style={{
+        border: selected
+          ? `1.5px solid ${APPLE_TOKENS.berry}`
+          : "1.5px solid transparent",
+        boxShadow: selected ? APPLE_TOKENS.cardShadowSelected : APPLE_TOKENS.cardShadow,
+      }}
     >
-      {/* RTL Start-Side (Right) Color Status Rail */}
-      <span
-        aria-hidden="true"
-        className={cn("absolute inset-y-0 start-0 w-1", meta.railClass)}
-      />
-
-      {/* Tappable Card Body — Opens Order Detail Sheet */}
+      {/* Tappable Card Body — Pure Whitespace + Typography Hierarchy */}
       <button
         type="button"
         onClick={() => onOpen(order)}
         aria-pressed={selected}
-        className="flex w-full min-w-0 flex-col gap-2.5 pe-3.5 ps-4 pt-3.5 pb-3 text-start transition-colors hover:bg-admin-bg/40 active:bg-admin-bg/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+        className="flex w-full min-w-0 flex-col px-5 pb-4 pt-4 text-start transition-colors active:bg-[#F5F5F7]/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
       >
-        {/* Row 1: Order # + Status Pill + Scheduled Time / Elapsed */}
+        {/* Row 1: Quiet Status Eyebrow + Time | Order # + Chevron */}
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span
-              dir="ltr"
-              className="font-admin-mono text-[17px] font-bold leading-none tabular-nums text-admin-ink"
-            >
-              #{order.orderNumber}
-            </span>
             <PreviewOrderStatusBadge status={order.status} />
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
             {schedule ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-admin-window-tint px-2 py-1 text-[11px] font-bold text-admin-window">
+              <span
+                className="inline-flex items-center gap-1 text-[12px] font-medium tabular-nums"
+                style={{ color: APPLE_TOKENS.muted }}
+              >
                 <Clock3 aria-hidden="true" className="size-3 shrink-0" />
-                <span className="tabular-nums">{schedule.timePart}</span>
+                <span>{schedule.timePart}</span>
               </span>
             ) : (
-              <span className="text-[11px] font-medium text-admin-muted">
+              <span className="text-[12px] font-normal" style={{ color: APPLE_TOKENS.mutedLight }}>
                 {formatRelativeArabicTime(order.createdAt)}
               </span>
             )}
-            <ChevronLeft aria-hidden="true" className="size-4 text-admin-muted-2" />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <span
+              dir="ltr"
+              className="font-admin-mono text-[13px] font-semibold tabular-nums"
+              style={{ color: APPLE_TOKENS.muted }}
+            >
+              #{order.orderNumber}
+            </span>
+            <ChevronLeft aria-hidden="true" className="size-4" style={{ color: APPLE_TOKENS.border }} />
           </div>
         </div>
 
-        {/* Row 2: Customer Name + Fulfillment Badge + Price */}
-        <div className="flex w-full items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="truncate text-[15px] font-bold text-admin-ink">
-              {order.customerName}
-            </span>
-            <span
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
-                isPickup
-                  ? "bg-admin-pickup-tint text-admin-pickup"
-                  : "bg-admin-delivery-tint text-admin-delivery",
-              )}
-            >
-              {isPickup ? (
-                <>
-                  <Store aria-hidden="true" className="size-3" />
-                  <span>استلام</span>
-                </>
-              ) : (
-                <>
-                  <Truck aria-hidden="true" className="size-3" />
-                  <span>توصيل</span>
-                  {order.customerAddress ? (
-                    <>
-                      <span aria-hidden="true" className="opacity-50">·</span>
-                      <span className="inline-flex items-center gap-0.5 max-w-[100px] truncate">
-                        <MapPin aria-hidden="true" className="size-2.5 shrink-0" />
-                        {order.customerAddress}
-                      </span>
-                    </>
-                  ) : null}
-                </>
-              )}
-            </span>
-          </div>
-
-          <span className="shrink-0 font-admin-mono text-[15px] font-bold tabular-nums text-admin-ink">
-            <PriceWithRiyalLogo value={order.total} iconClassName="text-admin-muted" />
+        {/* Row 2: Customer Name (Start) + Price (End) */}
+        <div className="mt-2.5 flex w-full items-baseline justify-between gap-3">
+          <h2
+            className="min-w-0 truncate font-sans text-[17px] font-semibold leading-snug"
+            style={{ color: APPLE_TOKENS.ink }}
+          >
+            {order.customerName}
+          </h2>
+          <span
+            className="shrink-0 text-[17px] font-semibold tabular-nums"
+            style={{ color: APPLE_TOKENS.ink }}
+          >
+            <PriceWithRiyalLogo value={order.total} iconClassName="opacity-70" />
           </span>
         </div>
 
-        {/* Row 3: Quick Items Snapshot + Kitchen Note Callout */}
-        <div className="flex w-full flex-col gap-1.5 rounded-xl bg-admin-bg/80 px-3 py-2">
+        {/* Row 3: Calm Logistics Line (No competing colored pills) */}
+        <p
+          className="mt-1 flex items-center gap-1.5 text-[13px] font-normal"
+          style={{ color: APPLE_TOKENS.muted }}
+        >
+          {isPickup ? (
+            <>
+              <Store aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.8} />
+              <span>استلام من المحل</span>
+            </>
+          ) : (
+            <>
+              <Truck aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.8} />
+              <span className="truncate">
+                توصيل{order.customerAddress ? ` · ${order.customerAddress}` : ""}
+              </span>
+            </>
+          )}
+        </p>
+
+        {/* Row 4: Single Crisp Hairline + Clean Items Snapshot */}
+        <div
+          className="mt-3.5 flex w-full flex-col gap-1.5 border-t pt-3"
+          style={{ borderColor: APPLE_TOKENS.line }}
+        >
           {previewItems.map((item, idx) => {
             const { tray } = parseStructuredSelections(item.selectedIngredients)
             return (
-              <div key={idx} className="flex items-baseline justify-between gap-2 text-[13px]">
-                <div className="flex min-w-0 items-baseline gap-1.5">
+              <div key={idx} className="flex items-baseline justify-between gap-3 text-[14px]">
+                <div className="flex min-w-0 items-baseline gap-2">
                   <span
                     dir="ltr"
-                    className="inline-flex shrink-0 items-center justify-center rounded-md bg-white px-1.5 py-0.5 font-admin-mono text-[11px] font-bold tabular-nums text-admin-ink ring-1 ring-admin-border-soft"
+                    className="shrink-0 font-admin-mono text-[13px] font-semibold tabular-nums"
+                    style={{ color: APPLE_TOKENS.muted }}
                   >
                     {item.quantity}×
                   </span>
-                  <span className="truncate font-semibold text-admin-ink/90">{item.name}</span>
+                  <span className="truncate font-medium" style={{ color: APPLE_TOKENS.ink }}>
+                    {item.name}
+                  </span>
                 </div>
                 {tray ? (
-                  <span className="shrink-0 rounded-md bg-amal-pink-light/70 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                  <span
+                    className="shrink-0 text-[12px] font-medium"
+                    style={{ color: APPLE_TOKENS.muted }}
+                  >
                     {tray.sizeLabel}{tray.pieces ? ` · ${tray.pieces} قطعة` : ""}
                   </span>
                 ) : null}
@@ -201,48 +199,47 @@ export function PreviewOrderCard({
           })}
 
           {remainingItems > 0 ? (
-            <p className="text-[11px] font-bold text-admin-muted">
-              + {remainingItems} {remainingItems === 1 ? "صنف إضافي" : "أصناف إضافية"} — اضغط للتفاصيل
+            <p className="text-[12px] font-medium" style={{ color: APPLE_TOKENS.muted }}>
+              + {remainingItems} {remainingItems === 1 ? "صنف إضافي" : "أصناف إضافية"}
             </p>
           ) : null}
 
           {order.notes ? (
-            <div className="mt-0.5 flex items-center gap-1.5 rounded-lg bg-admin-window-tint px-2 py-1 text-[11.5px] font-bold text-admin-window">
-              <StickyNote aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="truncate">ملاحظة: {order.notes}</span>
-            </div>
+            <p
+              className="mt-1 truncate text-[12.5px] font-medium"
+              style={{ color: APPLE_TOKENS.orange }}
+            >
+              ملاحظة: {order.notes}
+            </p>
           ) : null}
         </div>
       </button>
 
-      {/* Bottom Thumb-Friendly Action Bar: 1-Tap Status Advance + Prominent Print */}
-      <div className="flex items-center gap-2 border-t border-admin-border-soft bg-[#faf9f7] pe-3.5 ps-4 py-2">
+      {/* Clean Apple Dual-CTA Footer — No Separate Gray Box */}
+      <div className="flex items-center gap-2.5 px-5 pb-4 pt-0.5">
         {meta.nextStatus && meta.nextActionLabel ? (
           <button
             type="button"
             onClick={() => onStatusChange(order.id, meta.nextStatus!)}
-            className={cn(
-              "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-all",
-              meta.nextButtonClass,
-            )}
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[12px] px-4 text-[14px] font-semibold transition-all hover:opacity-92 active:scale-[0.98]"
+            style={{
+              background: meta.nextButtonBg,
+              color: meta.nextButtonText,
+            }}
           >
-            {order.status === "pending" ? (
-              <Flame aria-hidden="true" className="size-4 shrink-0" />
-            ) : order.status === "preparing" ? (
-              <Check aria-hidden="true" className="size-4 shrink-0" />
-            ) : (
-              <CheckCheck aria-hidden="true" className="size-4 shrink-0" />
-            )}
-            <span>{meta.nextActionLabel}</span>
+            {meta.nextActionLabel}
           </button>
         ) : (
           <button
             type="button"
             onClick={() => onOpen(order)}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-admin-border bg-white px-3 text-[13px] font-bold text-admin-muted transition-colors hover:bg-admin-bg"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[12px] px-4 text-[14px] font-semibold transition-opacity active:scale-[0.98]"
+            style={{
+              background: APPLE_TOKENS.surfaceSoft,
+              color: APPLE_TOKENS.muted,
+            }}
           >
-            <CheckCheck aria-hidden="true" className="size-4 text-emerald-600" />
-            <span>مكتمل · عرض التفاصيل</span>
+            عرض التفاصيل
           </button>
         )}
 
@@ -251,21 +248,26 @@ export function PreviewOrderCard({
           onClick={() => onPrint(order)}
           disabled={printing}
           aria-label={`طباعة الطلب #${order.orderNumber}`}
-          className={cn(
-            "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-4 text-[13px] font-bold transition-all active:scale-95 disabled:opacity-60",
-            printError
-              ? "border-rose-300 bg-rose-50 text-rose-700"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[12px] px-4 text-[14px] font-semibold transition-all active:scale-95 disabled:opacity-55"
+          style={{
+            background: printError
+              ? APPLE_TOKENS.berrySoft
               : printed
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-admin-ink/20 bg-white text-admin-ink shadow-[0_1px_1px_rgba(17,24,39,0.04)] hover:bg-admin-bg",
-          )}
+                ? APPLE_TOKENS.greenSoft
+                : APPLE_TOKENS.surfaceSoft,
+            color: printError
+              ? APPLE_TOKENS.berry
+              : printed
+                ? APPLE_TOKENS.green
+                : APPLE_TOKENS.ink,
+          }}
         >
           {printError ? (
-            <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
           ) : printed ? (
-            <Check aria-hidden="true" className="size-4 shrink-0" />
+            <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.2} />
           ) : (
-            <Printer aria-hidden="true" className="size-4 shrink-0" />
+            <Printer aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.9} />
           )}
           <span>
             {printing ? "جاري…" : printError ? "إعادة الطباعة" : printed ? "طُبع" : "طباعة"}
@@ -273,9 +275,17 @@ export function PreviewOrderCard({
         </button>
       </div>
 
-      {/* Inline Print Error Alert (if failed) */}
+      {/* Inline Print Error Notice */}
       {printFeedback?.status === "error" ? (
-        <div role="alert" className="border-t border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">
+        <div
+          role="alert"
+          className="border-t px-5 py-2.5 text-[12.5px] font-medium"
+          style={{
+            borderColor: APPLE_TOKENS.line,
+            background: APPLE_TOKENS.berrySoft,
+            color: APPLE_TOKENS.berry,
+          }}
+        >
           {printFeedback.message}
         </div>
       ) : null}

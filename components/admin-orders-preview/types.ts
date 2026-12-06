@@ -2,6 +2,38 @@ import type { Order } from "@/lib/data"
 import { TRAY_ITEMS, TRAY_REQUIRED, getTraySizeChipLabel } from "@/lib/tray-configurator"
 import { normalizeArabicDigits } from "@/lib/text"
 
+export const APPLE_FONT =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), var(--font-tajawal), sans-serif'
+
+export const APPLE_HEADING_FONT =
+  'var(--font-thmanyah-serif-text), -apple-system, BlinkMacSystemFont, "SF Pro Arabic", sans-serif'
+
+/**
+ * Locked Apple + Amal Snacks design tokens
+ * Calm #F5F5F7 canvas, pure #FFFFFF borderless elevated cards, #1D1D1F graphite ink,
+ * #6E6E73 muted ink, #E8E8ED hairlines, and restrained #C23862 Amal berry accent.
+ */
+export const APPLE_TOKENS = {
+  canvas: "#F5F5F7",
+  headerBg: "rgba(245, 245, 247, 0.86)",
+  tabBarBg: "rgba(255, 255, 255, 0.88)",
+  surface: "#FFFFFF",
+  surfaceSoft: "#F5F5F7",
+  ink: "#1D1D1F",
+  muted: "#6E6E73",
+  mutedLight: "#86868B",
+  line: "#E8E8ED",
+  border: "#D2D2D7",
+  berry: "#C23862",
+  berrySoft: "#FDF1F4",
+  orange: "#BF4800",
+  orangeSoft: "#FFF4ED",
+  green: "#1E6B45",
+  greenSoft: "#ECF6F0",
+  cardShadow: "0 2px 16px rgba(0, 0, 0, 0.035)",
+  cardShadowSelected: "0 4px 20px rgba(0, 0, 0, 0.07)",
+} as const
+
 export const ORDER_STATUS_FLOW: Order["status"][] = [
   "pending",
   "preparing",
@@ -12,54 +44,59 @@ export const ORDER_STATUS_FLOW: Order["status"][] = [
 export interface OrderStatusMeta {
   label: string
   shortLabel: string
-  railClass: string
-  badgeClass: string
-  dotClass: string
+  dotColor: string
+  textColor: string
+  tintBg: string
   nextStatus: Order["status"] | null
   nextActionLabel: string | null
-  nextButtonClass: string
+  nextButtonBg: string
+  nextButtonText: string
 }
 
 export const ORDER_STATUS_META: Record<Order["status"], OrderStatusMeta> = {
   pending: {
     label: "جديد",
     shortLabel: "جديد",
-    railClass: "bg-primary",
-    badgeClass: "border-rose-200/90 bg-rose-50 text-rose-700",
-    dotClass: "bg-primary",
+    dotColor: APPLE_TOKENS.berry,
+    textColor: APPLE_TOKENS.berry,
+    tintBg: APPLE_TOKENS.berrySoft,
     nextStatus: "preparing",
     nextActionLabel: "بدء التحضير",
-    nextButtonClass: "bg-admin-ink text-white hover:bg-admin-ink/90 active:scale-[0.99]",
+    nextButtonBg: APPLE_TOKENS.berry,
+    nextButtonText: "#FFFFFF",
   },
   preparing: {
     label: "قيد التحضير",
     shortLabel: "تحضير",
-    railClass: "bg-amber-500",
-    badgeClass: "border-amber-200/90 bg-amber-50 text-amber-800",
-    dotClass: "bg-amber-500",
+    dotColor: APPLE_TOKENS.orange,
+    textColor: APPLE_TOKENS.orange,
+    tintBg: APPLE_TOKENS.orangeSoft,
     nextStatus: "ready",
     nextActionLabel: "جاهز للتسليم",
-    nextButtonClass: "bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.99]",
+    nextButtonBg: APPLE_TOKENS.ink,
+    nextButtonText: "#FFFFFF",
   },
   ready: {
     label: "جاهز",
     shortLabel: "جاهز",
-    railClass: "bg-emerald-500",
-    badgeClass: "border-emerald-200/90 bg-emerald-50 text-emerald-800",
-    dotClass: "bg-emerald-500",
+    dotColor: APPLE_TOKENS.green,
+    textColor: APPLE_TOKENS.green,
+    tintBg: APPLE_TOKENS.greenSoft,
     nextStatus: "delivered",
     nextActionLabel: "تم التسليم",
-    nextButtonClass: "bg-admin-ink text-white hover:bg-admin-ink/90 active:scale-[0.99]",
+    nextButtonBg: APPLE_TOKENS.green,
+    nextButtonText: "#FFFFFF",
   },
   delivered: {
     label: "تم التسليم",
     shortLabel: "مكتمل",
-    railClass: "bg-stone-300",
-    badgeClass: "border-stone-200 bg-stone-100 text-stone-600",
-    dotClass: "bg-stone-400",
+    dotColor: APPLE_TOKENS.mutedLight,
+    textColor: APPLE_TOKENS.muted,
+    tintBg: APPLE_TOKENS.surfaceSoft,
     nextStatus: null,
     nextActionLabel: null,
-    nextButtonClass: "bg-stone-100 text-stone-600",
+    nextButtonBg: APPLE_TOKENS.surfaceSoft,
+    nextButtonText: APPLE_TOKENS.muted,
   },
 }
 
@@ -73,10 +110,6 @@ export function formatRelativeArabicTime(date: Date, nowMs = Date.now()): string
   return `منذ ${Math.floor(hours / 24)} ي`
 }
 
-/**
- * Extracts the concise time window part (e.g. "4:30 م") from a scheduledTime
- * string like "اليوم 6 ديسمبر - 4:30 م", falling back to the full label.
- */
 export function extractCompactScheduleLabel(scheduledTime: string | null): {
   timePart: string
   dayPart: string | null
@@ -137,8 +170,4 @@ export function parseStructuredSelections(selectedIngredients?: string[]): {
     tray: null,
     options: clean.map(parseOption),
   }
-}
-
-export function getTotalItemPieces(order: Order): number {
-  return order.items.reduce((sum, item) => sum + Math.max(1, item.quantity), 0)
 }

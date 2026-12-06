@@ -11,7 +11,7 @@ import { PreviewAdminMenuButton } from "@/components/admin-orders-preview/previe
 import { PreviewOrdersHeader, type StatusFilter } from "@/components/admin-orders-preview/preview-orders-header"
 import { PreviewOrdersWorkspace } from "@/components/admin-orders-preview/preview-orders-workspace"
 import { PreviewPrintTicketDialog } from "@/components/admin-orders-preview/preview-print-ticket-dialog"
-import { ORDER_STATUS_META } from "@/components/admin-orders-preview/types"
+import { APPLE_TOKENS, ORDER_STATUS_META } from "@/components/admin-orders-preview/types"
 
 const sampleDate = new Date("2026-12-06T10:00:00Z")
 const tabs = getOrderDayTabs(sampleDate)
@@ -302,23 +302,29 @@ export default function AdminOrdersPreview() {
   }
 
   return (
-    <div dir="rtl" className="min-h-dvh bg-admin-bg text-admin-ink">
-      {/* Incoming New Order Alert Pill */}
+    <div dir="rtl" className="min-h-dvh" style={{ background: APPLE_TOKENS.canvas, color: APPLE_TOKENS.ink }}>
+      {/* Incoming New Order Dynamic-Island-Style Alert Pill */}
       {incomingOrderToast ? (
         <div
           role="status"
-          className="fixed inset-x-4 top-3 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-admin-ink px-4 py-3 text-white shadow-xl motion-safe:animate-drop-in"
-          style={{ marginTop: "env(safe-area-inset-top)" }}
+          className="fixed inset-x-4 top-3 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-full px-4 py-2.5 text-white shadow-2xl motion-safe:animate-drop-in"
+          style={{
+            background: APPLE_TOKENS.ink,
+            marginTop: "env(safe-area-inset-top)",
+          }}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-white">
+            <span
+              className="grid size-8 shrink-0 place-items-center rounded-full text-white"
+              style={{ background: APPLE_TOKENS.berry }}
+            >
               <Bell aria-hidden="true" className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-extrabold leading-tight">
+              <p className="text-[13.5px] font-semibold leading-tight">
                 وصل طلب جديد <span dir="ltr" className="font-admin-mono">#{incomingOrderToast.orderNumber}</span>
               </p>
-              <p className="truncate text-xs text-white/75">{incomingOrderToast.customerName}</p>
+              <p className="truncate text-[12px] text-white/75">{incomingOrderToast.customerName}</p>
             </div>
           </div>
           <button
@@ -327,7 +333,8 @@ export default function AdminOrdersPreview() {
               setSelectedOrderId(incomingOrderToast.id)
               setIncomingOrderToast(null)
             }}
-            className="min-h-9 shrink-0 rounded-xl bg-white px-3 text-xs font-extrabold text-admin-ink transition-opacity hover:opacity-90"
+            className="min-h-[36px] shrink-0 rounded-full bg-white px-3.5 text-[12.5px] font-semibold transition-opacity hover:opacity-90"
+            style={{ color: APPLE_TOKENS.ink }}
           >
             فتح الطلب
           </button>
@@ -359,20 +366,21 @@ export default function AdminOrdersPreview() {
       />
 
       {/* Main Orders Feed */}
-      <main className="mx-auto max-w-[1280px] px-4 pb-10 pt-4 sm:px-8">
+      <main className="mx-auto max-w-[1280px] px-4 pb-12 pt-5 sm:px-8">
         {queue.loading ? (
-          <div className="space-y-3" aria-busy="true" aria-label="جاري تحميل الطلبات">
+          <div className="space-y-3.5" aria-busy="true" aria-label="جاري تحميل الطلبات">
             {[1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-44 animate-pulse rounded-2xl border border-admin-border-soft bg-white p-4"
+                className="h-44 animate-pulse rounded-[20px] bg-white p-5"
+                style={{ boxShadow: APPLE_TOKENS.cardShadow }}
               >
                 <div className="flex justify-between">
-                  <div className="h-5 w-24 rounded-lg bg-admin-bg" />
-                  <div className="h-5 w-16 rounded-lg bg-admin-bg" />
+                  <div className="h-5 w-20 rounded-full bg-[#F5F5F7]" />
+                  <div className="h-5 w-14 rounded-full bg-[#F5F5F7]" />
                 </div>
-                <div className="mt-3 h-4 w-44 rounded bg-admin-bg" />
-                <div className="mt-3 h-14 w-full rounded-xl bg-admin-bg" />
+                <div className="mt-3.5 h-5 w-44 rounded-lg bg-[#F5F5F7]" />
+                <div className="mt-4 h-12 w-full rounded-xl bg-[#F5F5F7]" />
               </div>
             ))}
           </div>
@@ -406,13 +414,14 @@ export default function AdminOrdersPreview() {
         )}
       </main>
 
-      {/* Status Update Confirmation Toast with 1-Tap Undo (list view) */}
+      {/* Status Update Confirmation Pill with 1-Tap Undo (list view) */}
       {statusToast && !selectedOrderId ? (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-admin-ink px-4 py-3 text-white shadow-xl sm:bottom-6"
+          className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-full px-4 py-2.5 text-white shadow-xl sm:bottom-6"
+          style={{ background: APPLE_TOKENS.ink }}
         >
-          <div className="flex min-w-0 items-center gap-2 text-xs font-bold">
+          <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
             <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-emerald-400" />
             <span className="truncate">
               تم تحديث <span dir="ltr" className="font-admin-mono">#{statusToast.orderNumber}</span> إلى{" "}
@@ -422,7 +431,7 @@ export default function AdminOrdersPreview() {
           <button
             type="button"
             onClick={handleUndoStatus}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-white/15 px-2.5 text-xs font-bold text-white transition-colors hover:bg-white/25"
+            className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 text-[12px] font-semibold text-white transition-colors hover:bg-white/25"
           >
             <Undo2 aria-hidden="true" className="size-3.5" />
             <span>تراجع</span>

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import AdminOrdersPage from "./page"
 import type { Order } from "@/lib/data"
 import { fetchAdminOrderPage, fetchFailedOrders } from "@/lib/orders"
@@ -32,6 +32,8 @@ const first: Order = {
   createdAt: new Date(),
 }
 const second = { ...first, id: "second", orderNumber: 102, customerName: "العميل الثاني" }
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe("order print feedback", () => {
   it("prevents repeated print taps and keeps concurrent results and retries with each order", async () => {
@@ -88,4 +90,20 @@ describe("order print feedback", () => {
     expect(firstDetails.getByRole("status")).toHaveTextContent("تم إرسال الطلب إلى الطابعة")
     expect(printOrder).toHaveBeenCalledTimes(3)
   })
+})
+
+it("shows the scheduled time and status in the queue and opens details beside it on desktop", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  const scheduled = { ...first, status: "preparing" as const, scheduledTime: "اليوم 6 ديسمبر - 5:00 م" }
+  vi.mocked(fetchAdminOrderPage).mockResolvedValue({ orders: [scheduled, second], count: 2 })
+  vi.mocked(fetchFailedOrders).mockResolvedValue([])
+  render(<AdminOrdersPage />)
+
+  const order = within(await screen.findByRole("article", { name: "الطلب #101" }))
+  expect(order.getByText("قيد التحضير")).toBeVisible()
+  expect(order.getByText(scheduled.scheduledTime)).toBeVisible()
+  fireEvent.click(order.getByRole("button", { name: /العميل الأول/ }))
+  expect(screen.getByRole("complementary", { name: "تفاصيل الطلب #101" })).toBeVisible()
+  expect(screen.getByRole("article", { name: "الطلب #102" })).toBeVisible()
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 })

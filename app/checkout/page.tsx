@@ -275,6 +275,14 @@ function normalizeMakingTimeMinutes(value: number): number {
   return value;
 }
 
+function CheckoutLoading() {
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-background p-6 text-center text-sm text-muted-foreground" dir="rtl">
+      <p role="status">جاري تحميل السلة…</p>
+    </main>
+  );
+}
+
 function CheckoutContent() {
   const menuReturnHref = useMenuReturnHref()
   const searchParams = useSearchParams();
@@ -294,7 +302,7 @@ function CheckoutContent() {
   };
 
   const router = useRouter();
-  const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart, removeItem } =
+  const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart, removeItem, storageReady } =
     useCart();
   const { areas: deliveryAreas, loading: loadingDeliveryAreas } = useDeliveryAreas();
   const { config: discountConfig } = useDiscountConfig();
@@ -1015,6 +1023,8 @@ function CheckoutContent() {
     }
   };
 
+  if (!storageReady) return <CheckoutLoading />;
+
   if (items.length === 0) {
     if (savedMobileWhatsAppUrl) {
       return (
@@ -1119,7 +1129,7 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<CheckoutLoading />}>
       <CheckoutContent />
     </Suspense>
   );

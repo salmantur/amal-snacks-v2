@@ -2,19 +2,11 @@
 
 import { useState } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { Check, Copy, Download, Phone, Printer, RotateCcw, X } from "lucide-react"
+import { Calendar, Check, Clock3, Copy, Download, Phone, Printer, X } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { OrderPrintFeedback, type PrintFeedback } from "@/components/order-print-feedback"
-import { PreviewOrderStatusLabel } from "./preview-order-card"
-import {
-  APPLE_FONT,
-  ORDER_STATUS_FLOW,
-  ORDER_STATUS_META,
-  formatRelativeArabicTime,
-  getThemedStatusColors,
-  parseStructuredSelections,
-} from "./types"
+import { APPLE_FONT, getOrderDayAndTime, parseStructuredSelections } from "./types"
 import { useAdminVariation } from "./variations"
 
 interface PreviewOrderDetailSheetProps {
@@ -23,9 +15,6 @@ interface PreviewOrderDetailSheetProps {
   onClose: () => void
   onPrint: (order: Order) => void
   onInvoice: (order: Order) => void
-  onStatusChange: (orderId: string, nextStatus: Order["status"]) => void
-  undoState?: { previousStatus: Order["status"]; nextStatus: Order["status"] } | null
-  onUndoStatus?: () => void
   printFeedback?: PrintFeedback
 }
 
@@ -35,9 +24,6 @@ export function PreviewOrderDetailSheet({
   onClose,
   onPrint,
   onInvoice,
-  onStatusChange,
-  undoState,
-  onUndoStatus,
   printFeedback,
 }: PreviewOrderDetailSheetProps) {
   const { theme } = useAdminVariation()
@@ -45,9 +31,8 @@ export function PreviewOrderDetailSheet({
 
   if (!order) return null
 
-  const meta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.pending
-  const colors = getThemedStatusColors(order.status, theme)
   const isPickup = order.orderType === "pickup"
+  const { dayLabel, timeLabel, isScheduled } = getOrderDayAndTime(order.scheduledTime, order.createdAt)
   const printing = printFeedback?.status === "printing"
   const printed = printFeedback?.status === "sent"
   const hasPhone = Boolean(order.customerPhone?.trim())
@@ -79,30 +64,36 @@ export function PreviewOrderDetailSheet({
         />
       ) : null}
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            dir="ltr"
-            className="font-admin-mono text-[20px] font-bold leading-none tabular-nums"
-            style={{ color: theme.ink }}
-          >
-            #{order.orderNumber}
-          </span>
-          <PreviewOrderStatusLabel status={order.status} />
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-2.5">
+            <span
+              dir="ltr"
+              className="font-admin-mono text-[20px] font-bold leading-none tabular-nums"
+              style={{ color: theme.ink }}
+            >
+              #{order.orderNumber}
+            </span>
+            <span
+              className="text-[13.5px] font-semibold tabular-nums"
+              style={{ color: theme.id === "warm" ? theme.accent : theme.ink }}
+            >
+              {timeLabel}
+            </span>
+          </div>
+          <p className="mt-1 text-[12px]" style={{ color: theme.muted }}>
+            {dayLabel}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px]" style={{ color: theme.mutedLight }}>
-            {formatRelativeArabicTime(order.createdAt)}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="إغلاق تفاصيل الطلب"
-            className="grid size-8 place-items-center rounded-full transition-opacity active:opacity-55"
-            style={{ background: theme.surfaceSoft, color: theme.muted }}
-          >
-            <X aria-hidden="true" className="size-4" strokeWidth={2} />
-          </button>
-        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="إغلاق تفاصيل الطلب"
+          className="grid size-8 shrink-0 place-items-center rounded-full transition-opacity active:opacity-55"
+          style={{ background: theme.surfaceSoft, color: theme.muted }}
+        >
+          <X aria-hidden="true" className="size-4" strokeWidth={2} />
+        </button>
       </div>
     </div>
   )
@@ -112,71 +103,39 @@ export function PreviewOrderDetailSheet({
       className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4"
       style={{ background: theme.surface }}
     >
-      {/* 1. Native iOS Segmented Status Control */}
-      <section aria-label="حالة الطلب">
+      {/* 1. Prominent Day & Time Summary */}
+      <section
+        aria-label="وقت ويوم الطلب"
+        className="grid grid-cols-2 gap-2.5"
+      >
         <div
-          className="grid grid-cols-4 gap-1 rounded-[12px] p-1"
+          className="rounded-[14px] px-3.5 py-3"
           style={{ background: theme.surfaceSoft }}
         >
-          {ORDER_STATUS_FLOW.map((statusKey) => {
-            const stepMeta = ORDER_STATUS_META[statusKey]
-            const stepColors = getThemedStatusColors(statusKey, theme)
-            const active = order.status === statusKey
-            return (
-              <button
-                key={statusKey}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onStatusChange(order.id, statusKey)}
-                className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-[9px] px-1 text-[12.5px] transition-all active:scale-[0.97]"
-                style={{
-                  background: active
-                    ? theme.isDark
-                      ? "#3A3A3C"
-                      : "#FFFFFF"
-                    : "transparent",
-                  color: active ? theme.ink : theme.muted,
-                  fontWeight: active ? 600 : 500,
-                  boxShadow: active && !theme.isDark ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-[5px] rounded-full"
-                  style={{ background: stepColors.dotColor, opacity: active ? 1 : 0.45 }}
-                />
-                <span>{stepMeta.shortLabel}</span>
-              </button>
-            )
-          })}
+          <p className="flex items-center gap-1.5 text-[11.5px] font-medium" style={{ color: theme.muted }}>
+            <Calendar aria-hidden="true" className="size-3.5" />
+            <span>اليوم</span>
+          </p>
+          <p className="mt-1 text-[14px] font-semibold" style={{ color: theme.ink }}>
+            {dayLabel}
+          </p>
         </div>
 
-        {undoState && onUndoStatus ? (
-          <div
-            role="status"
-            className="mt-2 flex items-center justify-between gap-2 rounded-[12px] px-3.5 py-2 text-[12.5px] font-medium"
-            style={{
-              background: theme.isDark ? "#F5F5F7" : theme.ink,
-              color: theme.isDark ? "#000000" : "#FFFFFF",
-            }}
-          >
-            <span>تم التحديث إلى {ORDER_STATUS_META[undoState.nextStatus].label}</span>
-            <button
-              type="button"
-              onClick={onUndoStatus}
-              className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold"
-              style={{
-                background: theme.isDark ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.16)",
-              }}
-            >
-              <RotateCcw aria-hidden="true" className="size-3" />
-              <span>تراجع</span>
-            </button>
-          </div>
-        ) : null}
+        <div
+          className="rounded-[14px] px-3.5 py-3"
+          style={{ background: theme.surfaceSoft }}
+        >
+          <p className="flex items-center gap-1.5 text-[11.5px] font-medium" style={{ color: theme.muted }}>
+            <Clock3 aria-hidden="true" className="size-3.5" />
+            <span>{isScheduled ? "وقت الطلب" : "وقت الاستقبال"}</span>
+          </p>
+          <p className="mt-1 text-[14px] font-semibold tabular-nums" style={{ color: theme.ink }}>
+            {timeLabel}
+          </p>
+        </div>
       </section>
 
-      {/* 2. Kitchen Note */}
+      {/* 2. Kitchen Note (if present) */}
       {order.notes ? (
         <div
           className="rounded-[14px] px-4 py-3"
@@ -261,13 +220,6 @@ export function PreviewOrderDetailSheet({
           <span style={{ color: theme.muted }}>{isPickup ? "استلام من المحل" : "توصيل"}</span>
           <span className="truncate font-medium" style={{ color: theme.ink }}>
             {isPickup ? "فرع أمل سناك" : order.customerAddress || "—"}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
-          <span style={{ color: theme.muted }}>الموعد</span>
-          <span className="font-medium tabular-nums" style={{ color: theme.ink }}>
-            {order.scheduledTime || "بدون موعد محدد"}
           </span>
         </div>
       </section>
@@ -372,22 +324,11 @@ export function PreviewOrderDetailSheet({
         </div>
       </section>
 
-      {/* Quiet Secondary Link + Print Status */}
-      <div className="flex flex-col gap-2">
-        <OrderPrintFeedback feedback={printFeedback} />
-        <button
-          type="button"
-          onClick={() => onInvoice(order)}
-          className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 text-[13px] font-medium transition-opacity active:opacity-55"
-          style={{ color: theme.muted }}
-        >
-          <Download aria-hidden="true" className="size-3.5" />
-          <span>تحميل الفاتورة PDF</span>
-        </button>
-      </div>
+      <OrderPrintFeedback feedback={printFeedback} />
     </div>
   )
 
+  /* Clean Apple Sticky Dual-CTA Footer: Primary Print + Secondary Invoice */
   const stickyFooter = (
     <div
       className="shrink-0 border-t px-5 pt-3 backdrop-blur-xl"
@@ -398,49 +339,50 @@ export function PreviewOrderDetailSheet({
       }}
     >
       <div className="flex items-center gap-2.5">
-        {meta.nextStatus && meta.nextActionLabel ? (
-          <button
-            type="button"
-            onClick={() => onStatusChange(order.id, meta.nextStatus!)}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-[14px] px-4 text-[15px] font-semibold transition-opacity active:opacity-80"
-            style={{
-              background: colors.sheetCtaBg,
-              color: colors.sheetCtaText,
-            }}
-          >
-            {meta.nextActionLabel}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onStatusChange(order.id, "pending")}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-[14px] px-4 text-[15px] font-semibold transition-opacity active:opacity-75"
-            style={{
-              background: theme.surfaceSoft,
-              color: theme.ink,
-            }}
-          >
-            <RotateCcw aria-hidden="true" className="size-4" />
-            <span>إعادة فتح</span>
-          </button>
-        )}
-
         <button
           type="button"
           onClick={() => onPrint(order)}
           disabled={printing}
-          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-5 text-[15px] font-semibold transition-opacity active:opacity-70 disabled:opacity-50"
+          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[14px] px-4 text-[15px] font-semibold transition-opacity active:opacity-80 disabled:opacity-50"
           style={{
-            background: printed ? theme.greenSoft : theme.surfaceSoft,
-            color: printed ? theme.green : theme.ink,
+            background: printed
+              ? theme.green
+              : theme.id === "warm"
+                ? theme.accent
+                : theme.isDark
+                  ? "#F5F5F7"
+                  : theme.ink,
+            color:
+              printed
+                ? theme.isDark
+                  ? "#000000"
+                  : "#FFFFFF"
+                : theme.id === "warm"
+                  ? "#FFFFFF"
+                  : theme.isDark
+                    ? "#000000"
+                    : "#FFFFFF",
           }}
         >
           {printed ? (
-            <Check aria-hidden="true" className="size-4" strokeWidth={2.1} />
+            <Check aria-hidden="true" className="size-4" strokeWidth={2.2} />
           ) : (
-            <Printer aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            <Printer aria-hidden="true" className="size-4" strokeWidth={1.9} />
           )}
-          <span>{printing ? "جاري…" : printed ? "طُبع" : "طباعة"}</span>
+          <span>{printing ? "جاري الطباعة…" : printed ? "تمت الطباعة" : "طباعة"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onInvoice(order)}
+          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-[14px] px-4 text-[14.5px] font-semibold transition-opacity active:opacity-70"
+          style={{
+            background: theme.surfaceSoft,
+            color: theme.ink,
+          }}
+        >
+          <Download aria-hidden="true" className="size-4" strokeWidth={1.8} />
+          <span>الفاتورة</span>
         </button>
       </div>
     </div>

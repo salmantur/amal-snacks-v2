@@ -26,11 +26,7 @@ interface PreviewOrdersWorkspaceProps {
   selectedOrderId: string | null
   onSelectOrder: (order: Order | null) => void
   onPrint: (order: Order) => void
-  onStatusChange: (orderId: string, nextStatus: Order["status"]) => void
-  undoToast?: { orderId: string; previousStatus: Order["status"]; nextStatus: Order["status"] } | null
-  onUndoStatus?: () => void
   printFeedback: Partial<Record<string, PrintFeedback>>
-  splitCompleted?: boolean
   emptyMessage?: string
   onResetFilters?: () => void
 }
@@ -40,12 +36,8 @@ export function PreviewOrdersWorkspace({
   selectedOrderId,
   onSelectOrder,
   onPrint,
-  onStatusChange,
-  undoToast,
-  onUndoStatus,
   printFeedback,
-  splitCompleted = true,
-  emptyMessage = "لا توجد طلبات مطابقة",
+  emptyMessage = "لا توجد طلبات في هذا اليوم",
   onResetFilters,
 }: PreviewOrdersWorkspaceProps) {
   const { theme } = useAdminVariation()
@@ -60,9 +52,6 @@ export function PreviewOrdersWorkspace({
     if (!desktop) onSelectOrder(null)
     setInvoiceOrder(order)
   }
-
-  const activeOrders = splitCompleted ? orders.filter((o) => o.status !== "delivered") : orders
-  const deliveredOrders = splitCompleted ? orders.filter((o) => o.status === "delivered") : []
 
   if (orders.length === 0) {
     return (
@@ -101,66 +90,44 @@ export function PreviewOrdersWorkspace({
     )
   }
 
-  const renderOrdersGroup = (group: Order[]) => {
-    if (theme.layout === "inset-list") {
-      return (
-        <div
-          className="divide-y overflow-hidden"
-          style={{
-            background: theme.surface,
-            borderRadius: theme.cardRadius,
-            borderColor: theme.line,
-            boxShadow: theme.cardShadow,
-          }}
-        >
-          {group.map((order) => (
-            <PreviewOrderInsetRow
-              key={order.id}
-              order={order}
-              selected={selectedOrder?.id === order.id}
-              onOpen={onSelectOrder}
-              onPrint={onPrint}
-              onStatusChange={onStatusChange}
-              printFeedback={printFeedback[order.id]}
-            />
-          ))}
-        </div>
-      )
-    }
-
-    return (
-      <div className="space-y-3">
-        {group.map((order) => (
-          <PreviewOrderCard
-            key={order.id}
-            order={order}
-            selected={selectedOrder?.id === order.id}
-            onOpen={onSelectOrder}
-            onPrint={onPrint}
-            onStatusChange={onStatusChange}
-            printFeedback={printFeedback[order.id]}
-          />
-        ))}
-      </div>
-    )
-  }
-
   return (
     <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-      <section aria-label="قائمة الطلبات" className="min-w-0 space-y-4">
-        {activeOrders.length > 0 ? renderOrdersGroup(activeOrders) : null}
-
-        {deliveredOrders.length > 0 ? (
-          <div className="pt-2">
-            <div className="mb-2.5 flex items-center gap-3 px-1">
-              <span className="text-[12px] font-semibold" style={{ color: theme.muted }}>
-                مكتملة ({deliveredOrders.length})
-              </span>
-              <span aria-hidden="true" className="h-px flex-1" style={{ background: theme.line }} />
-            </div>
-            {renderOrdersGroup(deliveredOrders)}
+      <section aria-label="قائمة الطلبات" className="min-w-0">
+        {theme.layout === "inset-list" ? (
+          <div
+            className="divide-y overflow-hidden"
+            style={{
+              background: theme.surface,
+              borderRadius: theme.cardRadius,
+              borderColor: theme.line,
+              boxShadow: theme.cardShadow,
+            }}
+          >
+            {orders.map((order) => (
+              <PreviewOrderInsetRow
+                key={order.id}
+                order={order}
+                selected={selectedOrder?.id === order.id}
+                onOpen={onSelectOrder}
+                onPrint={onPrint}
+                printFeedback={printFeedback[order.id]}
+              />
+            ))}
           </div>
-        ) : null}
+        ) : (
+          <div className="space-y-3">
+            {orders.map((order) => (
+              <PreviewOrderCard
+                key={order.id}
+                order={order}
+                selected={selectedOrder?.id === order.id}
+                onOpen={onSelectOrder}
+                onPrint={onPrint}
+                printFeedback={printFeedback[order.id]}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {selectedOrder ? (
@@ -171,13 +138,6 @@ export function PreviewOrdersWorkspace({
           onClose={() => onSelectOrder(null)}
           onPrint={onPrint}
           onInvoice={openInvoice}
-          onStatusChange={onStatusChange}
-          undoState={
-            undoToast && undoToast.orderId === selectedOrder.id
-              ? { previousStatus: undoToast.previousStatus, nextStatus: undoToast.nextStatus }
-              : null
-          }
-          onUndoStatus={onUndoStatus}
           printFeedback={printFeedback[selectedOrder.id]}
         />
       ) : (
@@ -200,7 +160,7 @@ export function PreviewOrdersWorkspace({
             اختر طلبًا لعرض تفاصيله
           </p>
           <p className="text-[13px]" style={{ color: theme.muted }}>
-            لتغيير الحالة أو طباعة تذكرة المطبخ مباشرة
+            لعرض الأصناف أو طباعة تذكرة المطبخ
           </p>
         </aside>
       )}

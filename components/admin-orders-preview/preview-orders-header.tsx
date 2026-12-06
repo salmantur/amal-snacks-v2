@@ -2,12 +2,8 @@
 
 import { useRef, useState, type ReactNode } from "react"
 import { AlertTriangle, Plus, RefreshCw, Search, WifiOff, X } from "lucide-react"
-import type { Order } from "@/lib/data"
 import { cn } from "@/lib/utils"
-import { getThemedStatusColors, ORDER_STATUS_FLOW, ORDER_STATUS_META } from "./types"
 import { AdminVariationSwitcher, useAdminVariation } from "./variations"
-
-export type StatusFilter = "all" | Order["status"]
 
 interface PreviewOrdersHeaderProps {
   tabs: { key: string; label: string }[]
@@ -320,101 +316,5 @@ export function PreviewOrdersHeader({
         </div>
       ) : null}
     </header>
-  )
-}
-
-export function PreviewStatusFilterBar({
-  statusFilter,
-  onSelectStatusFilter,
-  statusCounts,
-}: {
-  statusFilter: StatusFilter
-  onSelectStatusFilter: (status: StatusFilter) => void
-  statusCounts: Record<StatusFilter, number>
-}) {
-  const { theme } = useAdminVariation()
-
-  return (
-    <div
-      role="tablist"
-      aria-label="تصفية حسب الحالة"
-      className="-mx-4 mb-3 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
-    >
-      <MinimalStatusTab
-        active={statusFilter === "all"}
-        label="الكل"
-        count={statusCounts.all}
-        activeColor={theme.ink}
-        mutedColor={theme.mutedLight}
-        underlineColor={theme.id === "warm" ? theme.accent : theme.ink}
-        onClick={() => onSelectStatusFilter("all")}
-      />
-      {ORDER_STATUS_FLOW.map((status) => {
-        const meta = ORDER_STATUS_META[status]
-        const colors = getThemedStatusColors(status, theme)
-        return (
-          <MinimalStatusTab
-            key={status}
-            active={statusFilter === status}
-            label={meta.shortLabel}
-            ariaLabel={meta.label}
-            count={statusCounts[status]}
-            dotColor={colors.dotColor}
-            activeColor={theme.ink}
-            mutedColor={theme.mutedLight}
-            underlineColor={theme.id === "warm" ? theme.accent : theme.ink}
-            onClick={() => onSelectStatusFilter(status)}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
-function MinimalStatusTab({
-  active,
-  label,
-  ariaLabel,
-  count,
-  dotColor,
-  activeColor,
-  mutedColor,
-  underlineColor,
-  onClick,
-}: {
-  active: boolean
-  label: string
-  ariaLabel?: string
-  count: number
-  dotColor?: string
-  activeColor: string
-  mutedColor: string
-  underlineColor: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      aria-label={ariaLabel ? `${ariaLabel} ${count}` : undefined}
-      onClick={onClick}
-      className="flex min-h-[36px] shrink-0 items-center gap-1.5 border-b-2 pb-1.5 text-[13px] transition-colors"
-      style={{
-        color: active ? activeColor : mutedColor,
-        fontWeight: active ? 600 : 400,
-        borderColor: active ? underlineColor : "transparent",
-      }}
-    >
-      {dotColor ? (
-        <span
-          aria-hidden="true"
-          className="size-[6px] rounded-full"
-          style={{ background: dotColor, opacity: active || count > 0 ? 1 : 0.4 }}
-        />
-      ) : null}
-      <span>{label}</span>
-      <span className="font-admin-mono text-[11.5px] tabular-nums opacity-70">{count}</span>
-    </button>
   )
 }

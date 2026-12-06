@@ -1,17 +1,11 @@
 "use client"
 
-import { AlertCircle, Check, ChevronLeft, Printer } from "lucide-react"
+import { AlertCircle, Calendar, Check, ChevronLeft, Clock3, Printer } from "lucide-react"
 import type { Order } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import type { PrintFeedback } from "@/components/order-print-feedback"
-import {
-  ORDER_STATUS_META,
-  extractCompactScheduleLabel,
-  formatRelativeArabicTime,
-  getThemedStatusColors,
-  parseStructuredSelections,
-} from "./types"
+import { getOrderDayAndTime, parseStructuredSelections } from "./types"
 import { useAdminVariation } from "./variations"
 
 interface PreviewOrderCardProps {
@@ -19,46 +13,23 @@ interface PreviewOrderCardProps {
   selected: boolean
   onOpen: (order: Order) => void
   onPrint: (order: Order) => void
-  onStatusChange: (orderId: string, nextStatus: Order["status"]) => void
   printFeedback?: PrintFeedback
-}
-
-export function PreviewOrderStatusLabel({ status }: { status: Order["status"] }) {
-  const { theme } = useAdminVariation()
-  const meta = ORDER_STATUS_META[status] ?? ORDER_STATUS_META.pending
-  const colors = getThemedStatusColors(status, theme)
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold"
-      style={{ color: colors.textColor }}
-    >
-      <span
-        aria-hidden="true"
-        className="size-[6px] rounded-full"
-        style={{ background: colors.dotColor }}
-      />
-      {meta.label}
-    </span>
-  )
 }
 
 /**
  * Variation 1 (Apple Minimal), Variation 3 (Amal Warm Editorial), Variation 4 (Apple Pro Dark)
+ * Pure focus on order time, day, customer, items, and 1-tap Print — zero status clutter.
  */
 export function PreviewOrderCard({
   order,
   selected,
   onOpen,
   onPrint,
-  onStatusChange,
   printFeedback,
 }: PreviewOrderCardProps) {
   const { theme } = useAdminVariation()
-  const meta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.pending
-  const colors = getThemedStatusColors(order.status, theme)
   const isPickup = order.orderType === "pickup"
-  const isDelivered = order.status === "delivered"
-  const schedule = extractCompactScheduleLabel(order.scheduledTime)
+  const { dayLabel, timeLabel } = getOrderDayAndTime(order.scheduledTime, order.createdAt)
   const printing = printFeedback?.status === "printing"
   const printed = printFeedback?.status === "sent"
   const printError = printFeedback?.status === "error"
@@ -71,7 +42,7 @@ export function PreviewOrderCard({
   return (
     <article
       aria-label={`الطلب #${order.orderNumber}`}
-      className={cn("overflow-hidden transition-all", isDelivered && "opacity-70")}
+      className="overflow-hidden transition-all"
       style={{
         background: theme.surface,
         borderRadius: theme.cardRadius,
@@ -88,18 +59,25 @@ export function PreviewOrderCard({
         aria-pressed={selected}
         className="flex w-full min-w-0 flex-col px-4 pb-3 pt-3.5 text-start transition-opacity active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
       >
-        {/* Row 1: Quiet Status + Time | #OrderNumber + Chevron */}
+        {/* Row 1: Order Time & Day | #OrderNumber + Chevron */}
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <PreviewOrderStatusLabel status={order.status} />
+            <span
+              className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums"
+              style={{ color: theme.id === "warm" ? theme.accent : theme.ink }}
+            >
+              <Clock3 aria-hidden="true" className="size-3.5 shrink-0 opacity-75" strokeWidth={1.9} />
+              <span>{timeLabel}</span>
+            </span>
             <span aria-hidden="true" className="text-[11px]" style={{ color: theme.border }}>
               ·
             </span>
             <span
-              className="truncate text-[12px] font-normal tabular-nums"
+              className="inline-flex min-w-0 items-center gap-1 truncate text-[12.5px] font-normal"
               style={{ color: theme.muted }}
             >
-              {schedule ? schedule.timePart : formatRelativeArabicTime(order.createdAt)}
+              <Calendar aria-hidden="true" className="size-3 shrink-0 opacity-70" strokeWidth={1.8} />
+              <span className="truncate">{dayLabel}</span>
             </span>
           </div>
 
@@ -115,8 +93,8 @@ export function PreviewOrderCard({
           </div>
         </div>
 
-        {/* Row 2: Customer Name + Price */}
-        <div className="mt-1.5 flex w-full items-baseline justify-between gap-3">
+        {/* Row 2: Customer Name + Total */}
+        <div className="mt-2 flex w-full items-baseline justify-between gap-3">
           <h2
             className="min-w-0 truncate text-[16px] font-semibold leading-snug"
             style={{
@@ -134,7 +112,7 @@ export function PreviewOrderCard({
           </span>
         </div>
 
-        {/* Row 3: Single Calm Summary Line */}
+        {/* Row 3: Single Calm Summary Line (Fulfillment + Lead Item) */}
         <p
           className="mt-1 truncate text-[13px] font-normal leading-normal"
           style={{ color: theme.muted }}
@@ -152,7 +130,7 @@ export function PreviewOrderCard({
           ) : null}
         </p>
 
-        {/* Optional Note */}
+        {/* Optional Kitchen Note */}
         {order.notes ? (
           <p
             className="mt-1 truncate text-[12px] font-medium"
@@ -163,31 +141,19 @@ export function PreviewOrderCard({
         ) : null}
       </button>
 
-      {/* Whisper-Clean Action Strip */}
+      {/* Whisper-Clean Footer: Open Details + Print */}
       <div
         className="flex items-center justify-between gap-2 border-t px-4 py-2"
         style={{ borderColor: theme.line }}
       >
-        {meta.nextStatus && meta.nextActionLabel ? (
-          <button
-            type="button"
-            onClick={() => onStatusChange(order.id, meta.nextStatus!)}
-            className={cn(
-              "inline-flex min-h-[40px] flex-1 items-center justify-center px-3 text-[13.5px] font-semibold transition-opacity active:opacity-75",
-              theme.id === "warm" ? "rounded-full" : "rounded-[10px]",
-            )}
-            style={{
-              background: colors.cardActionBg,
-              color: colors.cardActionText,
-            }}
-          >
-            {meta.nextActionLabel}
-          </button>
-        ) : (
-          <span className="text-[12.5px] font-medium" style={{ color: theme.mutedLight }}>
-            مكتمل
-          </span>
-        )}
+        <button
+          type="button"
+          onClick={() => onOpen(order)}
+          className="inline-flex min-h-[38px] items-center text-[13px] font-medium transition-opacity active:opacity-60"
+          style={{ color: theme.muted }}
+        >
+          عرض التفاصيل
+        </button>
 
         <button
           type="button"
@@ -195,7 +161,7 @@ export function PreviewOrderCard({
           disabled={printing}
           aria-label={`طباعة الطلب #${order.orderNumber}`}
           className={cn(
-            "inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 px-3.5 text-[13.5px] font-medium transition-opacity active:opacity-65 disabled:opacity-50",
+            "inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 px-3.5 text-[13.5px] font-semibold transition-opacity active:opacity-65 disabled:opacity-50",
             theme.id === "warm" ? "rounded-full" : "rounded-[10px]",
           )}
           style={{
@@ -203,7 +169,7 @@ export function PreviewOrderCard({
               ? theme.accentSoft
               : printed
                 ? theme.greenSoft
-                : "transparent",
+                : theme.surfaceSoft,
             color: printError
               ? theme.accent
               : printed
@@ -242,23 +208,19 @@ export function PreviewOrderCard({
 }
 
 /**
- * Variation 2 (iOS Grouped Inset List) — Apple Mail / Wallet high-density minimal row
- * Shows 5–6 orders per iPhone screen with 1-tap open, 1-tap next status, and 1-tap Print.
+ * Variation 2 (iOS Grouped Inset List) — Apple Calendar / Wallet high-density minimal row
+ * Spotlights order time & day with 1-tap open and 1-tap Print.
  */
 export function PreviewOrderInsetRow({
   order,
   selected,
   onOpen,
   onPrint,
-  onStatusChange,
   printFeedback,
 }: PreviewOrderCardProps) {
   const { theme } = useAdminVariation()
-  const meta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.pending
-  const colors = getThemedStatusColors(order.status, theme)
   const isPickup = order.orderType === "pickup"
-  const isDelivered = order.status === "delivered"
-  const schedule = extractCompactScheduleLabel(order.scheduledTime)
+  const { dayLabel, timeLabel } = getOrderDayAndTime(order.scheduledTime, order.createdAt)
   const printing = printFeedback?.status === "printing"
   const printed = printFeedback?.status === "sent"
   const printError = printFeedback?.status === "error"
@@ -270,7 +232,7 @@ export function PreviewOrderInsetRow({
   return (
     <article
       aria-label={`الطلب #${order.orderNumber}`}
-      className={cn("transition-colors", isDelivered && "opacity-65")}
+      className="transition-colors"
       style={{
         background: selected ? theme.accentSoft : theme.surface,
       }}
@@ -283,69 +245,49 @@ export function PreviewOrderInsetRow({
           aria-pressed={selected}
           className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 pe-2 ps-4 py-3 text-start transition-opacity active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
         >
-          {/* Top line: Status dot + Customer Name + Time */}
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full"
-              style={{ background: colors.dotColor }}
-            />
-            <span
-              className="min-w-0 truncate text-[15px] font-semibold leading-snug"
-              style={{ color: theme.ink }}
-            >
-              {order.customerName}
+          {/* Line 1: Time + Day + #Order */}
+          <div className="flex items-center gap-2 text-[12px]">
+            <span className="font-semibold tabular-nums" style={{ color: theme.accent }}>
+              {timeLabel}
+            </span>
+            <span aria-hidden="true" style={{ color: theme.border }}>·</span>
+            <span className="truncate" style={{ color: theme.muted }}>
+              {dayLabel}
             </span>
             <span
               dir="ltr"
-              className="shrink-0 font-admin-mono text-[11.5px] tabular-nums"
+              className="ms-auto shrink-0 font-admin-mono text-[11.5px] tabular-nums"
               style={{ color: theme.mutedLight }}
             >
               #{order.orderNumber}
             </span>
           </div>
 
-          {/* Second line: Item summary + logistics */}
-          <p className="truncate ps-4 text-[12.5px]" style={{ color: theme.muted }}>
+          {/* Line 2: Customer Name + Price */}
+          <div className="mt-0.5 flex items-baseline justify-between gap-2">
+            <span
+              className="min-w-0 truncate text-[15px] font-semibold leading-snug"
+              style={{ color: theme.ink }}
+            >
+              {order.customerName}
+            </span>
+            <span className="shrink-0 text-[14.5px] font-semibold tabular-nums" style={{ color: theme.ink }}>
+              <PriceWithRiyalLogo value={order.total} iconClassName="opacity-65" />
+            </span>
+          </div>
+
+          {/* Line 3: Item summary + logistics + optional note */}
+          <p className="truncate text-[12.5px]" style={{ color: theme.muted }}>
             {leadItem ? `${leadItem.quantity}× ${leadItem.name}` : ""}
             {extraItemsCount > 0 ? ` +${extraItemsCount}` : ""}
             {" · "}
             {isPickup ? "استلام" : areaShort || "توصيل"}
-            {schedule ? ` · ${schedule.timePart}` : ""}
+            {order.notes ? ` · ${order.notes}` : ""}
           </p>
-
-          {/* Third line: Price + Note indicator (compact) */}
-          <div className="mt-0.5 flex items-center gap-2.5 ps-4 text-[12px]">
-            <span className="font-semibold tabular-nums" style={{ color: theme.ink }}>
-              <PriceWithRiyalLogo value={order.total} iconClassName="opacity-65" />
-            </span>
-            <span style={{ color: colors.textColor }} className="font-medium">
-              {meta.label}
-            </span>
-            {order.notes ? (
-              <span className="truncate font-medium" style={{ color: theme.orange }}>
-                · {order.notes}
-              </span>
-            ) : null}
-          </div>
         </button>
 
-        {/* Compact Trailing Actions (Status + Print) */}
-        <div className="flex shrink-0 items-center gap-1.5 pe-3 ps-1">
-          {meta.nextStatus && meta.nextActionLabel ? (
-            <button
-              type="button"
-              onClick={() => onStatusChange(order.id, meta.nextStatus!)}
-              className="inline-flex min-h-[36px] items-center justify-center rounded-full px-3 text-[12px] font-semibold transition-opacity active:opacity-70"
-              style={{
-                background: colors.cardActionBg,
-                color: colors.cardActionText,
-              }}
-            >
-              {meta.nextActionLabel}
-            </button>
-          ) : null}
-
+        {/* Compact 1-Tap Print Action */}
+        <div className="flex shrink-0 items-center pe-3 ps-1">
           <button
             type="button"
             onClick={() => onPrint(order)}

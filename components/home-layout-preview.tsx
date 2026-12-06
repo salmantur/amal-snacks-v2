@@ -2,16 +2,15 @@
 
 import { rememberMenuPosition, restoreMenuPosition } from "@/lib/menu-return"
 import Image from "next/image"
-import dynamic from "next/dynamic"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
-import { Check, ImageIcon } from "lucide-react"
+import { Check } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react"
+import { StorefrontHero, type HomePreviewVariant } from "@/components/storefront-hero"
 import { useCart, type MenuItem } from "@/components/cart-provider"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { useCategories, type Category } from "@/hooks/use-categories"
 import { useCateringCardConfig } from "@/hooks/use-catering-card-config"
-import { useCateringPhotosConfig } from "@/hooks/use-catering-photos-config"
 import { useMenu } from "@/hooks/use-menu"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
 import { CATERING_TIERS } from "@/lib/catering"
@@ -62,8 +61,6 @@ function useDialogA11y(open: boolean, setOpen: (open: boolean) => void) {
   return containerRef
 }
 
-export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
-
 const EDITORIAL_INK = "oklch(16% 0.01 280)"
 const EDITORIAL_ACCENT = "oklch(56% 0.17 28)"
 const EDITORIAL_MUTED = "oklch(45% 0.015 270)"
@@ -75,6 +72,12 @@ const EDITORIAL_BORDER_STRONG = "oklch(90% 0.01 270)"
 const EDITORIAL_IMG_BG = "oklch(93% 0.02 75)"
 const EDITORIAL_BEST_ID = "editorial_best"
 const EDITORIAL_CATERING_ID = "editorial_catering"
+const STOREFRONT_SURFACES: Record<HomePreviewVariant, string> = {
+  editorial: EDITORIAL_SURFACE,
+  studio: "#fbf6ee",
+  soft: "#fffafb",
+  market: "#f3f6ef",
+}
 
 const AUTO_DISMISS_MS = 4000
 const EXIT_ANIMATION_MS = 180
@@ -112,104 +115,15 @@ function EditorialProductImage({ src, alt, className, sizes = "240px" }: {
   )
 }
 
-// Horizontal snap-scroll carousel of trust photos, with dot pagination tracking
-// the centered card via IntersectionObserver (sidesteps RTL scrollLeft-direction
-// inconsistencies across browsers that plague scrollLeft-based index math).
-function CateringPhotoScroller({ photos }: { photos: (string | null)[] }) {
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([])
-  const [activeIndex, setActiveIndex] = useState(0)
-
-  useEffect(() => {
-    const root = scrollerRef.current
-    if (!root) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const mostVisible = entries.reduce<IntersectionObserverEntry | null>(
-          (best, entry) => (entry.intersectionRatio > (best?.intersectionRatio ?? 0) ? entry : best),
-          null
-        )
-        if (!mostVisible || mostVisible.intersectionRatio <= 0) return
-        const index = cardRefs.current.findIndex((el) => el === mostVisible.target)
-        if (index !== -1) setActiveIndex(index)
-      },
-      { root, threshold: [0.5, 0.75, 1] }
-    )
-
-    cardRefs.current.forEach((el) => el && observer.observe(el))
-    return () => observer.disconnect()
-  }, [photos.length])
-
-  return (
-    <div>
-      <div
-        ref={scrollerRef}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1.5 touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {photos.map((url, i) => (
-          <div
-            key={i}
-            ref={(el) => {
-              cardRefs.current[i] = el
-            }}
-            className="relative h-[248px] w-[192px] flex-shrink-0 snap-start overflow-hidden rounded-[20px]"
-            style={{ background: EDITORIAL_IMG_BG }}
-          >
-            {url ? (
-              <Image src={url} alt="صورة حقيقية من إحدى مناسباتنا" fill sizes="192px" className="object-cover" />
-            ) : (
-              <div
-                className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed p-3 text-center"
-                style={{ borderColor: EDITORIAL_BORDER_STRONG }}
-              >
-                <ImageIcon className="h-6 w-6" style={{ color: EDITORIAL_MUTED_FAINTER }} />
-                <span className="text-[10.5px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
-                  صورة حقيقية من إحدى مناسباتنا
-                </span>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 flex items-center justify-center gap-1.5">
-        {photos.map((_, i) => (
-          <span
-            key={i}
-            className="h-[5px] rounded-full transition-all"
-            style={{
-              width: i === activeIndex ? 16 : 5,
-              background: i === activeIndex ? EDITORIAL_ACCENT : EDITORIAL_BORDER_STRONG,
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// The catering landing content (trust photo carousel + package tier cards) rendered
-// in place of the regular product grid when the "كاترينج المناسبات" pill is
-// active - shares the editorial home's header/search/category-bar chrome above
-// it (see EditorialPreview), matching the same editorial ink/accent tokens.
 function EditorialCateringLanding({
   onSelectTier,
   cardColors,
-  photos,
 }: {
   onSelectTier: (tierId: string) => void
   cardColors: CateringCardColors
-  photos: (string | null)[]
 }) {
   return (
     <div className="mt-2.5 px-5 pb-10">
-      <h2 className="mb-3.5 text-right text-[13px] font-bold tracking-[0.4px]" style={{ color: EDITORIAL_MUTED }}>
-        من مناسباتنا
-      </h2>
-      <div className="-mx-5 mb-8">
-        <CateringPhotoScroller photos={photos} />
-      </div>
-
       <h2 className="mb-1 text-[17px] font-extrabold" style={{ color: EDITORIAL_INK }}>
         اختر باقتك
       </h2>
@@ -304,6 +218,44 @@ function getItemActionLabel(item: MenuItem) {
   return opensItemOptions(item) ? `اختر الخيارات: ${item.name}` : `إضافة ${item.name}`
 }
 
+type MenuCardProps = {
+  item: MenuItem
+  isFlashed: boolean
+  onOpen: (item: MenuItem) => void
+  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
+  showThumbnail?: boolean
+}
+
+const EditorialMenuRow = memo(function EditorialMenuRow({
+  item, isFlashed, onOpen, onQuickAdd, showThumbnail,
+}: MenuCardProps) {
+  const soldOut = item.inStock === false
+  return (
+    <article className={cn("flex min-w-0 items-start gap-3 rounded-2xl border px-3 py-3.5 sm:p-4", showThumbnail ? "border-[#ebdce5] bg-[#fffafd]" : "border-[#ebe2d8] bg-white")}>
+      {showThumbnail ? <EditorialProductImage src={item.image} alt="" className="size-14 shrink-0 rounded-xl sm:size-[72px]" sizes="72px" /> : null}
+      <div className="min-w-0 flex-1">
+        <h3 className="font-serif-text text-[16px] font-extrabold leading-snug" style={{ color: EDITORIAL_INK }}>
+          <button type="button" onClick={() => onOpen(item)} className="min-h-8 text-start hover:underline">
+            {item.name}
+          </button>
+        </h3>
+        {item.description ? <p className="line-clamp-2 text-xs leading-relaxed" style={{ color: EDITORIAL_MUTED }}>{item.description}</p> : null}
+        <p className="mt-1 text-sm font-bold" style={{ color: EDITORIAL_INK }}><PriceWithRiyalLogo value={item.price} /></p>
+      </div>
+      <button
+        type="button"
+        aria-label={getItemActionLabel(item)}
+        disabled={soldOut}
+        onClick={(event) => onQuickAdd(item, event)}
+        className="mt-0.5 min-h-11 shrink-0 rounded-full px-3 text-xs font-bold disabled:opacity-70"
+        style={{ background: soldOut ? "#eee6df" : isFlashed ? EDITORIAL_INK : EDITORIAL_ACCENT, color: soldOut ? EDITORIAL_MUTED : "white" }}
+      >
+        {soldOut ? SOLD_OUT_LABEL : opensItemOptions(item) ? "اختر الخيارات" : isFlashed ? "أُضيف ✓" : "أضف"}
+      </button>
+    </article>
+  )
+})
+
 // "2a" reference card: image with an overlaid quick-add circle, name and price below.
 // No description - kept deliberately minimal, same layout for every grid on the home page
 // (search results, category browsing, and the best-sellers landing view).
@@ -312,12 +264,7 @@ const EditorialProductCard = memo(function EditorialProductCard({
   isFlashed,
   onOpen,
   onQuickAdd,
-}: {
-  item: MenuItem
-  isFlashed: boolean
-  onOpen: (item: MenuItem) => void
-  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
-}) {
+}: MenuCardProps) {
   const isSoldOut = item.inStock === false
   const showOptions = opensItemOptions(item)
   return (
@@ -370,12 +317,7 @@ const EditorialBestSellerCardP1 = memo(function EditorialBestSellerCardP1({
   isFlashed,
   onOpen,
   onQuickAdd,
-}: {
-  item: MenuItem
-  isFlashed: boolean
-  onOpen: (item: MenuItem) => void
-  onQuickAdd: (item: MenuItem, e: MouseEvent) => void
-}) {
+}: MenuCardProps) {
   const isSoldOut = item.inStock === false
   const showOptions = opensItemOptions(item)
   return (
@@ -573,16 +515,16 @@ function updateMenuUrl(category: string | null, query: string) {
   window.history.replaceState(null, "", url)
 }
 
-function EditorialPreview() {
+export function HomeLayoutPreview({ variant }: { variant: HomePreviewVariant }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const isCateringMode = pathname === "/catering"
+  const storefrontSurface = STOREFRONT_SURFACES[variant]
   const { menuItems, isLoading, error } = useMenu()
   const { categories, loading: loadingCategories } = useCategories()
   const { orderIds: bestSellerOrder } = useBestSellersConfig()
   const { config: cateringCardColors } = useCateringCardConfig()
-  const { config: cateringPhotosConfig } = useCateringPhotosConfig()
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
 
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "")
@@ -701,6 +643,15 @@ function EditorialPreview() {
     [isBestCategory, featuredItems, menuItems, activeCategory]
   )
   const gridItems = isSearching ? searchResults : baseGrid
+  const featuredGrid = isBestCategory && !isSearching
+  const compactRows = variant === "soft" || (featuredGrid && variant === "editorial")
+  const photoFeatures = featuredGrid && variant === "studio"
+  const ProductCard = compactRows ? EditorialMenuRow : photoFeatures ? EditorialBestSellerCardP1 : EditorialProductCard
+  const productGridClass = compactRows
+    ? "grid grid-cols-1 gap-3 md:grid-cols-2"
+    : photoFeatures
+      ? "grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3"
+      : "grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"
   const gridSectionLabel = isSearching
     ? `نتائج البحث (${gridItems.length})`
     : activeCategory?.label || ""
@@ -841,16 +792,23 @@ function EditorialPreview() {
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
 
+  const productCards = gridItems.map((item) => (
+    <ProductCard
+      key={item.id}
+      item={item}
+      isFlashed={flashId === item.id}
+      onOpen={openProduct}
+      onQuickAdd={quickAdd}
+      showThumbnail={variant === "soft"}
+    />
+  ))
+
   return (
-    // EditorialPreview backs both "/" and "/catering" (see app/catering/page.tsx) as
-    // separate route segments, so switching between them fully unmounts/remounts this
-    // component - animate-fade-in on the fresh mount smooths that swap (and the
-    // skeleton -> content swap on first load) instead of the content popping in instantly.
-    <div className="min-h-dvh motion-safe:animate-fade-in" dir="rtl" style={{ background: EDITORIAL_SURFACE }}>
-      <div className="mx-auto flex min-h-dvh max-w-5xl flex-col" style={{ background: EDITORIAL_SURFACE }}>
+    <div className="min-h-dvh motion-safe:animate-fade-in" dir="rtl" style={{ background: storefrontSurface }}>
+      <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
         <div
           className="sticky top-0 z-40 grid h-[calc(4rem+env(safe-area-inset-top))] shrink-0 grid-cols-[1fr_auto_1fr] items-center px-5 pt-[env(safe-area-inset-top)]"
-          style={{ background: EDITORIAL_SURFACE }}
+          style={{ background: storefrontSurface }}
         >
           <button
             type="button"
@@ -864,7 +822,7 @@ function EditorialPreview() {
             </span>
           </button>
           <span className="font-serif-text text-[17px] font-black tracking-[0.2px]" style={{ color: EDITORIAL_INK }}>
-            أمل سناك
+            أمل سناكس
           </span>
           {totalItems > 0 ? (
             <button
@@ -927,33 +885,7 @@ function EditorialPreview() {
               {error}
             </div>
           ) : null}
-          <div className="px-5 pb-[22px] pt-5">
-            {isCateringMode ? (
-              <span
-                className="mb-2.5 inline-block rounded-full px-3.5 py-1.5 text-[11px] font-extrabold text-white"
-                style={{ background: EDITORIAL_ACCENT }}
-              >
-                كاترينج المناسبات
-              </span>
-            ) : (
-              <span
-                className="mb-2.5 block text-[11px] font-bold"
-                style={{ color: EDITORIAL_ACCENT }}
-              >
-                مأكولات وضيافة
-              </span>
-            )}
-            <h1 className="font-serif-text m-0 text-[40px] font-black leading-[1.05]" style={{ color: EDITORIAL_INK }}>
-              تُحضّر بحب
-              <br />
-              لمناسباتك
-            </h1>
-            {isCateringMode && (
-              <p className="mt-2.5 text-[13.5px] leading-[1.65]" style={{ color: EDITORIAL_MUTED_SOFT }}>
-                باقات كاترينج جاهزة لأي مناسبة — اختر باقتك، خصص أطباقك، وسنتولى الباقي حتى تسليم الطلب.
-              </p>
-            )}
-          </div>
+          <StorefrontHero variant={variant} catering={isCateringMode} />
 
           {!isCateringMode && (
             <div
@@ -996,23 +928,13 @@ function EditorialPreview() {
                   لا توجد نتائج مطابقة لبحثك
                 </div>
               ) : null}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5 px-5 pb-3">
-                {gridItems.map((item) => (
-                  <EditorialProductCard
-                    key={item.id}
-                    item={item}
-                    isFlashed={flashId === item.id}
-                    onOpen={openProduct}
-                    onQuickAdd={quickAdd}
-                  />
-                ))}
-              </div>
+              <div className={cn(productGridClass, "px-5 pb-3")}>{productCards}</div>
             </div>
           ) : (
             <div>
               <div
                 className="sticky z-[6] mt-1.5 py-2.5 backdrop-blur-[8px]"
-                style={{ top: 0, background: "oklch(98% 0.003 75 / 0.92)" }}
+                style={{ top: 0, background: `color-mix(in srgb, ${storefrontSurface} 92%, transparent)` }}
               >
                 <div className="flex gap-2 overflow-x-auto motion-safe:scroll-smooth px-5 pb-0.5">
                   {uiCategories.map((cat) => {
@@ -1055,7 +977,6 @@ function EditorialPreview() {
                   <EditorialCateringLanding
                     onSelectTier={(tierId) => router.push(`/catering/build?tier=${tierId}`)}
                     cardColors={cateringCardColors}
-                    photos={cateringPhotosConfig.photos}
                   />
                 </div>
               ) : (
@@ -1065,11 +986,11 @@ function EditorialPreview() {
                   </h2>
 
                   {isLoading ? (
-                    <div className={isBestCategory ? "grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3" : "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5"}>
-                      {(isBestCategory ? [1, 2, 3] : [1, 2, 3, 4]).map((i) => (
+                    <div className={productGridClass}>
+                      {(photoFeatures ? [1, 2, 3] : [1, 2, 3, 4]).map((i) => (
                         <div
                           key={i}
-                          className={cn("motion-safe:animate-pulse", isBestCategory ? "aspect-[4/3] rounded-[24px]" : "aspect-square rounded-[14px]")}
+                          className={cn("motion-safe:animate-pulse", compactRows ? "h-24 rounded-2xl" : photoFeatures ? "aspect-[4/3] rounded-[24px]" : "aspect-square rounded-[14px]")}
                           style={{ background: EDITORIAL_IMG_BG }}
                         />
                       ))}
@@ -1078,30 +999,8 @@ function EditorialPreview() {
                     <div className="px-6 py-10 text-center text-[13px]" style={{ color: EDITORIAL_MUTED_FAINTER }}>
                       لا توجد أصناف في هذا القسم حاليًا
                     </div>
-                  ) : isBestCategory ? (
-                    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-                      {gridItems.map((item) => (
-                        <EditorialBestSellerCardP1
-                          key={item.id}
-                          item={item}
-                          isFlashed={flashId === item.id}
-                          onOpen={openProduct}
-                          onQuickAdd={quickAdd}
-                        />
-                      ))}
-                    </div>
                   ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5">
-                      {gridItems.map((item) => (
-                        <EditorialProductCard
-                          key={item.id}
-                          item={item}
-                          isFlashed={flashId === item.id}
-                          onOpen={openProduct}
-                          onQuickAdd={quickAdd}
-                        />
-                      ))}
-                    </div>
+                    <div className={productGridClass}>{productCards}</div>
                   )}
                 </div>
               )}
@@ -1408,21 +1307,4 @@ function EditorialPreview() {
       ) : null}
     </div>
   )
-}
-
-// Opt-in design previews (?homeui=studio|soft|market) - not linked from anywhere in the
-// live app, so they're code-split into their own chunk instead of shipping to every visitor.
-const StudioPreview = dynamic(() => import("./home-preview-legacy").then((m) => m.StudioPreview))
-const SoftPreview = dynamic(() => import("./home-preview-legacy").then((m) => m.SoftPreview))
-const MarketPreview = dynamic(() => import("./home-preview-legacy").then((m) => m.MarketPreview))
-
-export function HomeLayoutPreview({
-  variant,
-}: {
-  variant: HomePreviewVariant
-}) {
-  if (variant === "soft") return <SoftPreview />
-  if (variant === "market") return <MarketPreview />
-  if (variant === "editorial") return <EditorialPreview />
-  return <StudioPreview />
 }

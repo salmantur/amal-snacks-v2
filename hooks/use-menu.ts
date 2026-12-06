@@ -9,11 +9,14 @@ import { decodeMenuItems } from "@/lib/text"
 
 const IS_DEV = process.env.NODE_ENV !== "production"
 
+const MENU_LOAD_ERROR = "تعذر تحميل القائمة. سنحاول مجددًا تلقائيًا."
+
 const fetcher = async (url: string) => {
   const response = await fetch(url, {
     cache: IS_DEV ? "no-store" : "default",
     headers: IS_DEV ? { "Cache-Control": "no-cache" } : undefined,
   })
+  if (!response.ok) throw new Error(MENU_LOAD_ERROR)
   const json = (await response.json()) as {
     data?: MenuItem[]
     error?: string | null
@@ -38,9 +41,11 @@ export function useMenu() {
     SWR_OPTIONS,
   )
 
+  const hasMenu = data != null && !data.error
+
   return {
     menuItems: data?.data || [],
-    error: error || data?.error || null,
-    isLoading,
+    error: !hasMenu && (error || data?.error) ? MENU_LOAD_ERROR : null,
+    isLoading: !hasMenu && isLoading,
   }
 }

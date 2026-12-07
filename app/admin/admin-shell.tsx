@@ -121,17 +121,24 @@ export function AdminNavigationFrame({ children, basePath = "/admin", onLogout }
       <div dir="rtl" className="min-h-dvh bg-admin-bg font-sans text-admin-ink xl:grid xl:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col border-e border-admin-border bg-white xl:flex">
           <div className="border-b border-admin-border px-5 py-5">
-            <p className="font-serif-text text-lg font-extrabold">أمل سناكس</p>
-            <p className="mt-1 text-xs font-semibold text-admin-muted">لوحة التحكم</p>
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 font-serif-text text-sm font-black text-primary">
+                أ
+              </span>
+              <div className="min-w-0">
+                <p className="font-serif-text text-base font-extrabold leading-tight text-admin-ink">أمل سناكس</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-admin-muted">لوحة الإدارة</p>
+              </div>
+            </div>
           </div>
           <AdminNavigation basePath={basePath} pathname={pathname} onLogout={onLogout} />
         </aside>
-        <div className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0">
+        <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
           {children}
         </div>
         <nav
           aria-label="التنقل السريع"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t border-admin-border bg-white px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t border-admin-border bg-white/95 px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(17,24,39,0.06)] backdrop-blur-md sm:hidden"
         >
           {ADMIN_QUICK_LINKS.map((item) => {
             const href = navHref(item.href, basePath)
@@ -142,15 +149,24 @@ export function AdminNavigationFrame({ children, basePath = "/admin", onLogout }
                 href={href}
                 prefetch={false}
                 aria-current={current ? "page" : undefined}
-                className={cn("flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold", current ? "bg-admin-ink text-white" : "text-admin-muted")}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold transition-colors",
+                  current ? "bg-admin-ink text-white shadow-sm" : "text-admin-muted active:bg-admin-bg",
+                )}
               >
-                <item.icon aria-hidden="true" className="size-[18px]" />
+                <item.icon aria-hidden="true" className="size-[19px]" strokeWidth={current ? 2.25 : 1.9} />
                 {item.label}
               </Link>
             )
           })}
-          <button type="button" aria-expanded={open} aria-haspopup="dialog" onClick={(event) => openDrawer(event.currentTarget)} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-admin-muted">
-            <Menu aria-hidden="true" className="size-[18px]" />
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            onClick={(event) => openDrawer(event.currentTarget)}
+            className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold text-admin-muted transition-colors active:bg-admin-bg"
+          >
+            <Menu aria-hidden="true" className="size-[19px]" strokeWidth={1.9} />
             المزيد
           </button>
         </nav>
@@ -168,8 +184,13 @@ export function AdminNavigationFrame({ children, basePath = "/admin", onLogout }
           className="flex w-[min(88vw,20rem)] flex-col gap-0 border-admin-border bg-white p-0 pb-[env(safe-area-inset-bottom)] text-admin-ink sm:max-w-xs"
           dir="rtl"
         >
-          <SheetHeader className="border-b border-admin-border px-5 py-4 pr-12 text-start">
-            <SheetTitle className="text-base font-bold text-admin-ink">لوحة التحكم</SheetTitle>
+          <SheetHeader className="border-b border-admin-border bg-admin-bg/60 px-5 py-4 pr-12 text-start">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/10 font-serif-text text-xs font-black text-primary">
+                أ
+              </span>
+              <SheetTitle className="font-serif-text text-base font-extrabold text-admin-ink">لوحة التحكم</SheetTitle>
+            </div>
           </SheetHeader>
           <AdminNavigation basePath={basePath} pathname={pathname} onNavigate={() => setOpen(false)} onLogout={onLogout} />
         </SheetContent>

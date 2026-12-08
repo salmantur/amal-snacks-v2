@@ -18,6 +18,10 @@ import {
 
 type FlowStep = 2 | 3
 
+export interface CheckoutFieldFocusRequest {
+  field: string
+}
+
 export interface DeliveryFlowEditorialProps {
   isPickup: boolean
   onSelectFulfillment: (method: "delivery" | "pickup") => void
@@ -27,6 +31,7 @@ export interface DeliveryFlowEditorialProps {
   onPhoneChange: (v: string) => void
   nameError?: string
   phoneError?: string
+  fieldFocusRequest?: CheckoutFieldFocusRequest | null
 
   deliveryAreas: DeliveryArea[]
   loadingDeliveryAreas: boolean

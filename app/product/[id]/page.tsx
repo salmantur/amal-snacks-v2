@@ -63,7 +63,7 @@ function ProductPageContent() {
           className={
             isExpress
               ? "min-h-12 rounded-[14px] border-none bg-[#C23862] px-6 text-sm font-bold text-white"
-              : "min-h-11 rounded-[10px] border-none bg-[#0071E3] px-6 text-sm font-normal text-white"
+              : "min-h-11 rounded-[10px] border-none bg-[#C14334] px-6 text-sm font-normal text-white"
           }
         >
           العودة للرئيسية

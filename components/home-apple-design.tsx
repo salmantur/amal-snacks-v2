@@ -28,6 +28,7 @@ import {
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { useCategories, type Category } from "@/hooks/use-categories"
+import { useCategoryIcons } from "@/hooks/use-category-icons"
 import { useCateringPhotosConfig } from "@/hooks/use-catering-photos-config"
 import { useMenu } from "@/hooks/use-menu"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
@@ -249,6 +250,7 @@ export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleV
 
   const { menuItems, isLoading, error } = useMenu()
   const { categories, loading: loadingCategories } = useCategories()
+  const { icons: categoryIcons } = useCategoryIcons()
   const { orderIds: bestSellerOrder } = useBestSellersConfig()
   const { config: cateringPhotosConfig } = useCateringPhotosConfig()
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
@@ -391,19 +393,26 @@ export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleV
 
   const chapterThumbnails = useMemo(() => {
     const map = new Map<string, string>()
-    const bestImg = featuredItems.find((i) => i.image)?.image ?? menuItems.find((i) => i.image)?.image
+    const bestImg =
+      categoryIcons[BEST_ID] ?? featuredItems.find((i) => i.image)?.image ?? menuItems.find((i) => i.image)?.image
     if (bestImg) map.set(BEST_ID, bestImg)
-    const cateringImg = cateringPhotosConfig.photos.find((p): p is string => Boolean(p))
+    const cateringImg =
+      categoryIcons[CATERING_ID] ?? cateringPhotosConfig.photos.find((p): p is string => Boolean(p))
     if (cateringImg) map.set(CATERING_ID, cateringImg)
     for (const cat of chapterCategories) {
       if (cat.id === BEST_ID || cat.id === CATERING_ID) continue
+      const customIcon = categoryIcons[cat.id]
+      if (customIcon) {
+        map.set(cat.id, customIcon)
+        continue
+      }
       const match =
         menuItems.find((i) => i.image && i.inStock !== false && (cat.dbCategories || []).includes(i.category)) ??
         menuItems.find((i) => i.image && (cat.dbCategories || []).includes(i.category))
       if (match?.image) map.set(cat.id, match.image)
     }
     return map
-  }, [featuredItems, menuItems, chapterCategories, cateringPhotosConfig.photos])
+  }, [featuredItems, menuItems, chapterCategories, cateringPhotosConfig.photos, categoryIcons])
 
   const cartQtyById = useMemo(() => {
     const map = new Map<string, number>()

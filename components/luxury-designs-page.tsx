@@ -21,6 +21,7 @@ import { useCart, type MenuItem } from "@/components/cart-provider"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { useCategories, type Category } from "@/hooks/use-categories"
+import { useCategoryIcons } from "@/hooks/use-category-icons"
 import { useCateringPhotosConfig } from "@/hooks/use-catering-photos-config"
 import { useMenu } from "@/hooks/use-menu"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
@@ -84,6 +85,7 @@ export function LuxuryDesignsPage() {
   const router = useRouter()
   const { menuItems, isLoading, error } = useMenu()
   const { categories } = useCategories()
+  const { icons: categoryIcons } = useCategoryIcons()
   const { orderIds: bestSellerOrder } = useBestSellersConfig()
   const { config: cateringPhotosConfig } = useCateringPhotosConfig()
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
@@ -155,17 +157,24 @@ export function LuxuryDesignsPage() {
 
   const chapterThumbnails = useMemo(() => {
     const map = new Map<string, string>()
-    if (heroItem?.image) map.set(BEST_ID, heroItem.image)
-    if (cateringHeroPhoto) map.set(CATERING_ID, cateringHeroPhoto)
+    const bestIcon = categoryIcons["editorial_best"] ?? heroItem?.image
+    if (bestIcon) map.set(BEST_ID, bestIcon)
+    const cateringIcon = categoryIcons["editorial_catering"] ?? cateringHeroPhoto
+    if (cateringIcon) map.set(CATERING_ID, cateringIcon)
     for (const cat of chapterCategories) {
       if (cat.id === BEST_ID || cat.id === CATERING_ID) continue
+      const customIcon = categoryIcons[cat.id]
+      if (customIcon) {
+        map.set(cat.id, customIcon)
+        continue
+      }
       const match =
         menuItems.find((i) => i.image && i.inStock !== false && (cat.dbCategories || []).includes(i.category)) ??
         menuItems.find((i) => i.image && (cat.dbCategories || []).includes(i.category))
       if (match?.image) map.set(cat.id, match.image)
     }
     return map
-  }, [heroItem, cateringHeroPhoto, chapterCategories, menuItems])
+  }, [heroItem, cateringHeroPhoto, chapterCategories, menuItems, categoryIcons])
 
   const cartQtyById = useMemo(() => {
     const map = new Map<string, number>()

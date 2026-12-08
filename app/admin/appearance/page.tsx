@@ -3,6 +3,10 @@
 import dynamic from "next/dynamic"
 import { useState } from "react"
 import { AdminPageHeader } from "../page-header"
+import { StorefrontDesignPicker, StorefrontDesignPreview } from "@/components/appearance/storefront-design-picker"
+import { StorefrontFontsPicker } from "@/components/appearance/storefront-fonts-picker"
+import { useStorefrontDesign } from "@/hooks/use-storefront-design"
+import type { AppleVariationId } from "@/lib/preview-design"
 import { LivePreview } from "@/components/appearance/live-preview"
 import { DEFAULT_BANNER, type BannerConfig } from "@/hooks/use-banner-config"
 import { DEFAULT_THEME, type ThemeConfig } from "@/hooks/use-theme-config"
@@ -37,9 +41,11 @@ const CateringPhotosEditor = dynamic(
   { loading: () => LOADING }
 )
 
-type Section = "banner" | "colors" | "header" | "bestSeller" | "cateringCards" | "cateringPhotos"
+type Section = "design" | "fonts" | "banner" | "colors" | "header" | "bestSeller" | "cateringCards" | "cateringPhotos"
 
 const SECTIONS: { key: Section; label: string }[] = [
+  { key: "design", label: "تصميم المتجر" },
+  { key: "fonts", label: "الخطوط" },
   { key: "banner", label: "البانر" },
   { key: "colors", label: "الألوان" },
   { key: "header", label: "الرأس والشعار" },
@@ -49,20 +55,28 @@ const SECTIONS: { key: Section; label: string }[] = [
 ]
 
 export default function AppearancePage() {
-  const [section, setSection] = useState<Section>("banner")
+  const [section, setSection] = useState<Section>("design")
   const [banner, setBanner] = useState<BannerConfig>(DEFAULT_BANNER)
   const [theme, setTheme] = useState<ThemeConfig>(DEFAULT_THEME)
   const [header, setHeader] = useState<HeaderConfig>(DEFAULT_HEADER_CONFIG)
   const [bestSellerCard, setBestSellerCard] = useState<BestSellerCardConfig>(DEFAULT_BEST_SELLER_CARD_CONFIG)
+  const { design: activeDesign } = useStorefrontDesign()
+  const [pickedDesign, setPickedDesign] = useState<AppleVariationId | null>(null)
+  const designId = pickedDesign ?? activeDesign
   const [showPreviewMobile, setShowPreviewMobile] = useState(false)
 
-  const preview = <LivePreview theme={theme} banner={banner} header={header} bestSellerCard={bestSellerCard} />
+  const preview =
+    section === "design" || section === "fonts" ? (
+      <StorefrontDesignPreview id={designId} />
+    ) : (
+      <LivePreview theme={theme} banner={banner} header={header} bestSellerCard={bestSellerCard} />
+    )
 
   return (
     <div dir="rtl">
       <AdminPageHeader
         title="المظهر"
-        description="معاينة حية للبانر، الألوان، الرأس والشعار، بطاقة الأكثر طلبًا، وبطاقات باقات الكاترينج"
+        description="اختر تصميم المتجر ثم خصّص البانر والألوان والرأس وبطاقات الكاترينج"
       />
       <div className="mx-auto max-w-6xl p-4 md:p-6">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -92,6 +106,12 @@ export default function AppearancePage() {
             </button>
             {showPreviewMobile ? <div className="lg:hidden">{preview}</div> : null}
 
+            <div className={section === "design" ? "" : "hidden"}>
+              <StorefrontDesignPicker selected={pickedDesign} onSelect={setPickedDesign} />
+            </div>
+            <div className={section === "fonts" ? "" : "hidden"}>
+              <StorefrontFontsPicker />
+            </div>
             <div className={section === "banner" ? "" : "hidden"}>
               <HeroBannerEditor onDraftChange={setBanner} />
             </div>

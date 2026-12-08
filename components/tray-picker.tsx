@@ -27,7 +27,7 @@ import {
   extractPieceCount,
 } from "@/lib/tray-configurator"
 
-const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
+const APPLE_FONT = 'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
 
 type TrayStyleId = "apple" | "berry"
 
@@ -66,19 +66,15 @@ function getNextIndex(current: number, total: number): number {
   return (current + 1) % total
 }
 
-export function TrayPicker({ item, design = "apple", onBack, onAdded }: TrayPickerProps) {
+export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
   const { addItem } = useCart()
-  const [styleId, setStyleId] = useState<TrayStyleId>(() => (design === "express" ? "berry" : "apple"))
+  const [styleId, setStyleId] = useState<TrayStyleId>("apple")
   const [quantity, setQuantity] = useState(1)
   const [sizeIndex, setSizeIndex] = useState(0)
   const [picked, setPicked] = useState<Record<number, boolean>>({})
   const [imgIndex, setImgIndex] = useState(0)
   const [addedFeedback, setAddedFeedback] = useState(false)
   const [nudgeMessage, setNudgeMessage] = useState<string | null>(null)
-
-  useEffect(() => {
-    setStyleId(design === "express" ? "berry" : "apple")
-  }, [design])
 
   const isApple = styleId === "apple"
 

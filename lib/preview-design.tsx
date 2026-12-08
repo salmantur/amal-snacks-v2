@@ -3,48 +3,25 @@
 import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { X } from "lucide-react"
+import { useStorefrontDesign } from "@/hooks/use-storefront-design"
 
-export type PreviewDesignMode = "apple" | "express"
+export type PreviewDesignMode = "apple"
+export type AppleVariationId = "hero" | "hero-bar" | "hero-full" | "hero-full-bar" | "story" | "atelier"
 
-const STORAGE_KEY = "amal_preview_design_mode"
 const BANNER_HIDDEN_KEY = "amal_preview_switcher_hidden"
 
-function isDesignMode(val: string | null): val is PreviewDesignMode {
-  return val === "apple" || val === "express"
-}
-
-function readStoredDesign(): PreviewDesignMode {
-  if (typeof window === "undefined") return "apple"
-  try {
-    const val = window.localStorage.getItem(STORAGE_KEY)
-    if (isDesignMode(val)) return val
-  } catch {
-    // ignore storage errors
-  }
-  return "apple"
+export function isAppleVariationId(val: string | null): val is AppleVariationId {
+  return val === "hero" || val === "hero-bar" || val === "hero-full" || val === "hero-full-bar" || val === "story" || val === "atelier"
 }
 
 export function usePreviewDesign() {
   const searchParams = useSearchParams()
-  const paramDesign = searchParams.get("design")
-  const [design, setDesignState] = useState<PreviewDesignMode>(() => {
-    if (isDesignMode(paramDesign)) return paramDesign
-    return readStoredDesign()
-  })
+  const paramVariant = searchParams.get("variant")
+  const design: PreviewDesignMode = "apple"
+  const { design: savedDesign } = useStorefrontDesign()
+  const [override, setOverride] = useState<AppleVariationId | null>(null)
+  const appleVariation: AppleVariationId = override ?? (isAppleVariationId(paramVariant) ? paramVariant : savedDesign)
   const [bannerHidden, setBannerHidden] = useState(false)
-
-  useEffect(() => {
-    if (isDesignMode(paramDesign)) {
-      setDesignState(paramDesign)
-      try {
-        window.localStorage.setItem(STORAGE_KEY, paramDesign)
-      } catch {
-        // ignore
-      }
-      return
-    }
-    setDesignState(readStoredDesign())
-  }, [paramDesign])
 
   useEffect(() => {
     try {
@@ -56,27 +33,30 @@ export function usePreviewDesign() {
 
   // Keep browser chrome theme-color synced cleanly
   useEffect(() => {
-    const color = design === "express" ? "#FAF8F5" : "#FFFFFF"
     let meta = document.querySelector('meta[name="theme-color"]')
     if (!meta) {
       meta = document.createElement("meta")
       meta.setAttribute("name", "theme-color")
       document.head.appendChild(meta)
     }
-    meta.setAttribute("content", color)
-  }, [design])
+    meta.setAttribute("content", "#FFFFFF")
+  }, [])
 
-  const setDesign = useCallback((next: PreviewDesignMode) => {
-    setDesignState(next)
+  const setDesign = useCallback((_next: PreviewDesignMode) => {
+    // Apple is the sole active design
+  }, [])
+
+  const setAppleVariation = useCallback((next: AppleVariationId) => {
+    setOverride(next)
     try {
-      window.localStorage.setItem(STORAGE_KEY, next)
       const url = new URL(window.location.href)
-      url.searchParams.set("design", next)
+      url.searchParams.delete("design")
+      url.searchParams.set("variant", next)
       window.history.replaceState(null, "", url)
     } catch {
       // ignore
     }
-  }, [])
+  }, [setOverride])
 
   const hideBanner = useCallback(() => {
     setBannerHidden(true)
@@ -87,26 +67,32 @@ export function usePreviewDesign() {
     }
   }, [])
 
-  return { design, setDesign, bannerHidden, hideBanner }
+  return { design, setDesign, appleVariation, setAppleVariation, bannerHidden: bannerHidden || searchParams.get("preview") !== "1", hideBanner }
 }
 
-const DESIGN_TABS: { id: PreviewDesignMode; label: string }[] = [
-  { id: "apple", label: "١ · Apple" },
-  { id: "express", label: "٢ · خطوة واحدة" },
+export const APPLE_VARIATION_TABS: { id: AppleVariationId; label: string }[] = [
+  { id: "hero", label: "Hero" },
+  { id: "hero-bar", label: "Hero 2" },
+  { id: "hero-full", label: "Hero Full" },
+  { id: "hero-full-bar", label: "Hero Full 2" },
+  { id: "story", label: "Full Story" },
+  { id: "atelier", label: "Atelier" },
 ]
 
 export function PreviewDesignSwitcher({
-  design,
-  onChange,
+  appleVariation,
+  onAppleVariationChange,
   hidden,
   onHide,
 }: {
-  design: PreviewDesignMode
-  onChange: (next: PreviewDesignMode) => void
+  design?: PreviewDesignMode
+  onChange?: (next: PreviewDesignMode) => void
+  appleVariation?: AppleVariationId
+  onAppleVariationChange?: (next: AppleVariationId) => void
   hidden: boolean
   onHide: () => void
 }) {
-  if (hidden) return null
+  if (hidden || !onAppleVariationChange) return null
 
   return (
     <div
@@ -118,18 +104,21 @@ export function PreviewDesignSwitcher({
         borderBottom: "1px solid rgba(255,255,255,0.12)",
       }}
     >
-      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <span className="hidden text-white/60 sm:inline">التصميم:</span>
-        <div className="inline-flex rounded-full bg-white/10 p-0.5">
-          {DESIGN_TABS.map((tab) => {
-            const active = design === tab.id
+      <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <span className="flex-shrink-0 font-bold text-white/85">Apple</span>
+        <div
+          className="inline-flex flex-shrink-0 rounded-full bg-white/10 p-0.5"
+          aria-label="تنويعات تصميم Apple"
+        >
+          {APPLE_VARIATION_TABS.map((tab) => {
+            const active = appleVariation === tab.id
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => onChange(tab.id)}
+                onClick={() => onAppleVariationChange(tab.id)}
                 aria-pressed={active}
-                className="whitespace-nowrap rounded-full border-none px-2.5 py-1 text-[11.5px] font-bold transition-colors"
+                className="whitespace-nowrap rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold outline-none transition-colors focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
                 style={
                   active
                     ? { background: "#FFFFFF", color: "#111111" }

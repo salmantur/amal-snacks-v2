@@ -3,7 +3,7 @@
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useMenuReturnHref } from "@/lib/menu-return"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
@@ -29,13 +29,14 @@ function isLikelyIOSDevice() {
 function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof useSearchParams> }) {
   const menuReturnHref = useMenuReturnHref()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
-  const isExpress = design === "express"
+  const isExpress = false
 
   const confirmationId = searchParams.get("order")
   const [storedOrder, setStoredOrder] = useState<ReturnType<typeof readCheckoutConfirmation>>()
   const [copied, setCopied] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [showEditor, setShowEditor] = useState(false)
+  const automaticHandoff = useRef<string | null>(null)
   const [whatsAppOpened, setWhatsAppOpened] = useState(() => searchParams.get("waOpened") === "1")
 
   useEffect(() => {
@@ -101,7 +102,9 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
   }
 
   useEffect(() => {
-    if (!finalWaUrl || whatsAppOpened) return
+    const orderKey = confirmationId ?? initialText
+    if (!finalWaUrl || whatsAppOpened || automaticHandoff.current === orderKey) return
+    automaticHandoff.current = orderKey
     handleOpenWhatsApp(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalWaUrl])

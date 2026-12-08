@@ -6,6 +6,7 @@ import { createPortal } from "react-dom"
 import {
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -64,10 +65,10 @@ const ONE_STEP_THEMES: Record<PreviewDesignMode, OneStepTheme> = {
     line: "#E8E8ED",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    ctaBg: "#0071E3",
-    accent: "#0071E3",
+    ctaBg: "#C14334",
+    accent: "#C14334",
     selectedBg: "#FFFFFF",
-    selectedBorder: "#0071E3",
+    selectedBorder: "#C14334",
     selectedText: "#1D1D1F",
     green: "#1E6B45",
     greenSoft: "#ECF6F0",
@@ -77,30 +78,6 @@ const ONE_STEP_THEMES: Record<PreviewDesignMode, OneStepTheme> = {
     ctaRadius: "rounded-[12px]",
     cardBorder: "1px solid transparent",
     cardShadow: "0 2px 16px rgba(0,0,0,0.035)",
-  },
-  express: {
-    fontBody: FONT_WARM,
-    fontHeading: FONT_SERIF,
-    canvas: "#FAF8F5",
-    headerBg: "rgba(250,248,245,0.92)",
-    surface: "#FFFFFF",
-    softSurface: "#F2EDE4",
-    line: "#E5DFD6",
-    ink: "#1A1718",
-    muted: "#6B6566",
-    ctaBg: "#C23862",
-    accent: "#C23862",
-    selectedBg: "#FDF1F4",
-    selectedBorder: "#C23862",
-    selectedText: "#C23862",
-    green: "#2E6F52",
-    greenSoft: "#EEF6F2",
-    error: "#B52B1D",
-    cardRadius: "rounded-[20px]",
-    controlRadius: "rounded-xl",
-    ctaRadius: "rounded-[14px]",
-    cardBorder: "1px solid transparent",
-    cardShadow: "0 2px 16px rgba(26,23,24,0.035)",
   },
 }
 
@@ -114,6 +91,7 @@ function ExpressReceiptCard({
   grandTotal,
   isFinalTotalReady,
   couponInput,
+  hasAvailableDiscountCodes = false,
   onCouponInputChange,
   onApplyCoupon,
   onClearCoupon,
@@ -182,87 +160,89 @@ function ExpressReceiptCard({
 
       <div className="my-4 h-px" style={{ background: theme.line }} />
 
-      {/* Compact Collapsible Coupon Row */}
-      <div className="mb-4">
-        {appliedCouponCode ? (
-          <div
-            className={`flex items-center justify-between px-3.5 py-2 ${theme.controlRadius}`}
-            style={{ background: theme.greenSoft }}
-          >
-            <div className="flex items-center gap-2">
-              <Tag className="h-4 w-4" style={{ color: theme.green }} aria-hidden="true" />
-              <span dir="ltr" className="text-[13.5px] font-bold tabular-nums" style={{ color: theme.green }}>
-                {appliedCouponCode} ✓
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onClearCoupon}
-              className="min-h-11 border-none bg-transparent px-2 text-[12.5px] font-semibold underline"
-              style={{ color: theme.green }}
+      {/* Compact Collapsible Coupon Row (only shown when active discount codes exist) */}
+      {hasAvailableDiscountCodes || appliedCouponCode ? (
+        <div className="mb-4">
+          {appliedCouponCode ? (
+            <div
+              className={`flex items-center justify-between px-3.5 py-2 ${theme.controlRadius}`}
+              style={{ background: theme.greenSoft }}
             >
-              إزالة
-            </button>
-          </div>
-        ) : couponOpen ? (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={couponInput}
-                onChange={(e) => onCouponInputChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault()
-                    onApplyCoupon()
-                  }
-                }}
-                placeholder="أدخل كود الخصم"
-                aria-label="كود الخصم"
-                dir="ltr"
-                className={`h-11 min-w-0 flex-1 px-3.5 text-start text-base font-normal uppercase tabular-nums outline-none ${theme.controlRadius}`}
-                style={{ background: theme.canvas, color: theme.ink, border: `1px solid ${theme.line}` }}
-              />
+              <div className="flex items-center gap-2">
+                <Tag className="h-4 w-4" style={{ color: theme.green }} aria-hidden="true" />
+                <span dir="ltr" className="text-[13.5px] font-bold tabular-nums" style={{ color: theme.green }}>
+                  {appliedCouponCode} ✓
+                </span>
+              </div>
               <button
                 type="button"
-                onClick={onApplyCoupon}
-                className={`flex h-11 flex-shrink-0 items-center justify-center border-none px-4 text-[14px] font-semibold text-white ${theme.controlRadius}`}
-                style={{ background: theme.ink }}
+                onClick={onClearCoupon}
+                className="min-h-11 border-none bg-transparent px-2 text-[12.5px] font-semibold underline"
+                style={{ color: theme.green }}
               >
-                تطبيق
+                إزالة
               </button>
             </div>
-            {couponStatus ? (
-              <p
-                className="m-0 text-start text-[12px] font-medium"
-                style={{
-                  color:
-                    couponStatusTone === "success"
-                      ? theme.green
-                      : couponStatusTone === "error"
-                        ? theme.error
-                        : theme.muted,
-                }}
-              >
-                {couponStatus}
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setCouponOpen(true)}
-            className={`flex min-h-11 w-full items-center justify-between border-none px-3.5 text-start text-[13.5px] font-semibold ${theme.controlRadius}`}
-            style={{ background: theme.softSurface, color: theme.muted }}
-          >
-            <span className="flex items-center gap-2">
-              <Tag className="h-4 w-4" aria-hidden="true" />
-              <span>لديك كود خصم؟</span>
-            </span>
-            <span style={{ color: theme.accent }}>إضافة +</span>
-          </button>
-        )}
-      </div>
+          ) : couponOpen ? (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => onCouponInputChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      onApplyCoupon()
+                    }
+                  }}
+                  placeholder="أدخل كود الخصم"
+                  aria-label="كود الخصم"
+                  dir="ltr"
+                  className={`h-11 min-w-0 flex-1 px-3.5 text-start text-base font-normal uppercase tabular-nums outline-none ${theme.controlRadius}`}
+                  style={{ background: theme.canvas, color: theme.ink, border: `1px solid ${theme.line}` }}
+                />
+                <button
+                  type="button"
+                  onClick={onApplyCoupon}
+                  className={`flex h-11 flex-shrink-0 items-center justify-center border-none px-4 text-[14px] font-semibold text-white ${theme.controlRadius}`}
+                  style={{ background: theme.ink }}
+                >
+                  تطبيق
+                </button>
+              </div>
+              {couponStatus ? (
+                <p
+                  className="m-0 text-start text-[12px] font-medium"
+                  style={{
+                    color:
+                      couponStatusTone === "success"
+                        ? theme.green
+                        : couponStatusTone === "error"
+                          ? theme.error
+                          : theme.muted,
+                  }}
+                >
+                  {couponStatus}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCouponOpen(true)}
+              className={`flex min-h-11 w-full items-center justify-between border-none px-3.5 text-start text-[13.5px] font-semibold ${theme.controlRadius}`}
+              style={{ background: theme.softSurface, color: theme.muted }}
+            >
+              <span className="flex items-center gap-2">
+                <Tag className="h-4 w-4" aria-hidden="true" />
+                <span>لديك كود خصم؟</span>
+              </span>
+              <span style={{ color: theme.accent }}>إضافة +</span>
+            </button>
+          )}
+        </div>
+      ) : null}
 
       {/* Price Breakdown */}
       <div className="space-y-2 text-[14px]">
@@ -316,7 +296,7 @@ export function CheckoutFlowExpress(
   props: DeliveryFlowEditorialProps & { design?: PreviewDesignMode }
 ) {
   const {
-    design = "express",
+    design = "apple",
     isPickup,
     onSelectFulfillment,
     deliveryInfo,
@@ -358,7 +338,7 @@ export function CheckoutFlowExpress(
     onDismissCheckoutIssue,
   } = props
 
-  const theme = ONE_STEP_THEMES[design] ?? ONE_STEP_THEMES.express
+  const theme = ONE_STEP_THEMES[design] ?? ONE_STEP_THEMES.apple
   const menuReturnHref = useMenuReturnHref()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -547,36 +527,36 @@ export function CheckoutFlowExpress(
                       </button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      {deliveryAreas.map((area) => {
-                        const active = selectedArea?.id === area.id
-                        return (
-                          <button
-                            key={area.id}
-                            type="button"
-                            onClick={() => onPickArea(area.name)}
-                            aria-pressed={active}
-                            className={`flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-start transition-all ${theme.controlRadius}`}
-                            style={{
-                              background: active ? theme.selectedBg : theme.softSurface,
-                              border: active ? `1.5px solid ${theme.selectedBorder}` : `1px solid ${theme.line}`,
-                            }}
-                          >
-                            <span
-                              className="truncate text-[13.5px] font-semibold"
-                              style={{ color: active ? theme.selectedText : theme.ink }}
-                            >
-                              {area.name}
-                            </span>
-                            <span
-                              className="flex-shrink-0 text-[12.5px] font-bold tabular-nums"
-                              style={{ color: active ? theme.accent : theme.muted }}
-                            >
-                              <PriceWithRiyalLogo value={area.price} />
-                            </span>
-                          </button>
-                        )
-                      })}
+                    <div className="relative">
+                      <select
+                        aria-label="منطقة التوصيل"
+                        value={selectedArea?.name ?? ""}
+                        onChange={(e) => {
+                          if (e.target.value) onPickArea(e.target.value)
+                        }}
+                        className={`h-12 w-full appearance-none pe-10 ps-3.5 text-base font-semibold outline-none transition-colors ${theme.controlRadius}`}
+                        style={{
+                          background: theme.softSurface,
+                          border: selectedArea
+                            ? `1.5px solid ${theme.selectedBorder}`
+                            : `1px solid ${theme.line}`,
+                          color: selectedArea ? theme.selectedText : theme.muted,
+                        }}
+                      >
+                        <option value="" disabled>
+                          اختر منطقة التوصيل...
+                        </option>
+                        {deliveryAreas.map((area) => (
+                          <option key={area.id} value={area.name}>
+                            {area.name} — {area.price} ر.س
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                        style={{ color: theme.muted }}
+                        aria-hidden="true"
+                      />
                     </div>
                   )}
 
@@ -810,24 +790,9 @@ export function CheckoutFlowExpress(
         }}
       >
         <div className="mx-auto max-w-4xl">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[12.5px]">
-            <p
-              id="checkout-whatsapp-instructions"
-              className="m-0 truncate"
-              style={{ color: theme.muted }}
-            >
-              اضغط «إرسال» داخل واتساب لإتمام الطلب.
-            </p>
-            <span className="flex-shrink-0 text-[15px] font-bold tabular-nums" style={{ color: theme.ink }}>
-              <PriceWithRiyalLogo value={isFinalTotalReady ? grandTotal : totalPrice} />
-            </span>
-          </div>
-
-          {missingCheckoutSteps.length > 0 ? (
-            <p className="m-0 mb-2 truncate text-start text-[11.5px]" style={{ color: theme.muted }}>
-              متبقي: {missingCheckoutSteps.join("، ")}
-            </p>
-          ) : null}
+          <span id="checkout-whatsapp-instructions" className="sr-only">
+            اضغط «إرسال» داخل واتساب لإتمام الطلب.
+          </span>
 
           <button
             type="button"

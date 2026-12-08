@@ -4,6 +4,7 @@ const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
 
+const localStorageUrl = 'http://127.0.0.1:54321'
 const storageHosts = new Set(['eejlqdydoilbjpegxvbq.supabase.co'])
 if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
   const storageUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -36,16 +37,19 @@ const nextConfig = {
   compress: true,
 
   images: {
-    // Serve modern formats (WebP/AVIF) — huge size reduction on mobile
-    formats: ['image/avif', 'image/webp'],
-    remotePatterns: [...storageHosts].map(
-      (hostname) => ({
+    // Serve WebP (fast encoding, great mobile compression without slow local CPU AVIF stalls)
+    formats: ['image/webp'],
+    remotePatterns: [
+      ...[...storageHosts].map((hostname) => ({
         protocol: 'https',
         hostname,
         port: '',
         pathname: '/storage/v1/object/public/**',
-      }),
-    ),
+      })),
+      ...(process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_SUPABASE_URL === localStorageUrl
+        ? [new URL(`${localStorageUrl}/storage/v1/object/public/**`)]
+        : []),
+    ],
     // Cache images for 7 days
     minimumCacheTTL: 604800,
     // Reasonable device sizes for mobile-first

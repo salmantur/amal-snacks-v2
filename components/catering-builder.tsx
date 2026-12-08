@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Check, ChevronRight } from "lucide-react"
@@ -24,9 +24,10 @@ import {
   type CateringSideSelection,
   type CateringTier,
 } from "@/lib/catering"
-import { generateCateringWhatsAppMessage, WHATSAPP_NUMBER } from "@/lib/data"
+import { generateCateringWhatsAppMessage } from "@/lib/data"
+import { buildCheckoutWhatsAppUrl } from "@/lib/checkout-confirmation"
 
-const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
+const APPLE_FONT = 'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
 const EXPRESS_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
 
 type View = "step1" | "step2" | "step3" | "success"
@@ -34,7 +35,7 @@ type View = "step1" | "step2" | "step3" | "success"
 const STEP_LABELS = ["الباقة والأطباق", "تفاصيل المناسبة", "إتمام الطلب"]
 
 function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesignMode }) {
-  const isExpress = design === "express"
+  const isExpress = false
   const activeBg = isExpress ? "#A82B52" : "#0071E3"
   return (
     <div className="flex items-center justify-center gap-2" dir="rtl">
@@ -91,7 +92,7 @@ function DishChip({
   design: PreviewDesignMode
   onToggle: () => void
 }) {
-  const isExpress = design === "express"
+  const isExpress = false
   const activeBorder = isExpress ? "#A82B52" : "#0071E3"
   return (
     <button
@@ -158,7 +159,7 @@ function OpenSidePicker({
   design: PreviewDesignMode
   onToggle: (name: string) => void
 }) {
-  const isExpress = design === "express"
+  const isExpress = false
   return (
     <section className="mb-6">
       <h3 className={cn("mb-3 text-start", isExpress ? "text-[18px] font-extrabold text-[#111111]" : "text-[15px] font-semibold text-[#1D1D1F]")}>
@@ -209,7 +210,7 @@ const EMPTY_FORM: CateringFormState = {
 export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const router = useRouter()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
-  const isExpress = design === "express"
+  const isExpress = false
   const { areas: deliveryAreas } = useDeliveryAreas()
   const [view, setView] = useState<View>("step1")
   const [form, setForm] = useState<CateringFormState>(EMPTY_FORM)
@@ -248,31 +249,38 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
   const total = tier.price + sweetAddonPrice
   const sideSummaryNames = form.sideSelection.items ?? []
 
+  const orderAttemptRef = useRef<{ body: string; key: string } | null>(null)
+
   async function handleSubmit() {
     setSubmitting(true)
     setSubmitError(null)
     try {
+      const body = JSON.stringify({
+        tierId: tier.id,
+        customerName: form.customerName,
+        customerPhone: form.customerPhone,
+        eventDate: form.eventDate,
+        deliveryTime: form.deliveryTime,
+        deliveryArea: form.deliveryArea,
+        mainDishes: form.mainDishes,
+        sideSelection: form.sideSelection,
+        sweet: form.sweet,
+        notes: form.notes,
+      })
+      if (orderAttemptRef.current?.body !== body) {
+        orderAttemptRef.current = { body, key: crypto.randomUUID() }
+      }
       const response = await fetch("/api/catering", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tierId: tier.id,
-          customerName: form.customerName,
-          customerPhone: form.customerPhone,
-          eventDate: form.eventDate,
-          deliveryTime: form.deliveryTime,
-          deliveryArea: form.deliveryArea,
-          mainDishes: form.mainDishes,
-          sideSelection: form.sideSelection,
-          sweet: form.sweet,
-          notes: form.notes,
-        }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": orderAttemptRef.current.key },
+        body,
       })
       const data = (await response.json()) as { orderNumber?: number; error?: string }
       if (!response.ok || !data.orderNumber) {
         setSubmitError(data.error || "تعذر إرسال الطلب، حاول مرة أخرى")
         return
       }
+      orderAttemptRef.current = null
       setOrderNumber(data.orderNumber)
 
       const message = generateCateringWhatsAppMessage({
@@ -291,7 +299,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
         orderNumber: data.orderNumber,
         notes: form.notes,
       })
-      const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`
+      const whatsappUrl = buildCheckoutWhatsAppUrl(decodeURIComponent(message))
       setManualWhatsAppUrl(whatsappUrl)
       setView("success")
       window.location.href = whatsappUrl

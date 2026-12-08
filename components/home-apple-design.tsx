@@ -9,24 +9,19 @@ import {
   ChevronLeft,
   ChevronRight,
   ImageIcon,
-  PlusCircle,
   Search,
   ShoppingBag,
-  Truck,
   X,
 } from "lucide-react"
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useCart, type MenuItem } from "@/components/cart-provider"
 import {
-  AppleBentoShowcase,
-  AppleEditorialSwipeShelf,
+  AppleAtelierHeroStage,
   AppleFlagshipHeroStage,
-  AppleProDarkHeroStage,
-  AppleVariationBar,
+  AppleHeroFullBleedStage,
   ThemedAppleGridCard,
   ThemedEditorialSpotlight,
   getAppleVariationTheme,
-  isAppleVariationId,
   type AppleVariationId,
   type AppleVariationTheme,
 } from "@/components/home-apple-variations"
@@ -44,7 +39,7 @@ import { getSelectedTrayAddonTotal, getTrayAddonPrice } from "@/lib/tray-addons"
 import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurator"
 
 // Base Apple Store Typography + Sheet Neutrals
-const APPLE_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif'
+const APPLE_FONT = 'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
 const APPLE_WHITE = "#FFFFFF"
 const APPLE_GRAY = "#F5F5F7"
 const APPLE_INK = "#1D1D1F"
@@ -53,24 +48,12 @@ const APPLE_BORDER = "#D2D2D7"
 const APPLE_BORDER_SOFT = "#E8E8ED"
 const APPLE_GREEN = "#1E6B45"
 
-const VARIATION_STORAGE_KEY = "amal_apple_variation"
 const BEST_ID = "editorial_best"
 const CATERING_ID = "editorial_catering"
 const AUTO_DISMISS_MS = 4000
 const EXIT_ANIMATION_MS = 180
 
 type ChapterCategory = { id: string; label: string; dbCategories?: string[] }
-
-function readStoredVariation(): AppleVariationId {
-  if (typeof window === "undefined") return "store"
-  try {
-    const val = window.localStorage.getItem(VARIATION_STORAGE_KEY)
-    if (isAppleVariationId(val)) return val
-  } catch {
-    // ignore storage errors
-  }
-  return "store"
-}
 
 function useDialogA11y(open: boolean, setOpen: (open: boolean) => void) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -131,81 +114,16 @@ function ApplePhoto({
   )
 }
 
-function updateMenuUrl(category: string | null, query: string) {
+function updateMenuUrl(query: string, category?: string) {
   const url = new URL(window.location.href)
-  if (category && category !== BEST_ID) url.searchParams.set("category", category)
-  else url.searchParams.delete("category")
+  if (category !== undefined) {
+    if (category === BEST_ID) url.searchParams.delete("category")
+    else url.searchParams.set("category", category)
+  }
   if (query) url.searchParams.set("q", query)
   else url.searchParams.delete("q")
   window.history.replaceState(null, "", url)
 }
-
-const AppleCleanHeroCard = memo(function AppleCleanHeroCard({
-  item,
-  inCartQty,
-  theme,
-  onOpen,
-}: {
-  item: MenuItem
-  inCartQty: number
-  theme: AppleVariationTheme
-  onOpen: (item: MenuItem) => void
-}) {
-  const isOutOfStock = item.inStock === false
-  return (
-    <article
-      onClick={() => onOpen(item)}
-      className="cursor-pointer overflow-hidden rounded-[26px] p-5 transition-transform duration-200 active:scale-[0.992]"
-      style={{
-        background: theme.surface,
-        border: theme.isDark ? `1px solid ${theme.border}` : "none",
-        boxShadow: theme.isDark ? "none" : "0 2px 16px rgba(0,0,0,0.035)",
-      }}
-    >
-      <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-[18px]">
-        <ApplePhoto
-          src={item.image}
-          alt={item.name}
-          priority
-          className={cn("absolute inset-0", isOutOfStock && "opacity-55")}
-          sizes="(min-width: 1024px) 920px, 92vw"
-        />
-        {inCartQty > 0 ? (
-          <span
-            className="absolute end-3 top-3 flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[11px] font-semibold text-white tabular-nums"
-            style={{ background: theme.isDark ? theme.accent : theme.ink }}
-          >
-            {inCartQty}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-4 flex items-end justify-between gap-3 px-1 text-start">
-        <div className="min-w-0 flex-1">
-          <span className="block text-[11.5px] font-semibold" style={{ color: theme.eyebrow }}>
-            الأكثر طلبًا
-          </span>
-          <h2
-            className="m-0 mt-0.5 text-[22px] font-semibold leading-snug sm:text-[26px]"
-            style={{ color: theme.ink, fontFamily: theme.headingFont }}
-          >
-            {item.name}
-          </h2>
-          {item.description ? (
-            <p className="m-0 mt-1 line-clamp-2 text-[13.5px] font-normal leading-relaxed" style={{ color: theme.muted }}>
-              {item.description}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex-shrink-0 text-end">
-          <p className="m-0 text-[16px] font-semibold" style={{ color: theme.ink }}>
-            <PriceWithRiyalLogo value={item.price} />
-          </p>
-        </div>
-      </div>
-    </article>
-  )
-})
 
 function AppleCateringSection({
   onSelectTier,
@@ -322,10 +240,11 @@ function AppleCateringSection({
   )
 }
 
-export function HomeAppleDesign() {
+export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleVariationId }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const variantQs = searchParams.get("variant") ? `&variant=${variationId}` : ""
   const isCateringMode = pathname === "/catering"
 
   const { menuItems, isLoading, error } = useMenu()
@@ -334,36 +253,8 @@ export function HomeAppleDesign() {
   const { config: cateringPhotosConfig } = useCateringPhotosConfig()
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
 
-  const paramVariant = searchParams.get("variant")
-  const [variationId, setVariationIdState] = useState<AppleVariationId>(() =>
-    isAppleVariationId(paramVariant) ? paramVariant : readStoredVariation()
-  )
-
-  useEffect(() => {
-    if (isAppleVariationId(paramVariant)) {
-      setVariationIdState(paramVariant)
-      try {
-        window.localStorage.setItem(VARIATION_STORAGE_KEY, paramVariant)
-      } catch {
-        // ignore
-      }
-    }
-  }, [paramVariant])
-
-  const setVariationId = useCallback((next: AppleVariationId) => {
-    setVariationIdState(next)
-    try {
-      window.localStorage.setItem(VARIATION_STORAGE_KEY, next)
-      const url = new URL(window.location.href)
-      url.searchParams.set("variant", next)
-      window.history.replaceState(null, "", url)
-    } catch {
-      // ignore
-    }
-  }, [])
-
   const theme = useMemo(() => getAppleVariationTheme(variationId), [variationId])
-  const sheetAccent = variationId === "warm" ? "#C23862" : "#0071E3"
+  const sheetAccent = theme.accent
 
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "")
   useEffect(() => {
@@ -379,8 +270,6 @@ export function HomeAppleDesign() {
   const [activeImageIdx, setActiveImageIdx] = useState(0)
   const [drawerQty, setDrawerQty] = useState(1)
   const [drawerIngredients, setDrawerIngredients] = useState<string[]>([])
-  const [showDeliveryDetails, setShowDeliveryDetails] = useState(false)
-  const [showPickupDetails, setShowPickupDetails] = useState(false)
   const [addedPopup, setAddedPopup] = useState<{ key: number; item: MenuItem; totalItems: number; totalPrice: number } | null>(null)
   const [addedPopupClosing, setAddedPopupClosing] = useState(false)
 
@@ -388,6 +277,22 @@ export function HomeAppleDesign() {
   const addedPopupExitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const chapterStripRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [scrolledPastHero, setScrolledPastHero] = useState(false)
+  useEffect(() => {
+    if (variationId !== "hero-full-bar") {
+      setScrolledPastHero(false)
+      return
+    }
+    const onScroll = () => setScrolledPastHero(window.scrollY > 260)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [variationId])
+  const openSearch = () => {
+    setSearchOpen(true)
+    setTimeout(() => searchInputRef.current?.focus(), 0)
+  }
 
   useEffect(() => {
     return () => {
@@ -399,8 +304,19 @@ export function HomeAppleDesign() {
   const chapterCategories = useMemo<ChapterCategory[]>(
     () => [
       { id: BEST_ID, label: "الأكثر طلبًا" },
-      { id: CATERING_ID, label: "كاترينج المناسبات" },
-      ...categories.filter((c: Category) => c.isVisible).map((c) => ({ id: c.id, label: c.label, dbCategories: c.dbCategories })),
+      { id: CATERING_ID, label: "كاترينج" },
+      ...categories
+        .filter((c: Category) => c.isVisible)
+        .map((c) => ({
+          id: c.id,
+          label:
+            c.id === "platters_breakfast" || c.label === "بلاتر وسخانات الفطور"
+              ? "فطور وبلاتر"
+              : c.id === "trays" || c.label === "صواني تقديمات"
+                ? "صواني"
+                : c.label,
+          dbCategories: c.dbCategories,
+        })),
     ],
     [categories]
   )
@@ -422,23 +338,23 @@ export function HomeAppleDesign() {
     (id: string) => {
       if (id === CATERING_ID) {
         setMenuOpen(false)
-        router.push(`/catering?design=apple&variant=${variationId}`)
+        router.push(`/catering?design=apple${variantQs}`)
         return
       }
       if (isCateringMode) {
         setMenuOpen(false)
         router.push(
           id === BEST_ID
-            ? `/?design=apple&variant=${variationId}`
-            : `/?design=apple&variant=${variationId}&category=${encodeURIComponent(id)}`
+            ? `/?design=apple${variantQs}`
+            : `/?design=apple${variantQs}&category=${encodeURIComponent(id)}`
         )
         return
       }
       setSearchQuery("")
-      updateMenuUrl(id, "")
+      updateMenuUrl("", id)
       setMenuOpen(false)
     },
-    [isCateringMode, router, variationId]
+    [isCateringMode, router, variantQs]
   )
 
   useEffect(() => {
@@ -457,7 +373,7 @@ export function HomeAppleDesign() {
 
   function changeSearch(value: string) {
     setSearchQuery(value)
-    updateMenuUrl(requestedCategory, value)
+    updateMenuUrl(value)
   }
 
   const isSearching = !isCateringMode && searchQuery.trim().length > 0
@@ -506,14 +422,10 @@ export function HomeAppleDesign() {
     [isBestCategory, featuredItems, menuItems, activeCategory]
   )
   const gridItems = isSearching ? searchResults : baseGrid
-  const heroItem = isBestCategory && !isSearching ? gridItems[0] : undefined
-  const usesCustomTopShowcase =
-    !isSearching &&
-    !isCateringMode &&
-    isBestCategory &&
-    (variationId === "hero" || variationId === "pro" || variationId === "editorial" || variationId === "bento")
-  const remainingGridItems =
-    isBestCategory && !isSearching && !usesCustomTopShowcase ? gridItems.slice(1) : gridItems
+  const heroItem = !isSearching
+    ? (featuredItems.find((i) => Boolean(i.image)) ?? featuredItems[0])
+    : undefined
+  const remainingGridItems = gridItems
 
   const drawerGallery = useMemo(() => {
     if (!selectedProduct) return []
@@ -551,8 +463,6 @@ export function HomeAppleDesign() {
       setSelectedProduct(item)
       setActiveImageIdx(0)
       setDrawerQty(1)
-      setShowDeliveryDetails(false)
-      setShowPickupDetails(false)
       const firstOption = item.ingredients?.[0]
       setDrawerIngredients(item.limit === 1 && firstOption && !getTrayAddonPrice(firstOption) ? [firstOption] : [])
       setDrawerOpen(true)
@@ -588,8 +498,8 @@ export function HomeAppleDesign() {
   const goCheckout = useCallback(() => {
     closeAddedPopup()
     rememberMenuPosition()
-    router.push("/checkout?design=apple")
-  }, [closeAddedPopup, router])
+    router.push(searchParams.get("preview") === "1" ? `/checkout?variant=${variationId}&preview=1` : "/checkout")
+  }, [closeAddedPopup, router, variationId, searchParams])
 
   const toggleDrawerIngredient = (raw: string) => {
     if (drawerHasSingleVariant) {
@@ -611,7 +521,7 @@ export function HomeAppleDesign() {
     setDrawerOpen(false)
     if (expressCheckout) {
       rememberMenuPosition()
-      router.push("/checkout?design=apple")
+      router.push(searchParams.get("preview") === "1" ? `/checkout?variant=${variationId}&preview=1` : "/checkout")
       return
     }
     showAddedToCartPopup(itemToAdd, drawerQty)
@@ -624,82 +534,272 @@ export function HomeAppleDesign() {
   const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
+  const heroOverlayBar =
+    variationId === "hero-full-bar" && !isSearching && !isCateringMode && !isLoading && !searchOpen
+  const barOverHero = heroOverlayBar && !scrolledPastHero
 
   return (
     <div
-      className="min-h-dvh transition-colors duration-300 motion-safe:animate-fade-in"
+      className="min-h-dvh"
       dir="rtl"
       style={{ background: theme.canvas, color: theme.ink, fontFamily: APPLE_FONT }}
     >
-      {/* Pure Seamless Borderless Top Bar (Adapts to Active Apple Variation) */}
+      {/* Pure Seamless Borderless Top Bar */}
       <header
-        className="sticky top-0 z-40 backdrop-blur-xl transition-colors duration-300"
-        style={{ background: theme.headerBg }}
+        className={cn(
+          "sticky top-0 z-40 transition-colors duration-200",
+          heroOverlayBar && "-mb-12",
+          !barOverHero && "backdrop-blur-sm"
+        )}
+        style={{ background: barOverHero ? "transparent" : theme.headerBg }}
       >
-        <div className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4">
-          <button
-            type="button"
-            onClick={() => selectCategory(BEST_ID)}
-            className="border-none bg-transparent p-0 text-[17px] font-semibold tracking-tight"
-            style={{ color: theme.ink, fontFamily: theme.headingFont }}
+        {variationId === "hero" || variationId === "hero-full-bar" ? (
+          /* Hero Original: Exact Apple.com mobile bar — Amal Snacks on left, Search + Bag (with bottom-right black badge) + 2-dash on right */
+          <div
+            dir="ltr"
+            className={cn(
+              "mx-auto flex h-12 max-w-5xl items-center justify-between px-4 transition-colors",
+              barOverHero && "drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+            )}
           >
-            أمل سناك
-          </button>
-
-          <div className="flex items-center gap-0.5">
-            {!isCateringMode ? (
-              <button
-                type="button"
-                onClick={() => {
-                  searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-                  searchInputRef.current?.focus()
-                }}
-                aria-label="التركيز على البحث"
-                className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
-                style={{ color: theme.ink }}
-              >
-                <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
-              </button>
-            ) : null}
-
             <button
               type="button"
-              onClick={() => setCartOpen(true)}
-              aria-label="فتح السلة"
-              className="relative flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
-              style={{ color: theme.ink }}
+              onClick={() => selectCategory(BEST_ID)}
+              className="border-none bg-transparent p-0 text-[17px] font-semibold"
+              style={{ color: barOverHero ? "#FFFFFF" : "#1D1D1F" }}
             >
-              <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.6} />
-              {totalItems > 0 ? (
-                <span
-                  className="absolute bottom-2 end-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums"
-                  style={{
-                    background: theme.isDark ? "#FFFFFF" : theme.ink,
-                    color: theme.isDark ? "#111111" : "#FFFFFF",
-                  }}
-                >
-                  {totalItems}
-                </span>
-              ) : null}
+              أمل سناكس
             </button>
 
+            <div className="-me-2 flex items-center gap-1">
+              {!isCateringMode ? (
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label="بحث"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+                  style={{ color: barOverHero ? "#FFFFFF" : "#1D1D1F" }}
+                >
+                  <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                aria-label="فتح السلة"
+                className="relative flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+                style={{ color: barOverHero ? "#FFFFFF" : "#1D1D1F" }}
+              >
+                <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                {totalItems > 0 ? (
+                  <span
+                    className="absolute bottom-2 right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums"
+                    style={{
+                      background: barOverHero ? "#FFFFFF" : "#1D1D1F",
+                      color: barOverHero ? "#1D1D1F" : "#FFFFFF",
+                    }}
+                  >
+                    {totalItems}
+                  </span>
+                ) : null}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-label="فتح القائمة"
+                className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+              >
+                <span className="flex flex-col items-center justify-center gap-[6px]">
+                  <span
+                    className="h-[1.4px] w-[17px] rounded-full"
+                    style={{ background: barOverHero ? "#FFFFFF" : "#1D1D1F" }}
+                  />
+                  <span
+                    className="h-[1.4px] w-[17px] rounded-full"
+                    style={{ background: barOverHero ? "#FFFFFF" : "#1D1D1F" }}
+                  />
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : variationId === "hero-bar" ? (
+          /* Hero 2 Top Bar: Thmanyah Serif name on left, Search + sharp tote Cart + asymmetric two-dash on right */
+          <div dir="ltr" className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4">
+            <button
+              type="button"
+              onClick={() => selectCategory(BEST_ID)}
+              className="border-none bg-transparent p-0 text-[18px] font-bold leading-none"
+              style={{
+                color: theme.ink,
+                fontFamily: "var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif)",
+              }}
+            >
+              أمل سناكس
+            </button>
+
+            <div className="-me-2 flex items-center gap-0.5">
+              {!isCateringMode ? (
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label="بحث"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+                  style={{ color: theme.ink }}
+                >
+                  <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                aria-label="فتح السلة"
+                className="relative flex h-11 items-center gap-1.5 rounded-full border-none bg-transparent px-2.5"
+                style={{ color: theme.ink }}
+              >
+                {totalItems > 0 ? (
+                  <PriceWithRiyalLogo
+                    value={totalPrice}
+                    className="text-[12.5px] font-semibold text-[#C23B2B]"
+                    iconClassName="h-[0.9em] w-[0.9em]"
+                  />
+                ) : null}
+                <span className="relative inline-flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                    className="h-[19px] w-[19px]"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="10.5" width="16" height="10.5" />
+                    <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+                  </svg>
+                  {totalItems > 0 ? (
+                    <span className="absolute -bottom-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#C23B2B] px-1 text-[10px] font-semibold tabular-nums text-white">
+                      {totalItems}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-label="فتح القائمة"
+                className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+              >
+                <span className="flex flex-col items-end justify-center gap-[5px]">
+                  <span className="h-[1.4px] w-[16px] rounded-full" style={{ background: theme.ink }} />
+                  <span className="h-[1.4px] w-[10px] rounded-full" style={{ background: theme.ink }} />
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mx-auto grid h-12 max-w-5xl grid-cols-[1fr_auto_1fr] items-center px-4">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label="فتح القائمة"
-              className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+              className="-ms-2.5 flex h-11 w-11 items-center justify-center justify-self-start rounded-full border-none bg-transparent"
             >
               <span className="flex flex-col items-center justify-center gap-[5px]">
                 <span className="h-[1.4px] w-[16px] rounded-full" style={{ background: theme.ink }} />
                 <span className="h-[1.4px] w-[16px] rounded-full" style={{ background: theme.ink }} />
               </span>
             </button>
-          </div>
-        </div>
-      </header>
 
-      {/* 6-Variation Interactive Apple Design Switcher */}
-      <AppleVariationBar activeId={variationId} onChange={setVariationId} theme={theme} />
+            <button
+              type="button"
+              onClick={() => selectCategory(BEST_ID)}
+              className="justify-self-center border-none bg-transparent p-0 text-[17px] font-semibold tracking-tight"
+              style={{ color: theme.ink, fontFamily: theme.headingFont }}
+            >
+              أمل سناكس
+            </button>
+
+            <div className="-me-2 flex items-center gap-0.5 justify-self-end">
+              {!isCateringMode ? (
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label="بحث"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+                  style={{ color: theme.ink }}
+                >
+                  <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                aria-label="فتح السلة"
+                className="relative flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent"
+                style={{ color: theme.ink }}
+              >
+                <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                {totalItems > 0 ? (
+                  <span
+                    className="absolute bottom-2 end-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums"
+                    style={{
+                      background: theme.isDark ? "#FFFFFF" : theme.ink,
+                      color: theme.isDark ? "#111111" : "#FFFFFF",
+                    }}
+                  >
+                    {totalItems}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+          </div>
+        )}
+        {/* Whisper-Quiet Borderless Search Pill (keeps 16px iOS font + E2E textbox contract) */}
+        {!isCateringMode && (searchOpen || isSearching) ? (
+          <div className="mx-auto max-w-5xl px-4 py-2">
+            <div
+              className="flex h-11 items-center gap-2.5 rounded-full px-4 transition-shadow"
+              style={{
+                background: theme.canvas === "#FFFFFF" ? theme.surface : "rgba(255,255,255,0.88)",
+                border: theme.isDark ? `1px solid ${theme.border}` : "none",
+                boxShadow: theme.isDark ? "none" : "0 1px 6px rgba(0,0,0,0.025)",
+              }}
+            >
+              <Search className="h-4 w-4 flex-shrink-0" style={{ color: theme.muted }} aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => changeSearch(e.target.value)}
+                aria-label="البحث في القائمة"
+                placeholder="ابحث في أمل سناك..."
+                className="h-full min-w-0 flex-1 border-none bg-transparent p-0 text-base font-normal outline-none placeholder:text-[#86868B]"
+                style={{ color: theme.ink }}
+              />
+              {isSearching || searchOpen ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeSearch("")
+                    setSearchOpen(false)
+                  }}
+                  aria-label="مسح البحث"
+                  className="flex h-11 w-11 -me-2.5 items-center justify-center rounded-full border-none bg-transparent"
+                  style={{ color: theme.muted }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </header>
 
       {/* Added-to-Bag Notification */}
       {addedPopup ? (
@@ -757,154 +857,264 @@ export function HomeAppleDesign() {
           </div>
         ) : null}
 
-        {/* Variation-Specific Above-the-Fold Hero Stage (Hero / Pro Dark / Editorial Swipe / Bento) */}
-        {usesCustomTopShowcase && !isLoading ? (
-          variationId === "hero" ? (
+        {/* Variation-Specific Above-the-Fold Hero Stage (Hero / Hero Full / Poster / Seamless / Full Story / Atelier) */}
+        {!isSearching && !isCateringMode && !isLoading ? (
+          variationId === "hero-full" || variationId === "hero-full-bar" || variationId === "story" ? (
+            <AppleHeroFullBleedStage
+              heroItem={heroItem}
+              theme={theme}
+              onOpenItem={openProduct}
+              onOpenCatering={() => selectCategory(CATERING_ID)}
+            />
+          ) : variationId === "atelier" ? (
+            <AppleAtelierHeroStage
+              heroItem={heroItem}
+              theme={theme}
+              onOpenItem={openProduct}
+            />
+          ) : (
             <AppleFlagshipHeroStage
               heroItem={heroItem}
-              mosaicItems={featuredItems.slice(1, 4)}
               theme={theme}
               onOpenItem={openProduct}
             />
-          ) : variationId === "pro" ? (
-            <AppleProDarkHeroStage
-              heroItem={heroItem}
-              theme={theme}
-              onOpenItem={openProduct}
-              onOpenCatering={() => selectCategory(CATERING_ID)}
-            />
-          ) : variationId === "editorial" ? (
-            <AppleEditorialSwipeShelf
-              items={featuredItems}
-              theme={theme}
-              onOpenItem={openProduct}
-              onOpenCatering={() => selectCategory(CATERING_ID)}
-            />
-          ) : variationId === "bento" ? (
-            <AppleBentoShowcase
-              heroItem={heroItem}
-              trayItem={trayFeaturedItem}
-              cateringPhoto={cateringPhotosConfig.photos[0]}
-              theme={theme}
-              onOpenItem={openProduct}
-              onOpenCatering={() => selectCategory(CATERING_ID)}
-            />
-          ) : null
+          )
         ) : null}
 
-        {/* Borderless Floating Apple Visual Chapter Nav (restored from d3c3458, adapts to every variation) */}
+        {/* Variation-Specific Category Navigation Bar (Hero stays untouched) */}
         <div>
           {!isSearching ? (
-            <div className="relative mx-auto max-w-5xl py-4">
-              <button
-                type="button"
-                onClick={() => scrollChapters(1)}
-                aria-label="الأقسام السابقة"
-                className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none shadow-sm sm:flex"
-                style={{ background: theme.isDark ? "rgba(28,28,30,0.9)" : "rgba(255,255,255,0.92)", color: theme.muted }}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollChapters(-1)}
-                aria-label="الأقسام التالية"
-                className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none shadow-sm sm:flex"
-                style={{ background: theme.isDark ? "rgba(28,28,30,0.9)" : "rgba(255,255,255,0.92)", color: theme.muted }}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+            variationId === "hero-full" || variationId === "hero-full-bar" || variationId === "story" || variationId === "atelier" ? (
+              /* Hero Full: Large Clean Apple Squircle Photo Tiles (72x72 rounded-[22px]) */
+              <div className="relative mx-auto max-w-5xl py-4">
+                <button
+                  type="button"
+                  onClick={() => scrollChapters(1)}
+                  aria-label="الأقسام السابقة"
+                  className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/92 shadow-sm sm:flex"
+                  style={{ color: theme.muted }}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollChapters(-1)}
+                  aria-label="الأقسام التالية"
+                  className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none bg-white/92 shadow-sm sm:flex"
+                  style={{ color: theme.muted }}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
 
-              <div
-                ref={chapterStripRef}
-                data-category-strip
-                className="flex gap-5 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {chapterCategories.map((cat) => {
-                  const isCatering = cat.id === CATERING_ID
-                  const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
-                  const thumbSrc = chapterThumbnails.get(cat.id)
-                  return (
-                    <button
-                      key={cat.id}
-                      data-cat-id={cat.id}
-                      type="button"
-                      onClick={() => selectCategory(cat.id)}
-                      aria-label={cat.label}
-                      aria-pressed={isActive}
-                      className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center transition-transform active:scale-95"
-                    >
-                      <span
-                        className="relative block h-16 w-16 overflow-hidden rounded-[14px] transition-transform"
-                        style={{
-                          background: theme.surface,
-                          boxShadow: theme.isDark ? "0 2px 12px rgba(0,0,0,0.45)" : "0 2px 10px rgba(0,0,0,0.06)",
-                          transform: isActive ? "scale(1.04)" : "none",
-                        }}
+                <div
+                  ref={chapterStripRef}
+                  data-category-strip
+                  className="flex gap-4 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {chapterCategories.map((cat) => {
+                    const isCatering = cat.id === CATERING_ID
+                    const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
+                    const thumbSrc = chapterThumbnails.get(cat.id)
+                    return (
+                      <button
+                        key={cat.id}
+                        data-cat-id={cat.id}
+                        type="button"
+                        onClick={() => selectCategory(cat.id)}
+                        aria-label={cat.label}
+                        aria-pressed={isActive}
+                        className="flex w-[80px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center outline-none transition-transform active:scale-95 focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
                       >
-                        <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
-                      </span>
-                      <span
-                        className="line-clamp-2 w-full pb-1 text-[12px] leading-[1.3]"
-                        style={{
-                          color: isActive ? theme.ink : theme.muted,
-                          fontWeight: isActive ? 600 : 400,
-                          borderBottom: isActive ? `2px solid ${variationId === "warm" ? theme.accent : theme.ink}` : "2px solid transparent",
-                        }}
-                      >
-                        {cat.label}
-                      </span>
-                      {cat.id === BEST_ID ? (
-                        <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: theme.eyebrow }}>
-                          الأكثر
+                        <span
+                          className="relative block h-[72px] w-[72px] overflow-hidden rounded-[22px] transition-all"
+                          style={{
+                            background: theme.surface,
+                            boxShadow: isActive
+                              ? "0 6px 18px rgba(0,0,0,0.1)"
+                              : "0 2px 10px rgba(0,0,0,0.06)",
+                            transform: isActive ? "scale(1.03)" : "none",
+                          }}
+                        >
+                          <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="72px" />
                         </span>
-                      ) : isCatering ? (
-                        <span aria-hidden="true" className="-mt-1 text-[10.5px] font-semibold" style={{ color: theme.eyebrow }}>
-                          جديد
+                        <span
+                          className="line-clamp-2 w-full text-[12px] leading-[1.3]"
+                          style={{
+                            color: isActive ? theme.ink : theme.muted,
+                            fontWeight: isActive ? 600 : 400,
+                          }}
+                        >
+                          {cat.label}
                         </span>
-                      ) : null}
-                    </button>
-                  )
-                })}
+                        <span
+                          aria-hidden="true"
+                          className="-mt-1 h-1 w-1 rounded-full transition-opacity"
+                          style={{ background: theme.ink, opacity: isActive ? 1 : 0 }}
+                        />
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
-          ) : null}
-
-          {/* Whisper-Quiet Borderless Search Pill (keeps 16px iOS font + E2E textbox contract) */}
-          {!isCateringMode ? (
-            <div className="mx-auto max-w-5xl px-4 pt-2">
-              <div
-                className="flex h-11 items-center gap-2.5 rounded-full px-4 transition-shadow"
-                style={{
-                  background: theme.isDark ? theme.surface : "rgba(255,255,255,0.88)",
-                  border: theme.isDark ? `1px solid ${theme.border}` : "none",
-                  boxShadow: theme.isDark ? "none" : "0 1px 6px rgba(0,0,0,0.025)",
-                }}
-              >
-                <Search className="h-4 w-4 flex-shrink-0" style={{ color: theme.muted }} aria-hidden="true" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => changeSearch(e.target.value)}
-                  aria-label="البحث في القائمة"
-                  placeholder="ابحث في أمل سناك..."
-                  className="h-full min-w-0 flex-1 border-none bg-transparent p-0 text-base font-normal outline-none placeholder:text-[#86868B]"
-                  style={{ color: theme.ink }}
-                />
-                {isSearching ? (
+            ) : variationId === "hero-bar" ? (
+              /* Hero 2: Apple.com Chapter Bar — pure white strip with visible mobile < > side paddles & soft vertical edge fade */
+              <div className="bg-white py-2.5">
+                <div className="relative mx-auto max-w-5xl">
+                  {/* Right (RTL start) Apple Paddle + Soft Edge Fade */}
                   <button
                     type="button"
-                    onClick={() => changeSearch("")}
-                    aria-label="مسح البحث"
-                    className="flex h-11 w-11 -me-2.5 items-center justify-center rounded-full border-none bg-transparent"
-                    style={{ color: theme.muted }}
+                    onClick={() => scrollChapters(1)}
+                    aria-label="الأقسام السابقة"
+                    className="absolute inset-y-0 start-0 z-10 flex w-9 items-center justify-center border-none bg-white/95 outline-none focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                    style={{
+                      color: "#6E6E73",
+                      boxShadow: "-8px 0 14px -6px rgba(0,0,0,0.08)",
+                    }}
                   >
-                    <X className="h-4 w-4" />
+                    <ChevronRight className="h-[18px] w-[18px]" strokeWidth={1.7} />
                   </button>
-                ) : null}
+
+                  {/* Left (RTL end) Apple Paddle + Soft Edge Fade */}
+                  <button
+                    type="button"
+                    onClick={() => scrollChapters(-1)}
+                    aria-label="الأقسام التالية"
+                    className="absolute inset-y-0 end-0 z-10 flex w-9 items-center justify-center border-none bg-white/95 outline-none focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                    style={{
+                      color: "#6E6E73",
+                      boxShadow: "8px 0 14px -6px rgba(0,0,0,0.08)",
+                    }}
+                  >
+                    <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.7} />
+                  </button>
+
+                  {/* Soft inward white gradient feather next to both paddles */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 start-9 z-[5] w-5"
+                    style={{
+                      background: "linear-gradient(to left, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0) 100%)",
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 end-9 z-[5] w-5"
+                    style={{
+                      background: "linear-gradient(to right, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0) 100%)",
+                    }}
+                  />
+
+                  <div
+                    ref={chapterStripRef}
+                    data-category-strip
+                    className="flex gap-6 overflow-x-auto px-12 py-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    {chapterCategories.map((cat) => {
+                      const isCatering = cat.id === CATERING_ID
+                      const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
+                      const thumbSrc = chapterThumbnails.get(cat.id)
+                      return (
+                        <button
+                          key={cat.id}
+                          data-cat-id={cat.id}
+                          type="button"
+                          onClick={() => selectCategory(cat.id)}
+                          aria-label={cat.label}
+                          aria-pressed={isActive}
+                          className="flex min-w-[74px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent px-1 py-0 text-center outline-none transition-transform active:scale-95 focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                        >
+                          <span
+                            className="relative block h-16 w-16 overflow-hidden rounded-[15px] transition-transform"
+                            style={{
+                              background: "#F5F5F7",
+                              transform: isActive ? "scale(1.04)" : "none",
+                            }}
+                          >
+                            <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
+                          </span>
+                          <span
+                            className="whitespace-nowrap pb-1 text-[12px] leading-[1.3]"
+                            style={{
+                              color: isActive ? "#1D1D1F" : "#6E6E73",
+                              fontWeight: isActive ? 600 : 400,
+                              borderBottom: isActive ? "1.5px solid #1D1D1F" : "1.5px solid transparent",
+                            }}
+                          >
+                            {cat.label}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
+            ) : (
+              /* Hero: Borderless Floating Apple Visual Chapter Nav */
+              <div className="relative mx-auto max-w-5xl py-4">
+                <button
+                  type="button"
+                  onClick={() => scrollChapters(1)}
+                  aria-label="الأقسام السابقة"
+                  className="absolute start-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none shadow-sm sm:flex"
+                  style={{ background: theme.isDark ? "rgba(28,28,30,0.9)" : "rgba(255,255,255,0.92)", color: theme.muted }}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollChapters(-1)}
+                  aria-label="الأقسام التالية"
+                  className="absolute end-1 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-none shadow-sm sm:flex"
+                  style={{ background: theme.isDark ? "rgba(28,28,30,0.9)" : "rgba(255,255,255,0.92)", color: theme.muted }}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                <div
+                  ref={chapterStripRef}
+                  data-category-strip
+                  className="flex gap-5 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {chapterCategories.map((cat) => {
+                    const isCatering = cat.id === CATERING_ID
+                    const isActive = isCateringMode ? isCatering : !isCatering && cat.id === selectedCategory
+                    const thumbSrc = chapterThumbnails.get(cat.id)
+                    return (
+                      <button
+                        key={cat.id}
+                        data-cat-id={cat.id}
+                        type="button"
+                        onClick={() => selectCategory(cat.id)}
+                        aria-label={cat.label}
+                        aria-pressed={isActive}
+                        className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center outline-none transition-transform active:scale-95 focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                      >
+                        <span
+                          className="relative block h-16 w-16 overflow-hidden rounded-[14px] transition-transform"
+                          style={{
+                            background: theme.surface,
+                            boxShadow: theme.isDark ? "0 2px 12px rgba(0,0,0,0.45)" : "0 2px 10px rgba(0,0,0,0.06)",
+                            transform: isActive ? "scale(1.04)" : "none",
+                          }}
+                        >
+                          <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
+                        </span>
+                        <span
+                          className="line-clamp-2 w-full pb-1 text-[12px] leading-[1.3]"
+                          style={{
+                            color: isActive ? theme.ink : theme.muted,
+                            fontWeight: isActive ? 600 : 400,
+                            borderBottom: isActive ? `2px solid ${theme.ink}` : "2px solid transparent",
+                          }}
+                        >
+                          {cat.label}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
           ) : null}
         </div>
 
@@ -933,7 +1143,19 @@ export function HomeAppleDesign() {
                 لا توجد نتائج مطابقة لبحثك
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div
+                className={
+                  variationId === "hero" || variationId === "hero-bar"
+                    ? "-mx-4 grid grid-cols-1 gap-2.5 bg-white sm:mx-0 sm:grid-cols-2"
+                    : variationId === "hero-full" || variationId === "hero-full-bar"
+                      ? "-mx-4 grid grid-cols-1 divide-y-[10px] divide-white sm:mx-0"
+                      : variationId === "story"
+                        ? "-mx-4 grid grid-cols-1 gap-2.5 bg-white sm:mx-0"
+                        : variationId === "atelier"
+                          ? "-mx-4 grid grid-cols-1 gap-y-12 sm:mx-0 sm:grid-cols-2 sm:gap-x-6"
+                          : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+                }
+              >
                 {gridItems.map((item) => (
                   <ThemedAppleGridCard
                     key={item.id}
@@ -975,18 +1197,24 @@ export function HomeAppleDesign() {
           </div>
         ) : (
           <div key={`${selectedCategory}-${variationId}`} className="mx-auto max-w-5xl space-y-3.5 px-4 pt-3.5 motion-safe:animate-fade-in">
-            {/* Store & Warm Hero Card (for variations without a dedicated top flagship stage) */}
-            {heroItem && !usesCustomTopShowcase ? (
-              <AppleCleanHeroCard
-                item={heroItem}
-                inCartQty={cartQtyById.get(heroItem.id) ?? 0}
-                theme={theme}
-                onOpen={openProduct}
-              />
-            ) : null}
-
-            {/* Clean Borderless 2-Column Grid + Mid-Grid Editorial Spotlight */}
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {/* Big Featured Cards for الأكثر طلبًا; Smaller Compact 2-Column Cards for Remaining Categories */}
+            <section
+              className={
+                !isBestCategory
+                  ? variationId === "atelier"
+                    ? "-mx-4 grid grid-cols-2 gap-px border-y border-[#E6E2DC] bg-[#E6E2DC] sm:mx-0 sm:border-x"
+                    : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+                  : variationId === "hero" || variationId === "hero-bar"
+                    ? "-mx-4 grid grid-cols-1 gap-2.5 bg-white sm:mx-0 sm:grid-cols-2"
+                    : variationId === "hero-full" || variationId === "hero-full-bar"
+                      ? "-mx-4 grid grid-cols-1 divide-y-[10px] divide-white sm:mx-0"
+                      : variationId === "story"
+                        ? "-mx-4 grid grid-cols-1 gap-2.5 bg-white sm:mx-0"
+                        : variationId === "atelier"
+                          ? "-mx-4 grid grid-cols-1 gap-y-12 pt-2 sm:mx-0 sm:grid-cols-2 sm:gap-x-6"
+                          : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+              }
+            >
               {remainingGridItems.slice(0, 4).map((item, idx) => (
                 <ThemedAppleGridCard
                   key={item.id}
@@ -996,6 +1224,7 @@ export function HomeAppleDesign() {
                   theme={theme}
                   onOpen={openProduct}
                   priority={idx < 2}
+                  compact={!isBestCategory}
                 />
               ))}
 
@@ -1015,12 +1244,49 @@ export function HomeAppleDesign() {
                   isBestSeller={bestSellerIds.has(item.id)}
                   theme={theme}
                   onOpen={openProduct}
+                  compact={!isBestCategory}
                 />
               ))}
             </section>
           </div>
         )}
       </main>
+
+      {/* Atelier Thumb-Reach Floating Checkout Bar */}
+      {variationId === "atelier" && totalItems > 0 ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div
+            className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full px-3 py-2 shadow-[0_12px_32px_rgba(26,23,24,0.22)]"
+            style={{ background: theme.ink, color: "#FFFFFF" }}
+          >
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="flex min-h-11 items-center gap-2.5 border-none bg-transparent ps-2 text-start text-white"
+            >
+              <span
+                className="flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[12px] font-bold tabular-nums text-white"
+                style={{ background: theme.accent }}
+              >
+                {totalItems}
+              </span>
+              <span className="text-[14px] font-semibold">
+                <PriceWithRiyalLogo value={totalPrice} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={goCheckout}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-none px-5 text-[14px] font-bold text-white"
+              style={{ background: theme.accent }}
+            >
+              <span>إتمام الطلب</span>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* Pure White Airy Product Sheet + Stacked Dual CTAs (Apple Screenshot 4) */}
       {drawerOpen && selectedProduct ? (
@@ -1122,7 +1388,7 @@ export function HomeAppleDesign() {
                         aria-pressed={isSelected}
                         className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-[14px] px-4 py-3 text-start transition-all"
                         style={{
-                          background: isSelected && variationId === "warm" ? "#FDF1F4" : APPLE_WHITE,
+                          background: APPLE_WHITE,
                           border: isSelected ? `1.5px solid ${sheetAccent}` : `1px solid ${APPLE_BORDER}`,
                           color: APPLE_INK,
                         }}
@@ -1149,53 +1415,6 @@ export function HomeAppleDesign() {
 
               {/* Single Crisp Hairline Divider */}
               <div className="my-6 h-px" style={{ background: APPLE_BORDER_SOFT }} />
-
-              {/* Scannable Delivery & Pickup Rows with Inline ⊕ Triggers */}
-              <div className="space-y-4 text-start text-[14px]">
-                <div className="flex items-start gap-3">
-                  <Truck className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={1.5} style={{ color: APPLE_INK }} />
-                  <div className="min-w-0 flex-1">
-                    <p className="m-0 font-semibold" style={{ color: APPLE_INK }}>التوصيل:</p>
-                    <p className="m-0 mt-0.5 font-normal" style={{ color: APPLE_INK }}>متاح اليوم</p>
-                    <p className="m-0 font-normal" style={{ color: APPLE_MUTED }}>الدمام، الخبر، الظهران</p>
-                    <button
-                      type="button"
-                      onClick={() => setShowDeliveryDetails((v) => !v)}
-                      className="mt-1 inline-flex min-h-[32px] items-center gap-1 border-none bg-transparent p-0 text-[13.5px] font-normal"
-                      style={{ color: sheetAccent }}
-                    >
-                      <span>عرض مناطق ورسوم التوصيل</span>
-                      <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    </button>
-                    {showDeliveryDetails ? (
-                      <p className="m-0 mt-1.5 rounded-[12px] p-3 text-[12.5px] leading-relaxed" style={{ background: APPLE_GRAY, color: APPLE_MUTED }}>
-                        غرب الدمام ٣٠ ﷼ · شرق الدمام ٣٥ ﷼ · الظهران والراكة ٤٠ ﷼ · الخبر ٥٠ ﷼ · العزيزية ٦٠ ﷼. التوصيل مجاني لجميع باقات الكاترينج.
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <ShoppingBag className="mt-0.5 h-5 w-5 flex-shrink-0" strokeWidth={1.5} style={{ color: APPLE_INK }} />
-                  <div className="min-w-0 flex-1">
-                    <p className="m-0 font-semibold" style={{ color: APPLE_INK }}>الاستلام من المحل:</p>
-                    <button
-                      type="button"
-                      onClick={() => setShowPickupDetails((v) => !v)}
-                      className="mt-0.5 inline-flex min-h-[32px] items-center gap-1 border-none bg-transparent p-0 text-[13.5px] font-normal"
-                      style={{ color: sheetAccent }}
-                    >
-                      <span>تفاصيل أوقات الاستلام</span>
-                      <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    </button>
-                    {showPickupDetails ? (
-                      <p className="m-0 mt-1.5 rounded-[12px] p-3 text-[12.5px] leading-relaxed" style={{ background: APPLE_GRAY, color: APPLE_MUTED }}>
-                        بدون رسوم توصيل · الفطور ٨–١١ صباحًا (الطلب قبل ١:٠٠ ص) · الغداء والعشاء ٣–١٠ مساءً.
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
 
               {/* Clean Quantity Row */}
               <div className="mt-6 flex items-center justify-between gap-3">
@@ -1230,16 +1449,6 @@ export function HomeAppleDesign() {
                 <button
                   type="button"
                   disabled={drawerOutOfStock}
-                  onClick={() => addFromDrawer(true)}
-                  className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none text-[15.5px] font-medium text-white transition-opacity active:opacity-90 disabled:opacity-45"
-                  style={{ background: APPLE_INK }}
-                >
-                  <span>{drawerOutOfStock ? "نفذت الكمية" : "اطلب الآن — إتمام سريع"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={drawerOutOfStock}
                   onClick={() => addFromDrawer(false)}
                   className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none text-[15.5px] font-normal text-white transition-opacity active:opacity-90 disabled:opacity-45"
                   style={{ background: drawerOutOfStock ? APPLE_MUTED : sheetAccent }}
@@ -1254,16 +1463,6 @@ export function HomeAppleDesign() {
                     </>
                   )}
                 </button>
-              </div>
-
-              {/* Calm Apple Reassurance Footer */}
-              <div className="mt-6 text-start">
-                <p className="m-0 text-[13.5px] font-semibold" style={{ color: APPLE_INK }}>
-                  هل تحتاج وقتًا للتفكير؟
-                </p>
-                <p className="mt-1 text-[13px] font-normal leading-relaxed" style={{ color: APPLE_MUTED }}>
-                  تُحفظ اختياراتك تلقائيًا داخل السلة لتعود إليها وتعدلها في أي وقت قبل تأكيد الطلب.
-                </p>
               </div>
             </div>
           </div>

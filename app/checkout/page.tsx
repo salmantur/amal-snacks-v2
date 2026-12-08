@@ -18,12 +18,11 @@ import { useDeliveryAreas } from "@/hooks/use-delivery-areas";
 import { useDiscountConfig } from "@/hooks/use-discount-config";
 import { useOrderScheduleConfig } from "@/hooks/use-order-schedule-config";
 import { resolveDiscount } from "@/lib/discounts";
-import { rememberCheckoutConfirmation } from "@/lib/checkout-confirmation";
+import { buildCheckoutWhatsAppUrl, rememberCheckoutConfirmation } from "@/lib/checkout-confirmation";
 import { normalizeArabicDigits } from "@/lib/text";
 import {
   generateWhatsAppMessage,
   generatePickupWhatsAppMessage,
-  WHATSAPP_NUMBER,
   type WhatsAppDiscountInfo,
 } from "@/lib/data";
 import {
@@ -293,6 +292,7 @@ function CheckoutContent() {
   const previousRevealStateRef = useRef(true);
   const previousInfoDoneRef = useRef(false);
   const previousCheckoutSnapshotRef = useRef<string | null>(null);
+  const orderAttemptRef = useRef<{ body: string; key: string } | null>(null);
   const animatedTotalRef = useRef<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<CheckoutErrors>({});
@@ -768,7 +768,8 @@ function CheckoutContent() {
       const encoded = isPickup
         ? generatePickupWhatsAppMessage(messageItems, subtotal, deliveryInfo, discount)
         : generateWhatsAppMessage(messageItems, subtotal, deliveryInfo, fee, discount);
-      return { message: decodeURIComponent(encoded), url: `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}` };
+      const message = decodeURIComponent(encoded);
+      return { message, url: buildCheckoutWhatsAppUrl(message) };
     };
 
     const getSavedHandoff = (order: SavedOrder) => {
@@ -805,6 +806,11 @@ function CheckoutContent() {
       scheduledTime: deliveryInfo.scheduledTime,
       couponCode: activeCouponCode,
     };
+    const orderBody = JSON.stringify(orderPayload);
+    if (orderAttemptRef.current?.body !== orderBody) {
+      orderAttemptRef.current = { body: orderBody, key: crypto.randomUUID() };
+    }
+    const orderHeaders = { "Content-Type": "application/json", "Idempotency-Key": orderAttemptRef.current.key };
     const { url: whatsappUrl } = buildHandoff(cartItems, totalPrice, deliveryFee, whatsAppDiscount);
 
     if (isLikelyIOSDevice()) {
@@ -823,8 +829,8 @@ function CheckoutContent() {
       try {
         const orderResponse = await fetch("/api/orders", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(orderPayload),
+          headers: orderHeaders,
+          body: orderBody,
           signal: iosController.signal,
         });
 
@@ -835,6 +841,7 @@ function CheckoutContent() {
         const savedHandoff = getSavedHandoff(orderData);
         setSavedMobileWhatsAppUrl(savedHandoff.url);
 
+        orderAttemptRef.current = null;
         clearCart();
         rememberPreferredOrderType();
         trackCheckoutEvent("checkout_saved", {
@@ -903,8 +910,8 @@ function CheckoutContent() {
     try {
       const orderResponse = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(orderPayload),
+        headers: orderHeaders,
+        body: orderBody,
         signal: controller.signal,
       });
 
@@ -913,6 +920,7 @@ function CheckoutContent() {
       window.clearTimeout(timeoutId);
       const savedHandoff = getSavedHandoff(orderData);
 
+      orderAttemptRef.current = null;
       clearCart();
       rememberPreferredOrderType();
 
@@ -1062,6 +1070,9 @@ function CheckoutContent() {
         grandTotal={displayGrandTotal}
         isFinalTotalReady={isFinalTotalReady}
         couponInput={couponInput}
+        hasAvailableDiscountCodes={
+          discountConfig.enabled && discountConfig.codes.some((code) => code.active)
+        }
         onCouponInputChange={setCouponInput}
         onApplyCoupon={applyCoupon}
         onClearCoupon={clearCoupon}

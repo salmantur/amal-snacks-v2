@@ -1,14 +1,15 @@
 "use client"
 
 import Image from "next/image"
-import { ChevronLeft, ChevronRight, ImageIcon, Sparkles, Truck } from "lucide-react"
-import { memo, useRef } from "react"
+import { ChevronLeft, ImageIcon, Plus } from "lucide-react"
+import { memo } from "react"
 import type { MenuItem } from "@/components/cart-provider"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { cn } from "@/lib/utils"
 import { isTraySizeVariantItem } from "@/lib/tray-configurator"
+import { isAppleVariationId, type AppleVariationId } from "@/lib/preview-design"
 
-export type AppleVariationId = "store" | "hero" | "warm" | "pro" | "editorial" | "bento"
+export { isAppleVariationId, type AppleVariationId }
 
 export interface AppleVariationTheme {
   id: AppleVariationId
@@ -29,150 +30,102 @@ export interface AppleVariationTheme {
 
 export const APPLE_VARIATIONS: AppleVariationTheme[] = [
   {
-    id: "store",
-    label: "١ · Store",
-    subtitle: "شبكة Apple النظيفة",
-    isDark: false,
-    canvas: "#F5F5F7",
-    headerBg: "rgba(245,245,247,0.88)",
-    surface: "#FFFFFF",
-    surfaceAlt: "#F5F5F7",
-    ink: "#1D1D1F",
-    muted: "#6E6E73",
-    accent: "#0071E3",
-    eyebrow: "#BF4800",
-    border: "#E8E8ED",
-  },
-  {
     id: "hero",
-    label: "٢ · Hero",
+    label: "Hero",
     subtitle: "واجهة Apple الرئيسية",
     isDark: false,
     canvas: "#F5F5F7",
-    headerBg: "rgba(255,255,255,0.92)",
+    headerBg: "rgba(245,245,247,0.88)",
     surface: "#FFFFFF",
     surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#0071E3",
+    accent: "#C14334",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
   },
   {
-    id: "warm",
-    label: "٣ · Warm",
-    subtitle: "Apple × هوية أمل الدافئة",
+    id: "hero-bar",
+    label: "Hero 2",
+    subtitle: "واجهة Hero مع شريط سلة علوي ملوّن",
     isDark: false,
-    canvas: "#FAF8F5",
-    headerBg: "rgba(250,248,245,0.9)",
+    canvas: "#F5F5F7",
+    headerBg: "rgba(250,248,247,0.95)",
     surface: "#FFFFFF",
-    surfaceAlt: "#F2EDE4",
-    ink: "#1A1718",
-    muted: "#6B6566",
-    accent: "#C23862",
-    eyebrow: "#C23862",
-    border: "#E5DFD6",
-    headingFont: "var(--font-thmanyah-serif-text), var(--font-tajawal), serif",
+    surfaceAlt: "#F5F5F7",
+    ink: "#1D1D1F",
+    muted: "#6E6E73",
+    accent: "#C14334",
+    eyebrow: "#BF4800",
+    border: "#E8E8ED",
+    headingFont: "var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif)",
   },
   {
-    id: "pro",
-    label: "٤ · Pro Dark",
-    subtitle: "تصميم Apple Pro الداكن",
-    isDark: true,
-    canvas: "#000000",
-    headerBg: "rgba(0,0,0,0.82)",
-    surface: "#161617",
-    surfaceAlt: "#1D1D1F",
-    ink: "#F5F5F7",
-    muted: "#A1A1A6",
-    accent: "#2997FF",
-    eyebrow: "#F56300",
-    border: "rgba(255,255,255,0.12)",
-  },
-  {
-    id: "editorial",
-    label: "٥ · Store Swipe",
-    subtitle: "بطاقات عرض أفقية",
+    id: "hero-full",
+    label: "Hero Full",
+    subtitle: "صورة كاملة بحافة الشاشة",
     isDark: false,
     canvas: "#F5F5F7",
     headerBg: "rgba(245,245,247,0.88)",
     surface: "#FFFFFF",
-    surfaceAlt: "#EFEFF2",
+    surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#0071E3",
+    accent: "#C14334",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
   },
   {
-    id: "bento",
-    label: "٦ · Bento",
-    subtitle: "شبكة Apple Bento",
+    id: "hero-full-bar",
+    label: "Hero Full 2",
+    subtitle: "صورة كاملة مع الشريط العلوي البسيط",
     isDark: false,
     canvas: "#F5F5F7",
-    headerBg: "rgba(245,245,247,0.9)",
+    headerBg: "rgba(245,245,247,0.88)",
     surface: "#FFFFFF",
-    surfaceAlt: "#EFEFF2",
+    surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#0071E3",
+    accent: "#C14334",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
+  },
+  {
+    id: "story",
+    label: "Full Story",
+    subtitle: "عرض عمودي ضخم يملأ الشاشة لكل صنف",
+    isDark: false,
+    canvas: "#F5F5F7",
+    headerBg: "rgba(245,245,247,0.88)",
+    surface: "#FFFFFF",
+    surfaceAlt: "#F5F5F7",
+    ink: "#1D1D1F",
+    muted: "#6E6E73",
+    accent: "#C14334",
+    eyebrow: "#BF4800",
+    border: "#E8E8ED",
+  },
+  {
+    id: "atelier",
+    label: "Atelier",
+    subtitle: "عرض افتتاحي فاخر ببطاقات كبيرة بلا إطارات",
+    isDark: false,
+    canvas: "#F8F7F5",
+    headerBg: "rgba(248,247,245,0.96)",
+    surface: "#FFFFFF",
+    surfaceAlt: "#F2EFEA",
+    ink: "#19181D",
+    muted: "#6E6B69",
+    accent: "#C14334",
+    eyebrow: "#C14334",
+    border: "#E6E2DC",
   },
 ]
 
 const OPTION_DOT_SWATCHES = ["#C23862", "#C5A880", "#7D8C75", "#5B6C82", "#6E6E73"]
 
-export function isAppleVariationId(val: string | null): val is AppleVariationId {
-  return val === "store" || val === "hero" || val === "warm" || val === "pro" || val === "editorial" || val === "bento"
-}
-
 export function getAppleVariationTheme(id: AppleVariationId): AppleVariationTheme {
   return APPLE_VARIATIONS.find((v) => v.id === id) ?? APPLE_VARIATIONS[0]
-}
-
-export function AppleVariationBar({
-  activeId,
-  onChange,
-  theme,
-}: {
-  activeId: AppleVariationId
-  onChange: (next: AppleVariationId) => void
-  theme: AppleVariationTheme
-}) {
-  return (
-    <div
-      className="mx-auto max-w-5xl px-4 pt-2"
-      aria-label="تنويعات تصميم Apple"
-    >
-      <div
-        className="flex items-center gap-1.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{
-          background: theme.isDark ? "rgba(255,255,255,0.09)" : theme.id === "warm" ? "#EFE9DF" : "#E8E8ED",
-        }}
-      >
-        {APPLE_VARIATIONS.map((v) => {
-          const active = v.id === activeId
-          return (
-            <button
-              key={v.id}
-              type="button"
-              onClick={() => onChange(v.id)}
-              aria-pressed={active}
-              className="flex min-h-9 flex-shrink-0 items-center justify-center whitespace-nowrap rounded-full border-none px-3.5 text-[12px] transition-all active:scale-[0.97]"
-              style={{
-                background: active ? (theme.isDark ? "#FFFFFF" : theme.ink) : "transparent",
-                color: active ? (theme.isDark ? "#111111" : "#FFFFFF") : theme.ink,
-                fontWeight: active ? 600 : 400,
-              }}
-            >
-              {v.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
 }
 
 function VariationPhoto({
@@ -205,7 +158,12 @@ function VariationPhoto({
 }
 
 /**
- * Shared Ultra-Clean 2-Column Borderless Grid Card adapted dynamically to each Apple Variation Theme
+ * Product Card styled distinctly per preview variation:
+ * - hero: Clean full-bleed top-photo Apple card (no inner photo padding or color dots)
+ * - hero-full: Tall full-bleed photography card with crisp bottom gradient overlay
+ * - hero-split: Frameless boutique gallery tile (photo directly on white canvas + clean typography)
+ * - hero-reel: Wide horizontal quick-order row card (photo + title + description + price + add button)
+ * - bento: Structured Bento card with wide photo, floating price badge, and full-width bottom action strip
  */
 export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
   item,
@@ -214,6 +172,7 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
   theme,
   onOpen,
   priority = false,
+  compact = false,
 }: {
   item: MenuItem
   inCartQty: number
@@ -221,73 +180,560 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
   theme: AppleVariationTheme
   onOpen: (item: MenuItem) => void
   priority?: boolean
+  compact?: boolean
 }) {
   const isOutOfStock = item.inStock === false
   const optionCount = item.ingredients?.length ?? 0
   const isTray = isTraySizeVariantItem(item)
   const hasOptions = isTray || optionCount > 0 || item.category === "trays" || item.category === "eid"
-  const dotCount = isTray ? 3 : Math.min(optionCount, 5)
 
-  return (
-    <article
-      onClick={() => onOpen(item)}
-      className={cn(
-        "flex cursor-pointer flex-col overflow-hidden rounded-[22px] p-3.5 transition-transform duration-200 active:scale-[0.985]",
-        isOutOfStock && "opacity-55"
-      )}
-      style={{
-        background: theme.surface,
-        border: inCartQty > 0 ? `1.5px solid ${theme.accent}` : theme.isDark ? `1px solid ${theme.border}` : "1px solid transparent",
-        boxShadow: theme.isDark ? "none" : "0 2px 14px rgba(0,0,0,0.03)",
-      }}
-    >
-      <div className="relative aspect-square w-full overflow-hidden rounded-[16px]">
+  /* 1. Hero & Hero 2: Big Full-Bleed Edge-to-Edge Apple TV+ Poster Card (Zero Frame) */
+  if (!compact && (theme.id === "hero" || theme.id === "hero-bar")) {
+    return (
+      <article
+        onClick={() => onOpen(item)}
+        className={cn(
+          "relative aspect-[4/4.6] w-full cursor-pointer overflow-hidden bg-[#1D1D1F] transition-opacity active:opacity-95",
+          isOutOfStock && "opacity-55"
+        )}
+        style={{ contentVisibility: "auto", containIntrinsicSize: "auto 440px" }}
+      >
         <VariationPhoto
           src={item.image}
           alt={item.name}
           bg={theme.surfaceAlt}
           priority={priority}
           className="absolute inset-0"
-          sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 44vw"
+          sizes="(min-width: 640px) 50vw, 100vw"
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.8) 100%)",
+          }}
+        />
+
+        {inCartQty > 0 ? (
+          <span className="absolute end-4 top-4 flex h-7 min-w-7 items-center justify-center rounded-full bg-white px-2 text-[12px] font-bold tabular-nums text-[#1D1D1F] shadow-md">
+            {inCartQty}
+          </span>
+        ) : null}
+
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-5 pb-6 pt-14 text-start text-white">
+          <div className="min-w-0 flex-1">
+            <span className="block text-[11.5px] font-semibold text-white/80">
+              {isBestSeller ? "الأكثر طلبًا" : hasOptions ? "خيارات متعددة" : "مختارات أمل سناكس"}
+            </span>
+            <h3 className="m-0 mt-1 line-clamp-2 text-[24px] font-semibold leading-[1.2] text-white sm:text-[26px]">
+              {item.name}
+            </h3>
+            {item.description ? (
+              <p className="m-0 mt-1.5 line-clamp-1 text-[13.5px] text-white/80">
+                {item.description}
+              </p>
+            ) : null}
+            <p className="m-0 mt-2 text-[16px] font-semibold text-white">
+              <PriceWithRiyalLogo value={item.price} />
+            </p>
+          </div>
+
+          {!isOutOfStock ? (
+            <span className="inline-flex h-10 flex-shrink-0 items-center gap-1.5 rounded-full bg-white/95 px-4 text-[13px] font-semibold text-[#1D1D1F]">
+              <span>{isTray ? "صمّم" : "اطلب"}</span>
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          ) : null}
+        </div>
+
+        {isOutOfStock ? (
+          <span className="absolute inset-x-0 top-1/2 z-20 -translate-y-1/2 bg-black/80 py-1.5 text-center text-[12px] font-medium text-white">
+            نفذت الكمية
+          </span>
+        ) : null}
+      </article>
+    )
+  }
+
+  /* 2. Hero Full: Apple.com Centered Display Title Melting Into Frameless Photo */
+  if (!compact && (theme.id === "hero-full" || theme.id === "hero-full-bar")) {
+    return (
+      <article
+        onClick={() => onOpen(item)}
+        className={cn(
+          "cursor-pointer overflow-hidden bg-[#F5F5F7] pt-9 text-center",
+          isOutOfStock && "opacity-55"
+        )}
+        style={{ contentVisibility: "auto", containIntrinsicSize: "auto 480px" }}
+      >
+        <div className="mx-auto max-w-xl px-5">
+          {isBestSeller || hasOptions ? (
+            <span className="block text-[12px] font-semibold" style={{ color: theme.eyebrow }}>
+              {isBestSeller ? "الأكثر طلبًا" : "خيارات متعددة"}
+            </span>
+          ) : null}
+          <h3 className="m-0 mt-1 text-[28px] font-semibold leading-[1.16] tracking-tight text-[#1D1D1F] sm:text-[36px]">
+            {item.name}
+          </h3>
+
+          <div className="mt-4 flex items-center justify-center gap-3.5">
+            <span className="text-[17px] font-semibold text-[#1D1D1F]">
+              <PriceWithRiyalLogo value={item.price} />
+            </span>
+            {!isOutOfStock ? (
+              <span
+                className="inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-[13.5px] font-medium text-white"
+                style={{ background: theme.accent }}
+              >
+                <span>
+                  {isTray
+                    ? "صمّم الصينية"
+                    : inCartQty > 0
+                      ? `في السلة (${inCartQty}) · أضف`
+                      : "أضف للسلة"}
+                </span>
+              </span>
+            ) : (
+              <span className="text-[13px] font-medium text-[#6E6E73]">نفذت الكمية</span>
+            )}
+          </div>
+        </div>
+
+        <div className="relative mx-auto mt-6 aspect-[4/3.5] w-full max-w-4xl overflow-hidden sm:aspect-[16/9]">
+          <VariationPhoto
+            src={item.image}
+            alt={item.name}
+            bg={theme.surfaceAlt}
+            priority={priority}
+            className="absolute inset-0"
+            sizes="(min-width: 1024px) 896px, 100vw"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-16"
+            style={{
+              background: "linear-gradient(to bottom, #F5F5F7 0%, rgba(245,245,247,0) 100%)",
+            }}
+          />
+        </div>
+      </article>
+    )
+  }
+
+  /* 4. Full Story: Immersive 72dvh Vertical Keynote Card */
+  if (!compact && theme.id === "story") {
+    return (
+      <article
+        onClick={() => onOpen(item)}
+        className={cn(
+          "relative h-[72dvh] min-h-[470px] max-h-[680px] w-full cursor-pointer overflow-hidden bg-[#1D1D1F]",
+          isOutOfStock && "opacity-55"
+        )}
+        style={{ contentVisibility: "auto", containIntrinsicSize: "auto 540px" }}
+      >
+        <VariationPhoto
+          src={item.image}
+          alt={item.name}
+          bg={theme.surfaceAlt}
+          priority={priority}
+          className="absolute inset-0"
+          sizes="(min-width: 1024px) 896px, 100vw"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.04) 36%, rgba(0,0,0,0.82) 100%)",
+          }}
+        />
+
+        <div className="absolute inset-x-0 top-5 flex items-center justify-between px-5 text-white/90">
+          <span dir="ltr" className="text-[11px] font-semibold uppercase tracking-[0.2em]">
+            AMAL SNACKS
+          </span>
+          {inCartQty > 0 ? (
+            <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-white px-2 text-[12px] font-bold tabular-nums text-[#1D1D1F]">
+              {inCartQty}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-9 text-center text-white">
+          <h3 className="m-0 max-w-[20ch] text-[30px] font-semibold leading-[1.14] tracking-tight text-white sm:text-[40px]">
+            {item.name}
+          </h3>
+          {item.description ? (
+            <p className="m-0 mt-2 max-w-[34ch] line-clamp-2 text-[14.5px] leading-relaxed text-white/85">
+              {item.description}
+            </p>
+          ) : null}
+          <p className="m-0 mt-3 text-[19px] font-semibold text-white">
+            <PriceWithRiyalLogo value={item.price} />
+          </p>
+
+          {!isOutOfStock ? (
+            <div className="mt-4 flex items-center justify-center">
+              <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white px-6 text-[14px] font-semibold text-[#1D1D1F]">
+                <span>
+                  {isTray
+                    ? "صمّم الصينية"
+                    : inCartQty > 0
+                      ? `في السلة (${inCartQty}) · أضف`
+                      : "اطلب الآن"}
+                </span>
+              </span>
+            </div>
+          ) : (
+            <span className="mt-4 text-[13px] font-medium text-white/80">نفذت الكمية</span>
+          )}
+        </div>
+      </article>
+    )
+  }
+
+  /* 5. Atelier: Warm Luxury Big Full-Bleed Frameless Editorial Card (60-30-10) */
+  if (!compact && theme.id === "atelier") {
+    return (
+      <article
+        onClick={() => onOpen(item)}
+        className={cn(
+          "flex cursor-pointer flex-col px-4 text-center transition-opacity active:opacity-95",
+          isOutOfStock && "opacity-55"
+        )}
+        style={{ contentVisibility: "auto", containIntrinsicSize: "auto 560px" }}
+      >
+        <div
+          className="relative aspect-[4/3.6] w-full overflow-hidden rounded-[28px] bg-[#F2EFEA]"
+          style={{ boxShadow: "0 14px 32px rgba(25,24,29,0.10)" }}
+        >
+          <VariationPhoto
+            src={item.image}
+            alt={item.name}
+            bg={theme.surfaceAlt}
+            priority={priority}
+            className="absolute inset-0"
+            sizes="(min-width: 640px) 48vw, 100vw"
+          />
+          <span
+            className="absolute end-4 top-4 inline-flex h-10 items-center rounded-full bg-white/95 px-4 text-[18px] font-extrabold tabular-nums"
+            style={{ color: theme.ink, boxShadow: "0 2px 10px rgba(0,0,0,0.08)" }}
+          >
+            <PriceWithRiyalLogo value={item.price} />
+          </span>
+          {inCartQty > 0 ? (
+            <span
+              className="absolute start-4 top-4 flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[12px] font-bold tabular-nums text-white"
+              style={{ background: theme.accent }}
+            >
+              {inCartQty}
+            </span>
+          ) : null}
+          {isOutOfStock ? (
+            <span className="absolute inset-x-0 bottom-0 bg-[#19181D]/80 py-1.5 text-center text-[12px] font-medium text-white">
+              نفذت الكمية
+            </span>
+          ) : null}
+        </div>
+
+        <h3 className="m-0 mt-5 text-[22px] font-bold leading-snug" style={{ color: theme.ink }}>
+          {item.name}
+        </h3>
+        {item.description ? (
+          <p className="m-0 mt-2 line-clamp-4 px-1 text-[15px] leading-[1.9]" style={{ color: theme.muted }}>
+            {item.description}
+          </p>
+        ) : null}
+
+        {!isOutOfStock ? (
+          <span
+            className="mx-auto mt-5 inline-flex min-h-[52px] items-center justify-center rounded-full px-9 text-[16px] font-bold text-white"
+            style={{ background: theme.accent }}
+          >
+            {isTray ? "صمّم الصينية" : hasOptions ? "اختر الخيارات" : "أضف للسلة"}
+          </span>
+        ) : null}
+      </article>
+    )
+  }
+
+  /* Compact 2-Column Cards tailored per Design (used for non-featured categories) */
+  if (compact) {
+    /* Compact · Hero 2: Sharp 10px border card + Thmanyah Serif title + #C14334 pill */
+    if (theme.id === "hero-bar") {
+      return (
+        <article
+          onClick={() => onOpen(item)}
+          className={cn(
+            "flex cursor-pointer flex-col overflow-hidden rounded-[10px] border bg-white transition-transform duration-200 active:scale-[0.985]",
+            isOutOfStock && "opacity-55"
+          )}
+          style={{
+            borderColor: inCartQty > 0 ? theme.accent : theme.border,
+            contentVisibility: "auto",
+            containIntrinsicSize: "auto 260px",
+          }}
+        >
+          <div className="relative aspect-[4/3.5] w-full overflow-hidden">
+            <VariationPhoto
+              src={item.image}
+              alt={item.name}
+              bg={theme.surfaceAlt}
+              priority={priority}
+              className="absolute inset-0"
+              sizes="(min-width: 1024px) 240px, 46vw"
+            />
+            {inCartQty > 0 ? (
+              <span
+                className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold text-white tabular-nums"
+                style={{ background: theme.accent }}
+              >
+                {inCartQty}
+              </span>
+            ) : null}
+            {isOutOfStock ? (
+              <span className="absolute inset-x-0 bottom-0 bg-black/80 py-1 text-center text-[11px] font-medium text-white">
+                نفذت الكمية
+              </span>
+            ) : null}
+          </div>
+          <div className="flex flex-1 flex-col p-3 text-start">
+            <h3
+              className="m-0 line-clamp-2 text-[14px] font-bold leading-[1.35]"
+              style={{ color: theme.ink, fontFamily: theme.headingFont }}
+            >
+              {item.name}
+            </h3>
+            <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
+              <p className="m-0 text-[13.5px] font-bold" style={{ color: theme.ink }}>
+                <PriceWithRiyalLogo value={item.price} />
+              </p>
+              {!isOutOfStock ? (
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 items-center justify-center rounded-[8px] text-white"
+                  style={{ background: theme.accent }}
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </article>
+      )
+    }
+
+    /* Compact · Hero Full & Hero Full 2: Frameless Seamless Centered Tile */
+    if (theme.id === "hero-full" || theme.id === "hero-full-bar") {
+      return (
+        <article
+          onClick={() => onOpen(item)}
+          className={cn(
+            "flex cursor-pointer flex-col text-center transition-opacity active:opacity-90",
+            isOutOfStock && "opacity-55"
+          )}
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 250px" }}
+        >
+          <div className="relative aspect-[4/3.5] w-full overflow-hidden rounded-[18px] bg-[#E8E8ED]">
+            <VariationPhoto
+              src={item.image}
+              alt={item.name}
+              bg={theme.surfaceAlt}
+              priority={priority}
+              className="absolute inset-0"
+              sizes="(min-width: 1024px) 240px, 46vw"
+            />
+            {inCartQty > 0 ? (
+              <span
+                className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold text-white tabular-nums"
+                style={{ background: theme.accent }}
+              >
+                {inCartQty}
+              </span>
+            ) : null}
+            {isOutOfStock ? (
+              <span className="absolute inset-x-0 bottom-0 bg-black/80 py-1 text-center text-[11px] font-medium text-white">
+                نفذت الكمية
+              </span>
+            ) : null}
+          </div>
+          <h3 className="m-0 mt-2.5 line-clamp-2 text-[14.5px] font-semibold leading-snug text-[#1D1D1F]">
+            {item.name}
+          </h3>
+          <div className="mt-1.5 flex items-center justify-center gap-2">
+            <span className="text-[13.5px] font-semibold text-[#6E6E73]">
+              <PriceWithRiyalLogo value={item.price} />
+            </span>
+            {!isOutOfStock ? (
+              <span
+                className="inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold text-white"
+                style={{ background: theme.accent }}
+              >
+                {isTray ? "صمّم" : "أضف"}
+              </span>
+            ) : null}
+          </div>
+        </article>
+      )
+    }
+
+    /* Compact · Full Story: Dark Overlay Poster Tile */
+    if (theme.id === "story") {
+      return (
+        <article
+          onClick={() => onOpen(item)}
+          className={cn(
+            "relative aspect-[3/3.8] w-full cursor-pointer overflow-hidden rounded-[20px] bg-[#1D1D1F] transition-opacity active:opacity-95",
+            isOutOfStock && "opacity-55"
+          )}
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 260px" }}
+        >
+          <VariationPhoto
+            src={item.image}
+            alt={item.name}
+            bg={theme.surfaceAlt}
+            priority={priority}
+            className="absolute inset-0"
+            sizes="(min-width: 1024px) 240px, 46vw"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.82) 100%)",
+            }}
+          />
+          {inCartQty > 0 ? (
+            <span className="absolute end-2.5 top-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[10.5px] font-bold text-[#1D1D1F] tabular-nums">
+              {inCartQty}
+            </span>
+          ) : null}
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 text-start text-white">
+            <div className="min-w-0 flex-1">
+              <h3 className="m-0 line-clamp-2 text-[14px] font-semibold leading-snug text-white">
+                {item.name}
+              </h3>
+              <p className="m-0 mt-1 text-[13px] font-semibold text-white/90">
+                <PriceWithRiyalLogo value={item.price} />
+              </p>
+            </div>
+            {!isOutOfStock ? (
+              <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-white text-[#1D1D1F]">
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.3} />
+              </span>
+            ) : null}
+          </div>
+          {isOutOfStock ? (
+            <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-black/80 py-1 text-center text-[11px] font-medium text-white">
+              نفذت الكمية
+            </span>
+          ) : null}
+        </article>
+      )
+    }
+
+    /* Compact · Atelier: 2-Col Touching Square Cells with 1px Hairline Divider (like Apple) */
+    if (theme.id === "atelier") {
+      return (
+        <article
+          onClick={() => onOpen(item)}
+          className={cn(
+            "flex aspect-square w-full cursor-pointer flex-col justify-between p-3 text-center transition-opacity active:opacity-90",
+            isOutOfStock && "opacity-55"
+          )}
+          style={{
+            background: theme.canvas,
+            contentVisibility: "auto",
+            containIntrinsicSize: "auto 200px",
+          }}
+        >
+          <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-[12px] bg-[#F2EFEA]">
+            <VariationPhoto
+              src={item.image}
+              alt={item.name}
+              bg={theme.surfaceAlt}
+              priority={priority}
+              className="absolute inset-0"
+              sizes="48vw"
+            />
+            <span
+              className="absolute end-1.5 top-1.5 inline-flex h-6 items-center rounded-full bg-white/95 px-2 text-[11px] font-extrabold tabular-nums shadow-sm"
+              style={{ color: theme.ink }}
+            >
+              <PriceWithRiyalLogo value={item.price} />
+            </span>
+            {inCartQty > 0 ? (
+              <span
+                className="absolute start-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold text-white tabular-nums"
+                style={{ background: theme.accent }}
+              >
+                {inCartQty}
+              </span>
+            ) : null}
+            {isOutOfStock ? (
+              <span className="absolute inset-x-0 bottom-0 bg-[#19181D]/80 py-0.5 text-center text-[10.5px] font-medium text-white">
+                نفذت الكمية
+              </span>
+            ) : null}
+          </div>
+          <h3 className="m-0 mt-2 line-clamp-1 text-[13px] font-bold leading-snug" style={{ color: theme.ink }}>
+            {item.name}
+          </h3>
+          {!isOutOfStock ? (
+            <span
+              className="mx-auto mt-1.5 inline-flex h-7 items-center justify-center rounded-full px-3.5 text-[11px] font-bold text-white"
+              style={{ background: theme.accent }}
+            >
+              {isTray ? "صمّم" : hasOptions ? "اختر" : "أضف للسلة"}
+            </span>
+          ) : null}
+        </article>
+      )
+    }
+  }
+
+  /* 6. Hero (Default & Compact Hero): Clean Edge-to-Edge Top-Photo Apple Card */
+  return (
+    <article
+      onClick={() => onOpen(item)}
+      className={cn(
+        "flex cursor-pointer flex-col overflow-hidden rounded-[22px] bg-white transition-transform duration-200 active:scale-[0.985]",
+        isOutOfStock && "opacity-55"
+      )}
+      style={{
+        border: inCartQty > 0 ? `1.5px solid ${theme.accent}` : "1px solid transparent",
+        boxShadow: "0 2px 14px rgba(0,0,0,0.035)",
+        contentVisibility: "auto",
+        containIntrinsicSize: "auto 270px",
+      }}
+    >
+      <div className="relative aspect-[4/3.6] w-full overflow-hidden">
+        <VariationPhoto
+          src={item.image}
+          alt={item.name}
+          bg={theme.surfaceAlt}
+          priority={priority}
+          className="absolute inset-0"
+          sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 46vw"
         />
         {inCartQty > 0 ? (
           <span
-            className="absolute end-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold text-white tabular-nums"
-            style={{ background: theme.isDark ? theme.accent : theme.ink }}
+            className="absolute end-2.5 top-2.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold text-white tabular-nums"
+            style={{ background: theme.ink }}
           >
             {inCartQty}
           </span>
         ) : null}
         {isOutOfStock ? (
-          <span className="absolute inset-x-0 bottom-0 bg-black/75 py-1 text-center text-[11px] font-medium text-white backdrop-blur-sm">
+          <span className="absolute inset-x-0 bottom-0 bg-black/80 py-1 text-center text-[11px] font-medium text-white">
             نفذت الكمية
           </span>
         ) : null}
       </div>
 
-      {dotCount > 1 ? (
-        <div className="mt-3 flex items-center justify-center gap-1.5" aria-hidden="true">
-          {Array.from({ length: dotCount }).map((_, idx) => (
-            <span
-              key={idx}
-              className="h-2.5 w-2.5 rounded-full"
-              style={{
-                background: OPTION_DOT_SWATCHES[idx % OPTION_DOT_SWATCHES.length],
-                boxShadow: "inset 0 1px 1px rgba(0,0,0,0.14)",
-              }}
-            />
-          ))}
-          {optionCount > 5 ? (
-            <span className="text-[10px] font-medium" style={{ color: theme.muted }}>
-              +
-            </span>
-          ) : null}
-        </div>
-      ) : (
-        <div className="mt-2.5" />
-      )}
-
-      <div className="mt-2 flex flex-1 flex-col text-start">
+      <div className="flex flex-1 flex-col p-3.5 text-start">
         {hasOptions ? (
           <span className="mb-0.5 text-[11px] font-medium" style={{ color: theme.eyebrow }}>
             خيارات متعددة
@@ -299,15 +745,26 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
         ) : null}
 
         <h3
-          className="m-0 line-clamp-2 text-[14.5px] font-semibold leading-[1.38]"
+          className="m-0 line-clamp-2 text-[14.5px] font-semibold leading-[1.36]"
           style={{ color: theme.ink }}
         >
           {item.name}
         </h3>
 
-        <p className="m-0 mt-auto pt-3 text-[13.5px] font-normal" style={{ color: theme.ink }}>
-          <PriceWithRiyalLogo value={item.price} />
-        </p>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <p className="m-0 text-[13.5px] font-semibold" style={{ color: theme.ink }}>
+            <PriceWithRiyalLogo value={item.price} />
+          </p>
+          {!isOutOfStock ? (
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 items-center justify-center rounded-full"
+              style={{ background: theme.surfaceAlt, color: theme.ink }}
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+            </span>
+          ) : null}
+        </div>
       </div>
     </article>
   )
@@ -330,7 +787,7 @@ export function ThemedEditorialSpotlight({
   return (
     <article
       onClick={onOpenCatering}
-      className="col-span-2 cursor-pointer overflow-hidden rounded-[24px] px-5 pb-5 pt-6 text-start transition-transform duration-200 active:scale-[0.992] sm:col-span-3 lg:col-span-4"
+      className="col-span-full cursor-pointer overflow-hidden rounded-[24px] px-5 pb-5 pt-6 text-start transition-transform duration-200 active:scale-[0.992]"
       style={{
         background: theme.surface,
         border: theme.isDark ? `1px solid ${theme.border}` : "none",
@@ -385,110 +842,87 @@ export function ThemedEditorialSpotlight({
 }
 
 /**
- * Variation 2: Apple.com Flagship Launch Hero (inspired by user's iPhone homepage screenshot!)
- * Full-bleed centered hero title + calm 2-line subtitle + centered hero dish
- * + crisp 12px white gap + 3-column edge-to-edge real food mosaic peeking below.
+ * Variation 1: Apple.com Flagship Launch Hero
+ * Full-bleed bilingual headline ("AMAL SNACKS") + calm subtitle
+ * + full-bleed frameless real menu photo with zero card frame and zero price.
  */
 export function AppleFlagshipHeroStage({
   heroItem,
-  mosaicItems,
   theme,
   onOpenItem,
 }: {
   heroItem?: MenuItem
-  mosaicItems: MenuItem[]
   theme: AppleVariationTheme
   onOpenItem: (item: MenuItem) => void
 }) {
-  const mosaic = mosaicItems.filter((i) => Boolean(i.image)).slice(0, 3)
-
   return (
     <div className="mb-2">
       <section
-        className="px-5 pb-8 pt-9 text-center"
+        className="overflow-hidden pt-8 text-center sm:pt-11"
         style={{ background: theme.canvas }}
       >
-        <div className="mx-auto max-w-3xl">
-          <h1
-            className="m-0 text-[38px] font-semibold leading-[1.08] tracking-tight sm:text-[52px]"
-            style={{ color: theme.ink }}
-          >
-            أمل سناك
-          </h1>
+        <div className="mx-auto max-w-3xl px-5">
+          {theme.id !== "hero" ? (
+            <h1
+              dir="ltr"
+              className="m-0 text-[20px] font-semibold uppercase tracking-[0.2em] sm:text-[26px]"
+              style={{ color: theme.ink }}
+            >
+              AMAL SNACKS
+            </h1>
+          ) : null}
           <p
-            className="mx-auto mt-3 max-w-[26ch] text-[18px] font-normal leading-[1.42] sm:text-[22px]"
+            className={cn(
+              "mx-auto max-w-[26ch] text-[18px] font-normal leading-[1.45] sm:text-[22px]",
+              theme.id === "hero" ? "m-0 font-medium" : "mt-2.5"
+            )}
             style={{ color: theme.ink }}
           >
             ضيافة يومية وبوفيهات فاخرة تُحضّر طازجة كل يوم.
           </p>
-
-          {heroItem ? (
-            <button
-              type="button"
-              onClick={() => onOpenItem(heroItem)}
-              className="mx-auto mt-6 block w-full max-w-[420px] overflow-hidden rounded-[26px] border-none bg-white p-2.5 text-start shadow-[0_12px_36px_rgba(0,0,0,0.08)] transition-transform active:scale-[0.99]"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px]">
-                <VariationPhoto
-                  src={heroItem.image}
-                  alt={heroItem.name}
-                  bg={theme.surfaceAlt}
-                  priority
-                  className="absolute inset-0"
-                  sizes="(min-width: 768px) 420px, 90vw"
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-3">
-                <span className="truncate text-[15px] font-semibold" style={{ color: theme.ink }}>
-                  {heroItem.name}
-                </span>
-                <span className="flex-shrink-0 text-[14px] font-semibold" style={{ color: theme.accent }}>
-                  <PriceWithRiyalLogo value={heroItem.price} />
-                </span>
-              </div>
-            </button>
-          ) : null}
         </div>
+
+        {heroItem?.image ? (
+          <button
+            type="button"
+            onClick={() => onOpenItem(heroItem)}
+            aria-label={heroItem.name}
+            className="relative mt-6 block aspect-[4/3.1] w-full overflow-hidden border-none bg-transparent p-0 sm:mx-auto sm:mt-8 sm:aspect-[16/9] sm:max-w-5xl"
+          >
+            <Image
+              src={heroItem.image}
+              alt={heroItem.name}
+              fill
+              priority
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              className="object-cover object-center transition-transform duration-500 active:scale-[1.015]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-14"
+              style={{
+                background: `linear-gradient(to bottom, ${theme.canvas} 0%, rgba(245,245,247,0) 100%)`,
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+              style={{
+                background: `linear-gradient(to top, ${theme.canvas} 0%, rgba(245,245,247,0) 100%)`,
+              }}
+            />
+          </button>
+        ) : null}
       </section>
-
-      {/* Crisp 12px white divider + Edge-to-Edge 3-Tile Real Food Collage */}
-      {mosaic.length > 0 ? (
-        <div className="bg-white py-3">
-          <div className="mx-auto grid max-w-5xl grid-cols-3 gap-1.5 px-1.5">
-            {mosaic.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onOpenItem(item)}
-                aria-label={item.name}
-                className="group relative aspect-[3/3.5] overflow-hidden rounded-[14px] border-none p-0 text-start"
-              >
-                <VariationPhoto
-                  src={item.image}
-                  alt={item.name}
-                  bg={theme.surfaceAlt}
-                  className="absolute inset-0 transition-transform duration-300 group-active:scale-105"
-                  sizes="33vw"
-                />
-                <span
-                  className="absolute inset-x-0 bottom-0 px-2 pb-2 pt-7 text-[11.5px] font-semibold text-white"
-                  style={{ background: "linear-gradient(to top, rgba(0,0,0,0.68), rgba(0,0,0,0))" }}
-                >
-                  <span className="line-clamp-1">{item.name}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }
 
 /**
- * Variation 4: Apple Pro Dark Obsidian Flagship Stage
+ * Variation 2: Hero Full — Full-Bleed Cinematic Editorial Photo with Floating Typography
+ * Real menu photo fills the stage edge-to-edge, no card frame, no price.
  */
-export function AppleProDarkHeroStage({
+export function AppleHeroFullBleedStage({
   heroItem,
   theme,
   onOpenItem,
@@ -500,303 +934,136 @@ export function AppleProDarkHeroStage({
   onOpenCatering: () => void
 }) {
   return (
-    <section
-      className="mx-auto max-w-5xl px-4 pt-3"
-    >
-      <div
-        className="overflow-hidden rounded-[28px] px-5 pb-6 pt-8 text-center"
-        style={{
-          background: "linear-gradient(180deg, #1C1C1E 0%, #0A0A0B 100%)",
-          border: `1px solid ${theme.border}`,
-        }}
-      >
-        <span className="text-[12px] font-semibold" style={{ color: theme.eyebrow }}>
-          إصدار الضيافة الفاخرة
-        </span>
-        <h1
-          className="m-0 mt-1.5 text-[34px] font-semibold leading-[1.12] sm:text-[46px]"
-          style={{
-            background: "linear-gradient(180deg, #FFFFFF 0%, #B8B8BE 100%)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-          }}
-        >
-          أمل سناك.
-          <br />
-          تفاصيل تليق بضيوفك.
-        </h1>
-        <p className="mx-auto mt-2.5 max-w-[28ch] text-[14.5px] leading-relaxed" style={{ color: theme.muted }}>
-          تشكيلة مختارة من الصواني اليومية وبوفيهات المناسبات في الدمام والخبر والظهران.
-        </p>
+    <section className="relative w-full overflow-hidden" style={{ background: theme.canvas }}>
+      <div className="relative h-[58dvh] min-h-[390px] max-h-[560px] w-full">
+        {heroItem?.image ? (
+          <Image
+            src={heroItem.image}
+            alt={heroItem.name}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+        ) : null}
 
-        <div className="mt-5 flex items-center justify-center gap-3">
-          {heroItem ? (
+        {/* Editorial scrim for readable typography, then smooth fade into page canvas at bottom */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              theme.id === "hero-full-bar"
+                ? "linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.14) 26%, rgba(0,0,0,0.08) 44%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.28) 88%, rgba(245,245,247,0) 100%)"
+                : "linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.28) 88%, rgba(245,245,247,0) 100%)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
+          style={{
+            background: `linear-gradient(to top, ${theme.canvas} 0%, rgba(245,245,247,0.72) 42%, rgba(245,245,247,0) 100%)`,
+          }}
+        />
+
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-3xl flex-col items-center px-5 pb-12 text-center text-white sm:pb-14">
+          <h1
+            dir="ltr"
+            className="m-0 text-[20px] font-semibold uppercase tracking-[0.24em] text-white/95 sm:text-[26px]"
+          >
+            AMAL SNACKS
+          </h1>
+          <p className="m-0 mt-2 max-w-[26ch] text-[18px] font-normal leading-[1.4] text-white sm:text-[22px]">
+            ضيافة يومية وبوفيهات فاخرة تُحضّر طازجة كل يوم.
+          </p>
+
+          <div className="mt-4 flex items-center justify-center gap-2.5">
+            {heroItem ? (
+              <button
+                type="button"
+                onClick={() => onOpenItem(heroItem)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border-none bg-white px-5 text-[13px] font-semibold text-[#1D1D1F] transition-transform active:scale-95"
+              >
+                <span>الأكثر طلبًا</span>
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => onOpenItem(heroItem)}
-              className="flex min-h-11 items-center justify-center rounded-full border-none px-6 text-[14.5px] font-medium text-white transition-opacity active:opacity-85"
-              style={{ background: "#0071E3" }}
+              onClick={onOpenCatering}
+              className="inline-flex min-h-10 items-center gap-1 rounded-full border border-white/40 bg-white/15 px-5 text-[13px] font-medium text-white backdrop-blur-md transition-transform active:scale-95"
             >
-              اطلب الأكثر طلبًا
+              <span>كاترينج المناسبات</span>
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={onOpenCatering}
-            className="flex min-h-11 items-center justify-center rounded-full bg-transparent px-5 text-[14.5px] font-normal"
-            style={{ border: "1px solid rgba(255,255,255,0.28)", color: "#F5F5F7" }}
-          >
-            باقات الكاترينج
-          </button>
+          </div>
         </div>
-
-        {heroItem ? (
-          <button
-            type="button"
-            onClick={() => onOpenItem(heroItem)}
-            className="relative mx-auto mt-7 block aspect-[16/10] w-full max-w-[520px] overflow-hidden rounded-[20px] border-none p-0 text-start"
-            style={{ border: `1px solid ${theme.border}` }}
-          >
-            <VariationPhoto
-              src={heroItem.image}
-              alt={heroItem.name}
-              bg="#161617"
-              priority
-              className="absolute inset-0"
-              sizes="(min-width: 768px) 520px, 90vw"
-            />
-            <span
-              className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 px-4 pb-3.5 pt-10 text-white"
-              style={{ background: "linear-gradient(to top, rgba(0,0,0,0.82), rgba(0,0,0,0))" }}
-            >
-              <span className="truncate text-[16px] font-semibold">{heroItem.name}</span>
-              <span className="flex-shrink-0 text-[15px] font-semibold text-[#2997FF]">
-                <PriceWithRiyalLogo value={heroItem.price} />
-              </span>
-            </span>
-          </button>
-        ) : null}
       </div>
     </section>
   )
 }
 
 /**
- * Variation 5: Apple Store "The latest." Horizontal Large Swipe Cards
+ * Variation 6: Atelier — Quiet Luxury Warm Editorial Hero (frontend-ui-ux 60-30-10)
+ * Frameless full-bleed real menu photo melting gently into #FAF8F5 canvas, zero frame & zero price.
  */
-export function AppleEditorialSwipeShelf({
-  items,
-  theme,
-  onOpenItem,
-  onOpenCatering,
-}: {
-  items: MenuItem[]
-  theme: AppleVariationTheme
-  onOpenItem: (item: MenuItem) => void
-  onOpenCatering: () => void
-}) {
-  const scrollRef = useRef<HTMLDivElement | null>(null)
-  const showcase = items.slice(0, 6)
-
-  if (showcase.length === 0) return null
-
-  const scrollShelf = (dir: 1 | -1) => {
-    scrollRef.current?.scrollBy({ left: dir * 300, behavior: "smooth" })
-  }
-
-  return (
-    <section className="mx-auto max-w-5xl pt-2">
-      <div className="mb-3.5 flex items-end justify-between gap-3 px-4 text-start">
-        <div>
-          <h1 className="m-0 text-[28px] font-semibold leading-[1.18] sm:text-[36px]" style={{ color: theme.ink }}>
-            أمل سناك.{" "}
-            <span style={{ color: theme.muted }}>أفضل طريقة لطلب ضيافتك.</span>
-          </h1>
-          <button
-            type="button"
-            onClick={onOpenCatering}
-            className="mt-1 inline-flex items-center gap-0.5 border-none bg-transparent p-0 text-[13.5px]"
-            style={{ color: theme.accent }}
-          >
-            <span>اكتشف باقات المناسبات</span>
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="hidden items-center gap-2 sm:flex">
-          <button
-            type="button"
-            onClick={() => scrollShelf(1)}
-            aria-label="السابق"
-            className="flex h-9 w-9 items-center justify-center rounded-full border-none bg-white shadow-sm"
-            style={{ color: theme.ink }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollShelf(-1)}
-            aria-label="التالي"
-            className="flex h-9 w-9 items-center justify-center rounded-full border-none bg-white shadow-sm"
-            style={{ color: theme.ink }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {showcase.map((item, idx) => (
-          <article
-            key={item.id}
-            onClick={() => onOpenItem(item)}
-            className="relative flex h-[340px] w-[78vw] max-w-[320px] flex-shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-[26px] bg-white shadow-[0_6px_26px_rgba(0,0,0,0.07)] transition-transform active:scale-[0.985]"
-          >
-            <VariationPhoto
-              src={item.image}
-              alt={item.name}
-              bg={theme.surfaceAlt}
-              priority={idx < 2}
-              className="absolute inset-0"
-              sizes="320px"
-            />
-            <div
-              className="relative z-10 px-5 pb-8 pt-5 text-start text-white"
-              style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.18) 70%, rgba(0,0,0,0) 100%)" }}
-            >
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/85">
-                {idx === 0 ? "الأكثر طلبًا" : "مختارات اليوم"}
-              </span>
-              <h2 className="m-0 mt-1 line-clamp-2 text-[22px] font-semibold leading-snug text-white">
-                {item.name}
-              </h2>
-              <p className="m-0 mt-1 text-[14px] font-medium text-white/90">
-                ابتداءً من <PriceWithRiyalLogo value={item.price} />
-              </p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-/**
- * Variation 6: Apple Keynote Asymmetric Bento Grid Showcase
- */
-export function AppleBentoShowcase({
+export function AppleAtelierHeroStage({
   heroItem,
-  trayItem,
-  cateringPhoto,
   theme,
   onOpenItem,
-  onOpenCatering,
 }: {
   heroItem?: MenuItem
-  trayItem?: MenuItem
-  cateringPhoto?: string | null
   theme: AppleVariationTheme
   onOpenItem: (item: MenuItem) => void
-  onOpenCatering: () => void
 }) {
   return (
-    <section className="mx-auto max-w-5xl px-4 pt-3">
-      <div className="grid grid-cols-2 gap-3">
-        {/* Full-Width Bento Hero Tile */}
-        {heroItem ? (
-          <article
-            onClick={() => onOpenItem(heroItem)}
-            className="col-span-2 grid cursor-pointer grid-cols-1 items-center gap-4 overflow-hidden rounded-[26px] bg-white p-5 shadow-[0_2px_16px_rgba(0,0,0,0.035)] transition-transform active:scale-[0.992] sm:grid-cols-2"
-          >
-            <div className="text-start">
-              <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold" style={{ color: theme.eyebrow }}>
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                الأكثر طلبًا اليوم
-              </span>
-              <h2 className="m-0 mt-1.5 text-[24px] font-semibold leading-snug sm:text-[28px]" style={{ color: theme.ink }}>
-                {heroItem.name}
-              </h2>
-              {heroItem.description ? (
-                <p className="m-0 mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed" style={{ color: theme.muted }}>
-                  {heroItem.description}
-                </p>
-              ) : null}
-              <div className="mt-4 flex items-center gap-3">
-                <span className="text-[17px] font-semibold" style={{ color: theme.ink }}>
-                  <PriceWithRiyalLogo value={heroItem.price} />
-                </span>
-                <span
-                  className="inline-flex items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-white"
-                  style={{ background: theme.accent }}
-                >
-                  اطلب الآن
-                </span>
-              </div>
-            </div>
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[18px]">
-              <VariationPhoto
-                src={heroItem.image}
-                alt={heroItem.name}
-                bg={theme.surfaceAlt}
-                priority
-                className="absolute inset-0"
-                sizes="(min-width: 768px) 420px, 88vw"
-              />
-            </div>
-          </article>
-        ) : null}
-
-        {/* Bento Tile 2: 7-Item Mixed Tray Quick Launcher */}
-        <article
-          onClick={() => (trayItem ? onOpenItem(trayItem) : onOpenCatering())}
-          className="flex cursor-pointer flex-col justify-between overflow-hidden rounded-[24px] bg-white p-4 text-start shadow-[0_2px_14px_rgba(0,0,0,0.03)] transition-transform active:scale-[0.985]"
+    <section className="overflow-hidden pt-10 text-center sm:pt-14" style={{ background: theme.canvas }}>
+      <div className="mx-auto max-w-2xl px-6">
+        <h1
+          dir="ltr"
+          className="m-0 text-[11px] font-semibold uppercase tracking-[0.24em]"
+          style={{ color: theme.muted }}
         >
-          <div>
-            <span className="text-[11px] font-semibold" style={{ color: theme.eyebrow }}>
-              اختيارك الخاص
-            </span>
-            <h3 className="m-0 mt-1 text-[17px] font-semibold leading-snug" style={{ color: theme.ink }}>
-              {trayItem ? trayItem.name : "صواني التقديم المشكلة"}
-            </h3>
-            <p className="m-0 mt-1 text-[12px] leading-relaxed" style={{ color: theme.muted }}>
-              اختر ٧ أصناف على ذوقك
-            </p>
-          </div>
-          {trayItem?.image ? (
-            <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-[14px]">
-              <VariationPhoto src={trayItem.image} alt={trayItem.name} bg={theme.surfaceAlt} className="absolute inset-0" sizes="44vw" />
-            </div>
-          ) : null}
-        </article>
-
-        {/* Bento Tile 3: Catering & Eastern Province Free Delivery */}
-        <article
-          onClick={onOpenCatering}
-          className="flex cursor-pointer flex-col justify-between overflow-hidden rounded-[24px] p-4 text-start text-white transition-transform active:scale-[0.985]"
-          style={{ background: "#1D1D1F" }}
+          AMAL SNACKS
+        </h1>
+        <p
+          className="mx-auto m-0 mt-3 max-w-[26ch] text-[20px] font-medium leading-relaxed sm:text-[26px]"
+          style={{ color: theme.ink }}
         >
-          <div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2997FF]">
-              <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-              توصيل مجاني للباقات
-            </span>
-            <h3 className="m-0 mt-1 text-[17px] font-semibold leading-snug text-white">
-              كاترينج المناسبات
-            </h3>
-            <p className="m-0 mt-1 text-[12px] leading-relaxed text-white/70">
-              من ١٥ إلى ٤٠ ضيف · الدمام والخبر والظهران
-            </p>
-          </div>
-          {cateringPhoto ? (
-            <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-[14px]">
-              <Image src={cateringPhoto} alt="كاترينج المناسبات" fill sizes="44vw" className="object-cover" />
-            </div>
-          ) : null}
-        </article>
+          ضيافة يومية وبوفيهات فاخرة تُحضّر طازجة كل يوم.
+        </p>
       </div>
+
+      {heroItem?.image ? (
+        <button
+          type="button"
+          onClick={() => onOpenItem(heroItem)}
+          aria-label={heroItem.name}
+          className="relative mt-8 block aspect-[4/3.1] w-full overflow-hidden border-none bg-transparent p-0 sm:mx-auto sm:aspect-[16/9] sm:max-w-5xl"
+        >
+          <Image
+            src={heroItem.image}
+            alt={heroItem.name}
+            fill
+            priority
+            sizes="(min-width: 1024px) 1024px, 100vw"
+            className="object-cover object-center transition-transform duration-500 active:scale-[1.015]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-16"
+            style={{
+              background: `linear-gradient(to bottom, ${theme.canvas} 0%, rgba(248,247,245,0) 100%)`,
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+            style={{
+              background: `linear-gradient(to top, ${theme.canvas} 0%, rgba(248,247,245,0) 100%)`,
+            }}
+          />
+        </button>
+      ) : null}
     </section>
   )
 }

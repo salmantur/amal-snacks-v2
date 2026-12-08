@@ -17,7 +17,7 @@ function ProductPageContent() {
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
   const { menuItems, isLoading } = useMenu()
   const item = menuItems.find((menuItem) => menuItem.id === params.id)
-  const isExpress = design === "express"
+  const isExpress = false
   const activeFont = isExpress ? EXPRESS_FONT : APPLE_FONT
 
   const hasIngredients = (item?.ingredients?.length || 0) > 0

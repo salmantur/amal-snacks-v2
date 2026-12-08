@@ -2,23 +2,24 @@
 
 import dynamic from "next/dynamic"
 import { HomeAppleDesign } from "@/components/home-apple-design"
-import { HomeExpressDesign } from "@/components/home-express-design"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 
 export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
 
 function MultiDesignPreview() {
-  const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
+  const { design, setDesign, appleVariation, setAppleVariation, bannerHidden, hideBanner } = usePreviewDesign()
 
   return (
     <>
       <PreviewDesignSwitcher
         design={design}
         onChange={setDesign}
+        appleVariation={appleVariation}
+        onAppleVariationChange={setAppleVariation}
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      {design === "express" ? <HomeExpressDesign /> : <HomeAppleDesign />}
+      <HomeAppleDesign variationId={appleVariation} />
     </>
   )
 }

@@ -1,12 +1,20 @@
 "use client"
 
-import type { RefObject } from "react"
+import { useCallback, useState, type RefObject } from "react"
+import { useSearchParams } from "next/navigation"
 import type { CartItem, DeliveryInfo } from "@/components/cart-provider"
 import type { DeliveryArea } from "@/hooks/use-delivery-areas"
 import type { DeliveryDaySlots } from "@/lib/checkout-schedule"
 import type { ServiceWindow } from "@/lib/order-schedule-config"
-import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
+import { useStorefrontDesign } from "@/hooks/use-storefront-design"
+import { APPLE_VARIATION_TABS, isAppleVariationId, usePreviewDesign } from "@/lib/preview-design"
 import { CheckoutFlowExpress } from "@/components/checkout-flow-express"
+import {
+  CheckoutFlowCompact,
+  CheckoutFlowHero2,
+  CheckoutFlowStepped,
+  type CheckoutVariationId,
+} from "@/components/checkout-flow-variations"
 
 type FlowStep = 2 | 3
 
@@ -56,6 +64,7 @@ export interface DeliveryFlowEditorialProps {
   isFinalTotalReady: boolean
 
   couponInput: string
+  hasAvailableDiscountCodes?: boolean
   onCouponInputChange: (v: string) => void
   onApplyCoupon: () => void
   onClearCoupon: () => void
@@ -72,19 +81,76 @@ export interface DeliveryFlowEditorialProps {
 }
 
 export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {
-  const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
+  const { design } = usePreviewDesign()
+  const { checkoutDesign } = useStorefrontDesign()
+  const searchParams = useSearchParams()
+  const paramVariant = searchParams.get("variant")
+  const showSwitcher = searchParams.get("preview") === "1" || isAppleVariationId(paramVariant)
+  const [override, setOverride] = useState<CheckoutVariationId | null>(null)
+  const variation: CheckoutVariationId =
+    override ?? (isAppleVariationId(paramVariant) ? paramVariant : checkoutDesign)
 
-  const shellBg = design === "express" ? "bg-[#FAF8F5]" : "bg-[#F5F5F7]"
+  const selectVariation = useCallback((next: CheckoutVariationId) => {
+    setOverride(next)
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set("variant", next)
+      window.history.replaceState(null, "", url)
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const shellBg = "bg-[#F5F5F7]"
 
   return (
     <div className={`flex h-dvh flex-col overflow-hidden ${shellBg}`}>
-      <PreviewDesignSwitcher
-        design={design}
-        onChange={setDesign}
-        hidden={bannerHidden}
-        onHide={hideBanner}
-      />
-      <CheckoutFlowExpress {...props} design={design} />
+      {showSwitcher ? (
+        <div
+          dir="rtl"
+          className="relative z-50 flex h-10 flex-shrink-0 items-center gap-2 overflow-x-auto px-3 text-[11.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{
+            background: "#1D1D1F",
+            color: "#FFFFFF",
+            borderBottom: "1px solid rgba(255,255,255,0.12)",
+          }}
+        >
+          <span className="flex-shrink-0 font-bold text-white/85">Checkout</span>
+          <div className="inline-flex flex-shrink-0 rounded-full bg-white/10 p-0.5">
+            {APPLE_VARIATION_TABS.map((tab) => {
+              const active = variation === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => selectVariation(tab.id)}
+                  aria-pressed={active}
+                  className="whitespace-nowrap rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold outline-none transition-colors focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                  style={
+                    active
+                      ? { background: "#FFFFFF", color: "#111111" }
+                      : { background: "transparent", color: "rgba(255,255,255,0.78)" }
+                  }
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {variation === "hero-bar" ? (
+        <CheckoutFlowHero2 {...props} />
+      ) : variation === "hero-full" || variation === "hero-full-bar" ? (
+        <CheckoutFlowCompact {...props} />
+      ) : variation === "atelier" ? (
+        <CheckoutFlowCompact {...props} summaryAtBottom />
+      ) : variation === "story" ? (
+        <CheckoutFlowStepped {...props} />
+      ) : (
+        <CheckoutFlowExpress {...props} design={design} />
+      )}
     </div>
   )
 }

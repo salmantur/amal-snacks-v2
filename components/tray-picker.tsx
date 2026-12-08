@@ -333,20 +333,9 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
             </p>
           ) : null}
 
-          {/* Section 1 — Compact 3-Column Apple Size Cards (Same clean 3-col layout as Warm Berry!) */}
+          {/* Section 1 — Compact 3-Column Apple Size Cards */}
           {sizeOptions.length > 0 ? (
-            <section className="px-4 pt-5">
-              <div className="mb-3 flex items-baseline justify-between px-1">
-                <h2 className="m-0 text-[17px] font-semibold" style={{ color: APPLE_INK }}>
-                  الحجم.
-                </h2>
-                {piecesTotal ? (
-                  <span className="text-[12.5px] font-normal tabular-nums" style={{ color: APPLE_MUTED }}>
-                    {Math.round(Number(piecesTotal) / TRAY_REQUIRED)} قطعة من كل صنف
-                  </span>
-                ) : null}
-              </div>
-
+            <section className="px-4 pt-4">
               <div className="grid grid-cols-3 gap-2.5">
                 {sizeOptions.map((option, index) => {
                   const on = index === safeSizeIndex

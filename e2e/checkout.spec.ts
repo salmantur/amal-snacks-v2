@@ -162,7 +162,7 @@ for (const device of ["desktop", "iPhone"]) {
     await page.route("**/api/orders", (route) => route.fulfill({
       status: 409, json: { error: "items_unavailable", unavailableItemIds: ["tea"] },
     }))
-    await reviewPickupOrder(page)
+    await fillPickupOrder(page)
     await page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click()
     await expect(page.getByRole("alert").filter({ hasText: "نفدت الأصناف التالية: شاي" })).toBeVisible()
     await expect(page.getByRole("link", { name: "فتح واتساب يدويًا" })).toHaveCount(0)

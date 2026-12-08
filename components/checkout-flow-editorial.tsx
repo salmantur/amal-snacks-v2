@@ -76,8 +76,9 @@ export interface DeliveryFlowEditorialProps {
   isSubmitting: boolean
   checkoutButtonLabel: string
   manualWhatsAppUrl: string | null
-  checkoutIssue: { tone: "warning" | "error"; message: string } | null
+  checkoutIssue: { tone: "warning" | "error"; message: string; unavailableItemIds?: string[] } | null
   onDismissCheckoutIssue: () => void
+  onRemoveUnavailable?: () => void
 }
 
 export function DeliveryFlowEditorial(props: DeliveryFlowEditorialProps) {

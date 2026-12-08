@@ -1,9 +1,11 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
-import { AlertTriangle, ChevronDown, X } from "lucide-react"
+import { AlertTriangle, ChevronDown } from "lucide-react"
 import { type Order } from "@/lib/data"
-import { fetchAdminOrderPage, subscribeToOrders, fetchFailedOrders, resolveFailedOrder, type FailedOrder } from "@/lib/orders"
+import { fetchFailedOrders, resolveFailedOrder, type FailedOrder } from "@/lib/orders"
+import { ORDERS_POLL_INTERVAL_MS, useAdminOrderQueue } from "@/hooks/use-admin-order-queue"
+import { AdminOrderQueueStatus } from "@/components/admin-order-queue-status"
 import { printOrder } from "@/lib/print-order-client"
 import { usePrinterConfig } from "@/hooks/use-printer-config"
 import { OrderCard } from "@/components/order-card"
@@ -12,9 +14,7 @@ import type { PrintFeedback } from "@/components/order-print-feedback"
 import { InvoiceModal } from "@/components/invoice-modal"
 import { AdminMenuButton } from "./admin-shell"
 import { cn } from "@/lib/utils"
-import { getOrderDayTabs, ORDER_PAGE_SIZE } from "@/lib/admin-order-queue"
-
-const ORDERS_POLL_INTERVAL_MS = 60000
+import { ORDER_PAGE_SIZE } from "@/lib/admin-order-queue"
 
 function failedOrderReasonLabel(reason: string): string {
   if (reason === "rate_limited") return "تم رفض الطلب مؤقتًا (عدد كبير من الطلبات في وقت قصير)"
@@ -27,17 +27,26 @@ function failedOrderReasonLabel(reason: string): string {
 }
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [dayFilter, setDayFilter] = useState<string>("0")
-  const [page, setPage] = useState(0)
-  const [count, setCount] = useState(0)
-  const refreshRef = useRef<() => void>(() => {})
-  const [calendar, setCalendar] = useState(() => new Date())
-  const filterTabs = getOrderDayTabs(calendar)
   const [newOrderAlert, setNewOrderAlert] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const alertTimer = useRef<number | undefined>(undefined)
+
+  const handleNewOrder = useCallback(() => {
+    setNewOrderAlert(true)
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0
+      audioRef.current.play().catch(() => {})
+    }
+    window.clearTimeout(alertTimer.current)
+    alertTimer.current = window.setTimeout(() => setNewOrderAlert(false), 2500)
+  }, [])
+
+  useEffect(() => () => window.clearTimeout(alertTimer.current), [])
+
+  const {
+    orders, loading, refreshing, loadError, updatedAt, count,
+    dayFilter, selectDay, page, setPage, filterTabs, refresh,
+  } = useAdminOrderQueue({ onNewOrder: handleNewOrder })
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [printFeedback, setPrintFeedback] = useState<Partial<Record<string, PrintFeedback>>>({})
@@ -63,8 +72,13 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     void refreshFailedOrders()
-    const intervalId = window.setInterval(() => void refreshFailedOrders(), ORDERS_POLL_INTERVAL_MS)
-    return () => window.clearInterval(intervalId)
+    const refreshWhenVisible = () => { if (!document.hidden) void refreshFailedOrders() }
+    const intervalId = window.setInterval(refreshWhenVisible, ORDERS_POLL_INTERVAL_MS)
+    document.addEventListener("visibilitychange", refreshWhenVisible)
+    return () => {
+      window.clearInterval(intervalId)
+      document.removeEventListener("visibilitychange", refreshWhenVisible)
+    }
   }, [refreshFailedOrders])
 
   const handleResolveFailedOrder = async (id: string) => {
@@ -75,97 +89,6 @@ export default function AdminOrdersPage() {
       window.alert(`تعذر تعليم الطلب كمُعالَج، حاول مرة أخرى (${error})`)
     }
   }
-
-  const playNotificationSound = useCallback(() => {
-    if (!audioRef.current) return
-    audioRef.current.currentTime = 0
-    audioRef.current.play().catch(() => {})
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    let loadingPage = false
-    let queued = false
-    let debounce: number | undefined
-    setLoading(true)
-    setOrders([])
-    setCount(0)
-    setLoadError(null)
-
-    async function refresh() {
-      if (loadingPage) {
-        queued = true
-        return
-      }
-      loadingPage = true
-      const now = new Date()
-      const tab = getOrderDayTabs(now).find((entry) => entry.key === dayFilter)!
-      try {
-        const result = await fetchAdminOrderPage(tab.date, dayFilter === "0", page)
-        if (!active) return
-        const lastPage = Math.max(0, Math.ceil(result.count / ORDER_PAGE_SIZE) - 1)
-        if (page > lastPage) {
-          setPage(lastPage)
-          return
-        }
-        setCalendar(now)
-        setOrders(result.orders)
-        setCount(result.count)
-        setLoadError(null)
-      } catch (error) {
-        if (!active) return
-        console.error("Failed to refresh admin orders", error)
-        setLoadError("تعذر تحميل الطلبات من لوحة التحكم. تحقق من الجلسة أو إعدادات Supabase ثم أعد المحاولة.")
-      } finally {
-        loadingPage = false
-        if (active) {
-          setLoading(false)
-          if (queued) {
-            queued = false
-            void refresh()
-          }
-        }
-      }
-    }
-
-    function scheduleRefresh() {
-      if (document.hidden) return
-      window.clearTimeout(debounce)
-      debounce = window.setTimeout(() => void refresh(), 100)
-    }
-    refreshRef.current = scheduleRefresh
-    void refresh()
-    const interval = window.setInterval(scheduleRefresh, ORDERS_POLL_INTERVAL_MS)
-    window.addEventListener("focus", scheduleRefresh)
-    window.addEventListener("online", scheduleRefresh)
-    document.addEventListener("visibilitychange", scheduleRefresh)
-    return () => {
-      active = false
-      window.clearTimeout(debounce)
-      window.clearInterval(interval)
-      window.removeEventListener("focus", scheduleRefresh)
-      window.removeEventListener("online", scheduleRefresh)
-      document.removeEventListener("visibilitychange", scheduleRefresh)
-    }
-  }, [dayFilter, page])
-
-  useEffect(() => {
-    let alertTimer: number | undefined
-    const cleanup = subscribeToOrders(
-      () => {
-        refreshRef.current()
-        setNewOrderAlert(true)
-        playNotificationSound()
-        window.clearTimeout(alertTimer)
-        alertTimer = window.setTimeout(() => setNewOrderAlert(false), 2500)
-      },
-      () => refreshRef.current()
-    )
-    return () => {
-      window.clearTimeout(alertTimer)
-      cleanup?.()
-    }
-  }, [playNotificationSound])
 
   const handlePrint = useCallback(async (order: Order) => {
     const inFlight = printingOrders.current
@@ -204,7 +127,7 @@ export default function AdminOrdersPage() {
               key={tab.key}
               type="button"
               aria-pressed={dayFilter === tab.key}
-              onClick={() => { setDayFilter(tab.key); setPage(0) }}
+              onClick={() => selectDay(tab.key)}
               className={cn(
                 "flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3.5 py-2 font-sans text-[13px] font-semibold transition-colors",
                 dayFilter === tab.key ? "bg-admin-ink text-white" : "text-admin-muted hover:bg-black/5"
@@ -264,32 +187,17 @@ export default function AdminOrdersPage() {
           </div>
         ) : null}
 
+        <AdminOrderQueueStatus updatedAt={updatedAt} error={loadError} refreshing={refreshing} onRefresh={refresh} />
         {loading ? (
           <div className="py-16 text-center">
             <p className="text-admin-muted">جاري تحميل الطلبات...</p>
           </div>
-        ) : loadError && orders.length === 0 ? (
-          <div className="py-16 text-center">
-            <X className="mx-auto mb-4 h-8 w-8 text-red-400" />
-            <p className="mx-auto max-w-md text-sm font-medium text-red-600">{loadError}</p>
-            <button
-              onClick={() => refreshRef.current()}
-              className="mt-4 rounded-xl bg-admin-ink px-4 py-2 text-sm font-semibold text-white"
-            >
-              إعادة المحاولة
-            </button>
-          </div>
         ) : orders.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="text-admin-muted">لا توجد طلبات</p>
+            <p className="text-admin-muted">{loadError && !updatedAt ? "قائمة الطلبات غير متاحة حاليًا" : "لا توجد طلبات"}</p>
           </div>
         ) : (
           <>
-            {loadError ? (
-              <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-right text-sm text-amber-700">
-                {loadError}
-              </div>
-            ) : null}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-5">
               {orders.map((order) => (
                 <OrderCard

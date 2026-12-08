@@ -2,12 +2,13 @@
 
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useMenuReturnHref } from "@/lib/menu-return"
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
   CheckCircle2,
-  ChevronLeft,
+  ChevronRight,
   Clock3,
   Copy,
   MapPin,
@@ -27,14 +28,15 @@ function isLikelyIOSDevice() {
 
 function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof useSearchParams> }) {
   const menuReturnHref = useMenuReturnHref()
+  const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
+  const isExpress = false
+
   const confirmationId = searchParams.get("order")
   const [storedOrder, setStoredOrder] = useState<ReturnType<typeof readCheckoutConfirmation>>()
   const [copied, setCopied] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [showEditor, setShowEditor] = useState(false)
-  // Desktop checkout already opens WhatsApp itself (a popup primed before the async save)
-  // before ever navigating here - waOpened=1 says so, so the auto-open effect below doesn't
-  // fire a second, redundant tab on top of it.
+  const automaticHandoff = useRef<string | null>(null)
   const [whatsAppOpened, setWhatsAppOpened] = useState(() => searchParams.get("waOpened") === "1")
 
   useEffect(() => {
@@ -44,7 +46,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
     setWhatsAppOpened(order?.whatsAppOpened ?? false)
   }, [confirmationId])
 
-  const legacyParam = (key: string) => confirmationId ? "" : searchParams.get(key) || ""
+  const legacyParam = (key: string) => (confirmationId ? "" : searchParams.get(key) || "")
   const name = storedOrder?.name ?? decodePossibleMojibake(legacyParam("name"))
   const area = storedOrder?.area ?? decodePossibleMojibake(legacyParam("area"))
   const totalValue = storedOrder?.total ?? Number(legacyParam("total"))
@@ -65,29 +67,22 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
 
   const showFeedback = (message: string) => {
     setFeedback(message)
-    window.setTimeout(
-      () => setFeedback((current) => (current === message ? null : current)),
-      1800,
-    )
+    window.setTimeout(() => setFeedback((current) => (current === message ? null : current)), 2200)
   }
 
   const orderSummary = useMemo(() => {
     const lines = [
       `الاسم: ${name || "-"}`,
-      `نوع الطلب: ${
-        isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`
-      }`,
+      `نوع الطلب: ${isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`}`,
       `${isPickup ? "وقت الاستلام" : "موعد التوصيل"}: ${time || "-"}`,
-      discountValue > 0
-        ? `الخصم: ${discountValue}${couponCode ? ` (${couponCode})` : ""}`
-        : null,
+      discountValue > 0 ? `الخصم: ${discountValue}${couponCode ? ` (${couponCode})` : ""}` : null,
       `الإجمالي: ${totalValue > 0 ? `${totalValue} ريال` : "-"}`,
     ]
 
     return lines.filter(Boolean).join("\n")
   }, [area, couponCode, discountValue, isPickup, name, time, totalValue])
 
-  const handleOpenWhatsApp = () => {
+  const handleOpenWhatsApp = (isManual = false) => {
     if (!finalWaUrl) {
       showFeedback("تعذر تجهيز رابط واتساب")
       return
@@ -100,13 +95,17 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
       return
     }
 
-    window.open(finalWaUrl, "_blank", "noopener,noreferrer")
+    const opened = window.open(finalWaUrl, "_blank", "noopener,noreferrer")
+    if (!opened && isManual) {
+      showFeedback("يبدو أن المتصفح حظر النافذة المنبثقة — اسمح بفتح واتساب أو انسخ الملخص.")
+    }
   }
 
-  // Try the handoff if checkout has not attempted it. The button also works when a popup is blocked.
   useEffect(() => {
-    if (!finalWaUrl || whatsAppOpened) return
-    handleOpenWhatsApp()
+    const orderKey = confirmationId ?? initialText
+    if (!finalWaUrl || whatsAppOpened || automaticHandoff.current === orderKey) return
+    automaticHandoff.current = orderKey
+    handleOpenWhatsApp(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finalWaUrl])
 
@@ -122,176 +121,338 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
   }
 
   return (
-    <main
-      className="min-h-screen bg-background px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-8"
-      dir="rtl"
+    <div
+      className={cn("min-h-dvh text-[#111111]", isExpress ? "bg-[#FAF8F5]" : "bg-white")}
+      style={{
+        fontFamily: isExpress
+          ? '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
+          : '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif',
+      }}
     >
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <section className="overflow-hidden rounded-[2rem] border border-border/70 bg-card/80 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-          <div className="flex items-start justify-between gap-3">
-            <div className="text-right">
-              <h1 className="mt-2 text-[1.9rem] font-black tracking-tight text-foreground">
-                طلبك جاهز للإرسال
-              </h1>
-              <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                اضغط «إرسال» داخل واتساب لإتمام الطلب.
-              </p>
-            </div>
+      <PreviewDesignSwitcher
+        design={design}
+        onChange={setDesign}
+        hidden={bannerHidden}
+        onHide={hideBanner}
+      />
 
-            <div className="relative flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-[1.4rem] bg-[#25D366]/12 text-[var(--whatsapp-green-dark)]">
-              <CheckCircle2 className="h-9 w-9" strokeWidth={1.7} />
-            </div>
-          </div>
-
-          {feedback ? (
-            <div className="mt-4 rounded-2xl border border-[#25D366]/20 bg-[#25D366]/10 px-4 py-3 text-right text-sm font-semibold text-[var(--whatsapp-green-dark)]">
-              {feedback}
-            </div>
-          ) : null}
-        </section>
-
-        <section className="rounded-[2rem] border border-border/70 bg-card/78 p-4 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-right">
-              <h2 className="text-lg font-black text-foreground">ملخص الطلب</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                راجع المعلومات بسرعة قبل الإرسال.
-              </p>
-            </div>
-            <div className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-              {isPickup ? "استلام" : "توصيل"}
-            </div>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            {name ? (
-              <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-card text-muted-foreground">
-                  <ShoppingBag className="h-4 w-4" />
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-semibold text-muted-foreground">الاسم</p>
-                  <p className="font-bold text-foreground">{name}</p>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-card text-muted-foreground">
-                <MapPin className="h-4 w-4" />
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-semibold text-muted-foreground">نوع الطلب</p>
-                <p className="font-bold text-foreground">
-                  {isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-                <Clock3 className="h-4 w-4" />
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  {isPickup ? "وقت الاستلام" : "موعد التوصيل"}
-                </p>
-                <p className="font-bold text-foreground">{time}</p>
-              </div>
-            </div>
-
-            <div className="rounded-[1.6rem] border border-[#25D366]/15 bg-[linear-gradient(135deg,rgba(37,211,102,0.12),rgba(255,255,255,0.8))] px-4 py-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-bold text-slate-900">الإجمالي النهائي</span>
-                <PriceWithRiyalLogo
-                  value={totalValue}
-                  className="text-lg font-black text-[var(--whatsapp-green-dark)]"
-                />
-              </div>
-              {discountValue > 0 ? (
-                <p className="mt-2 flex items-center justify-end gap-1 text-right text-xs font-semibold text-green-700">
-                  تم تطبيق خصم بقيمة <PriceWithRiyalLogo value={discountValue} />
-                  {couponCode ? ` عبر الكود ${couponCode}` : ""}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleCopySummary}
-            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-bold text-foreground transition-transform active:scale-[0.99]"
-          >
-            <Copy className="h-4 w-4" />
-            {copied ? "تم النسخ" : "نسخ ملخص الطلب"}
-          </button>
-        </section>
-
-        <section className="rounded-[2rem] border border-border/70 bg-card/78 p-4 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-right">
-              <h2 className="text-lg font-black text-foreground">رسالة واتساب</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                عدل الرسالة فقط إذا احتجت قبل الإرسال.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowEditor((value) => !value)}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-muted px-4 text-xs font-bold text-foreground transition-colors hover:bg-muted/70"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              {showEditor ? "إخفاء" : "تعديل"}
-            </button>
-          </div>
-
-          {showEditor ? (
-            <div className="mt-4">
-              <label htmlFor="whatsapp-message" className="sr-only">
-                نص رسالة واتساب
-              </label>
-              <textarea
-                id="whatsapp-message"
-                value={messageText}
-                onChange={(event) => setMessageText(event.target.value)}
-                rows={8}
-                className="w-full resize-none rounded-[1.6rem] border border-border bg-muted p-3 text-right text-sm leading-7 text-foreground outline-none transition-colors focus:border-[#25D366]/35 focus:bg-card"
-              />
-            </div>
-          ) : (
-            <div className="mt-4 rounded-[1.6rem] bg-muted p-3 text-right text-sm leading-7 text-muted-foreground">
-              {messageText || "سيظهر نص الرسالة هنا"}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              recordCheckoutEvent("whatsapp_manual_clicked")
-              handleOpenWhatsApp()
-            }}
-            disabled={!finalWaUrl}
+      <main className="px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-6" dir="rtl">
+        <div className={cn("mx-auto flex w-full flex-col gap-4", isExpress ? "max-w-[500px]" : "max-w-md")}>
+          {/* Header Card */}
+          <section
             className={cn(
-              "mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full text-base font-black text-white shadow-[0_18px_36px_rgba(37,211,102,0.26)] transition-transform active:scale-[0.99]",
-              finalWaUrl
-                ? "bg-[var(--whatsapp-green)]"
-                : "cursor-not-allowed bg-[#25D366]/60",
+              "p-5",
+              isExpress
+                ? "rounded-[20px] border-[1.5px] border-[#19613D] bg-[#EAF6EF]"
+                : "rounded-[24px] bg-[#F5F5F7]"
             )}
           >
-            <MessageCircle className="h-5 w-5 fill-white" />
-            فتح واتساب
-          </button>
-        </section>
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-start">
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-full px-3 py-1 font-extrabold",
+                    isExpress
+                      ? "bg-[#19613D] text-[13.5px] text-white"
+                      : "bg-[#ECF6F0] text-[11.5px] text-[#1E6B45]"
+                  )}
+                >
+                  تم حفظ الطلب
+                </span>
+                <h1
+                  className={cn(
+                    "mt-2.5 leading-[1.18] text-[#111111]",
+                    isExpress
+                      ? "text-[26px] font-extrabold"
+                      : "text-[28px] font-semibold text-[#1D1D1F]"
+                  )}
+                >
+                  طلبك جاهز للإرسال
+                </h1>
+                <p className={cn("mt-1.5 leading-7", isExpress ? "text-[16px] font-bold text-[#19613D]" : "text-sm text-[#66666E]")}>
+                  اضغط «إرسال» داخل واتساب لإتمام الطلب.
+                </p>
+              </div>
 
-        <Link
-          href={menuReturnHref}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-base font-black text-background"
-        >
-          العودة للقائمة
-          <ChevronLeft className="h-4 w-4" />
-        </Link>
-      </div>
-    </main>
+              <div
+                className={cn(
+                  "flex h-14 w-14 flex-shrink-0 items-center justify-center",
+                  isExpress
+                    ? "rounded-[16px] bg-[#19613D] text-white"
+                    : "rounded-[18px] bg-[#ECF6F0] text-[#1E6B45]"
+                )}
+              >
+                <CheckCircle2 className="h-8 w-8" strokeWidth={2} />
+              </div>
+            </div>
+
+            {feedback ? (
+              <div
+                role="status"
+                className={cn(
+                  "mt-4 rounded-[14px] border px-4 py-3 text-start font-bold",
+                  isExpress
+                    ? "border-[#19613D] bg-white text-[15px] text-[#19613D]"
+                    : "border-[#CBE6D6] bg-[#ECF6F0] text-sm text-[#1E6B45]"
+                )}
+              >
+                {feedback}
+              </div>
+            ) : null}
+          </section>
+
+          {/* Order Summary Card */}
+          <section
+            className={cn(
+              "border bg-white p-5",
+              isExpress
+                ? "rounded-[20px] border-[1.5px] border-[#CFC6B8]"
+                : "rounded-[22px] border-[#D2D2D7]"
+            )}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-start">
+                <h2
+                  className={cn(
+                    "m-0 text-[#111111]",
+                    isExpress ? "text-[18px] font-bold" : "text-[18px] font-semibold text-[#1D1D1F]"
+                  )}
+                >
+                  ملخص الطلب
+                </h2>
+                {!isExpress ? (
+                  <p className="mt-0.5 text-[13px] text-[#66666E]">راجع المعلومات بسرعة قبل الإرسال.</p>
+                ) : null}
+              </div>
+              <span
+                className={cn(
+                  "rounded-full px-3 py-1 font-extrabold",
+                  isExpress
+                    ? "bg-[#FDF1F4] text-[14px] text-[#A82B52]"
+                    : "bg-[#F5F5F7] text-xs text-[#1D1D1F]"
+                )}
+              >
+                {isPickup ? "استلام" : "توصيل"}
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {name ? (
+                <div
+                  className={cn(
+                    "flex items-center gap-3 rounded-[14px] px-3.5 py-3",
+                    isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
+                      isExpress ? "text-[#A82B52]" : "text-[#111111]"
+                    )}
+                  >
+                    <ShoppingBag className="h-5 w-5" />
+                  </div>
+                  <div className="text-start">
+                    <p className={cn("m-0 font-bold", isExpress ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>الاسم</p>
+                    <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isExpress ? "text-[17px]" : "text-[14.5px]")}>{name}</p>
+                  </div>
+                </div>
+              ) : null}
+
+              <div
+                className={cn(
+                  "flex items-center gap-3 rounded-[14px] px-3.5 py-3",
+                  isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]"
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
+                    isExpress ? "text-[#A82B52]" : "text-[#111111]"
+                  )}
+                >
+                  <MapPin className="h-5 w-5" />
+                </div>
+                <div className="text-start">
+                  <p className={cn("m-0 font-bold", isExpress ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>نوع الطلب</p>
+                  <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isExpress ? "text-[17px]" : "text-[14.5px]")}>
+                    {isPickup ? "استلام من المحل" : `توصيل إلى ${area || "-"}`}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className={cn(
+                  "flex items-center gap-3 rounded-[14px] px-3.5 py-3",
+                  isExpress ? "bg-[#F4EFE6]" : "bg-[#F5F5F7]"
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
+                    isExpress ? "text-[#A82B52]" : "text-[#0071E3]"
+                  )}
+                >
+                  <Clock3 className="h-5 w-5" />
+                </div>
+                <div className="text-start">
+                  <p className={cn("m-0 font-bold", isExpress ? "text-[13.5px] text-[#4A4543]" : "text-xs text-[#66666E]")}>
+                    {isPickup ? "وقت الاستلام" : "موعد التوصيل"}
+                  </p>
+                  <p className={cn("m-0 mt-0.5 font-extrabold text-[#111111]", isExpress ? "text-[17px]" : "text-[14.5px]")}>{time}</p>
+                </div>
+              </div>
+
+              <div
+                className={cn(
+                  "rounded-[16px] px-4 py-3.5",
+                  isExpress
+                    ? "border-[1.5px] border-[#19613D] bg-[#EAF6EF]"
+                    : "border border-[#CBE6D6] bg-[#ECF6F0]"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className={cn("font-extrabold text-[#111111]", isExpress ? "text-[18px]" : "text-sm")}>الإجمالي النهائي</span>
+                  <PriceWithRiyalLogo
+                    value={totalValue}
+                    className={cn(
+                      "font-black",
+                      isExpress ? "text-[23px] text-[#19613D]" : "text-[20px] text-[#1E6B45]"
+                    )}
+                  />
+                </div>
+                {discountValue > 0 ? (
+                  <p className={cn("m-0 mt-2 flex items-center justify-start gap-1 text-start font-bold", isExpress ? "text-[14.5px] text-[#19613D]" : "text-xs text-[#1E6B45]")}>
+                    تم تطبيق خصم بقيمة <PriceWithRiyalLogo value={discountValue} />
+                    {couponCode ? ` عبر الكود ${couponCode}` : ""}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopySummary}
+              className={cn(
+                "mt-4 flex w-full items-center justify-center gap-2 border bg-white font-extrabold text-[#111111]",
+                isExpress
+                  ? "min-h-14 rounded-[14px] border-[1.5px] border-[#CFC6B8] text-[16.5px]"
+                  : "min-h-12 rounded-[12px] border-[#D2D2D7] text-sm"
+              )}
+            >
+              <Copy className="h-5 w-5" />
+              {copied ? "تم النسخ ✓" : "نسخ ملخص الطلب"}
+            </button>
+          </section>
+
+          {/* WhatsApp Message Card */}
+          <section
+            className={cn(
+              "border bg-white p-5",
+              isExpress
+                ? "rounded-[20px] border-[1.5px] border-[#CFC6B8]"
+                : "rounded-[22px] border-[#D2D2D7]"
+            )}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-start">
+                <h2
+                  className={cn(
+                    "m-0 text-[#111111]",
+                    isExpress ? "text-[18px] font-bold" : "text-[18px] font-semibold text-[#1D1D1F]"
+                  )}
+                >
+                  رسالة واتساب
+                </h2>
+                {!isExpress ? (
+                  <p className="mt-0.5 text-[13px] text-[#66666E]">عدل الرسالة فقط إذا احتجت قبل الإرسال.</p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEditor((value) => !value)}
+                className={cn(
+                  "inline-flex min-h-11 items-center justify-center gap-1.5 px-4 font-extrabold text-[#111111]",
+                  isExpress
+                    ? "rounded-[12px] border-[1.5px] border-[#CFC6B8] bg-[#F4EFE6] text-[14.5px]"
+                    : "rounded-full bg-[#F5F5F7] text-xs"
+                )}
+              >
+                <Pencil className="h-4 w-4" />
+                {showEditor ? "إخفاء" : "تعديل"}
+              </button>
+            </div>
+
+            {showEditor ? (
+              <div className="mt-4">
+                <label htmlFor="whatsapp-message" className="sr-only">
+                  نص رسالة واتساب
+                </label>
+                <textarea
+                  id="whatsapp-message"
+                  value={messageText}
+                  onChange={(event) => setMessageText(event.target.value)}
+                  rows={8}
+                  className={cn(
+                    "w-full resize-none rounded-[14px] border p-3.5 text-start leading-7 text-[#111111] outline-none focus:bg-white",
+                    isExpress
+                      ? "border-[1.5px] border-[#CFC6B8] bg-[#FFFDF9] text-[17px]"
+                      : "border-[#86868B] bg-[#F5F5F7] text-base focus:border-[#0071E3]"
+                  )}
+                />
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  "mt-4 whitespace-pre-line rounded-[14px] p-4 text-start leading-7",
+                  isExpress
+                    ? "bg-[#F4EFE6] text-[16px] font-medium text-[#111111]"
+                    : "bg-[#F5F5F7] text-sm text-[#27272A]"
+                )}
+              >
+                {messageText || "سيظهر نص الرسالة هنا"}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                recordCheckoutEvent("whatsapp_manual_clicked")
+                handleOpenWhatsApp(true)
+              }}
+              disabled={!finalWaUrl}
+              className={cn(
+                "mt-4 flex w-full items-center justify-center gap-2 border-none font-extrabold text-white",
+                isExpress
+                  ? "h-14 rounded-[16px] text-[18px]"
+                  : "h-[54px] rounded-[12px] text-[15.5px]",
+                finalWaUrl
+                  ? isExpress
+                    ? "bg-[#19613D]"
+                    : "bg-[#1E6B45]"
+                  : "cursor-not-allowed opacity-45"
+              )}
+            >
+              <MessageCircle className="h-5 w-5" />
+              فتح واتساب
+            </button>
+          </section>
+
+          <Link
+            href={menuReturnHref}
+            className={cn(
+              "inline-flex w-full items-center justify-center gap-1.5 px-4 font-extrabold text-white no-underline",
+              isExpress
+                ? "min-h-14 rounded-[16px] bg-[#111111] text-[17px]"
+                : "min-h-12 rounded-[12px] bg-[#1D1D1F] text-[15px]"
+            )}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            العودة للقائمة
+          </Link>
+        </div>
+      </main>
+    </div>
   )
 }
 

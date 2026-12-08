@@ -33,12 +33,10 @@ async function preparePickupCheckout(page: Page, includeCoffee = false) {
   })
 }
 
-async function reviewPickupOrder(page: Page) {
+async function fillPickupOrder(page: Page) {
   await page.goto("/checkout?type=pickup")
-  await page.getByRole("button", { name: /الاستمرار/ }).click()
   await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
   await page.getByLabel("رقم الجوال").fill("٠٥٠١١١٢٢٢٢")
-  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
 }
 
 test("checkout sends the saved reference and prices without adding customer details to the confirmation URL", async ({ page }) => {
@@ -58,7 +56,7 @@ test("checkout sends the saved reference and prices without adding customer deta
       expect(request.postData()).toBeNull()
     }
   })
-  await reviewPickupOrder(page)
+  await fillPickupOrder(page)
   await expect(page.getByText("بدون سكر", { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toHaveAccessibleDescription("اضغط «إرسال» داخل واتساب لإتمام الطلب.")
   await page.getByRole("button", { name: "تأكيد الطلب", exact: true }).click()
@@ -77,7 +75,6 @@ test("checkout sends the saved reference and prices without adding customer deta
   expect(whatsapp.searchParams.get("text")).toContain("*الخصم (NEW):* -4 SAR")
   expect(whatsapp.searchParams.get("text")).toContain("*الإجمالي:* 30 SAR")
 
-  expect(checkoutEvents).toEqual(["review_opened"])
   await page.getByRole("button", { name: /واتساب/ }).last().click()
   await expect.poll(() => checkoutEvents).toContain("whatsapp_manual_clicked")
 
@@ -91,7 +88,7 @@ test("iPhone checkout keeps the WhatsApp link if the automatic handoff leaves th
     Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone)" })
   })
   await page.route("https://wa.me/**", (route) => route.fulfill({ status: 204 }))
-  await reviewPickupOrder(page)
+  await fillPickupOrder(page)
 
   const [handoff] = await Promise.all([
     page.waitForRequest((request) => new URL(request.url()).hostname === "wa.me"),
@@ -121,8 +118,6 @@ test("delivery shows the area's fee and the next bookable day before contact det
   })
 
   await page.goto("/checkout?type=delivery")
-  await page.getByRole("button", { name: /الاستمرار/ }).click()
-  await page.getByRole("button", { name: /اختر منطقة التوصيل/ }).click()
   await page.getByRole("button", { name: /الخبر/ }).click()
 
   await expect(page.getByRole("status").filter({ hasText: /^رسوم التوصيل/ })).toContainText("50")
@@ -139,7 +134,6 @@ test("checkout offers pickup when delivery has no active areas", async ({ page }
   })
 
   await page.goto("/checkout?type=delivery")
-  await page.getByRole("button", { name: /الاستمرار/ }).click()
   await expect(page.getByText("التوصيل غير متاح حاليًا")).toBeVisible()
   await page.getByRole("button", { name: "الاستلام من المحل" }).click()
   await expect(page).toHaveURL(/type=pickup/)
@@ -151,13 +145,6 @@ test("checkout actions fit a short screen with reduced motion", async ({ page })
   await page.setViewportSize({ width: 667, height: 375 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/checkout?type=pickup")
-  const next = page.getByRole("button", { name: /الاستمرار/ })
-  await expect(next).toBeInViewport({ ratio: 1 })
-  await next.click()
-  await expect(page.getByRole("button", { name: /مراجعة الطلب/ })).toBeInViewport({ ratio: 1 })
-  await page.getByLabel("الاسم الكامل").fill("عميل تجريبي")
-  await page.getByLabel("رقم الجوال").fill("0501112222")
-  await page.getByRole("button", { name: /مراجعة الطلب/ }).click()
   await expect(page.getByRole("button", { name: "تأكيد الطلب", exact: true })).toBeInViewport({ ratio: 1 })
 })
 

@@ -83,6 +83,7 @@
     padding-bottom: env(safe-area-inset-bottom);
     min-height: 100dvh;
     overflow-x: hidden;
+    font-family: var(--app-font-body, var(--font-thmanyah-sans), var(--font-tajawal), system-ui, sans-serif);
   }
   h1,
   h2,
@@ -90,7 +91,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-thmanyah-serif-text), var(--font-tajawal), serif;
+    font-family: var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif);
   }
   :lang(ar) {
     letter-spacing: 0;

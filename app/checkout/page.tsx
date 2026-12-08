@@ -18,12 +18,11 @@ import { useDeliveryAreas } from "@/hooks/use-delivery-areas";
 import { useDiscountConfig } from "@/hooks/use-discount-config";
 import { useOrderScheduleConfig } from "@/hooks/use-order-schedule-config";
 import { resolveDiscount } from "@/lib/discounts";
-import { rememberCheckoutConfirmation } from "@/lib/checkout-confirmation";
+import { buildCheckoutWhatsAppUrl, rememberCheckoutConfirmation } from "@/lib/checkout-confirmation";
 import { normalizeArabicDigits } from "@/lib/text";
 import {
   generateWhatsAppMessage,
   generatePickupWhatsAppMessage,
-  WHATSAPP_NUMBER,
   type WhatsAppDiscountInfo,
 } from "@/lib/data";
 import {
@@ -31,7 +30,6 @@ import {
   isSaudiDateClosed,
 } from "@/lib/checkout-schedule";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { DeliveryFlowEditorial } from "@/components/checkout-flow-editorial";
 
 type CheckoutErrors = {
@@ -281,17 +279,6 @@ function CheckoutContent() {
   const orderTypeParam = searchParams.get("type");
   const orderType = orderTypeParam === "pickup" ? "pickup" : "delivery";
   const isPickup = orderType === "pickup";
-  const theme = {
-    main: "min-h-screen bg-background pb-24 text-foreground",
-    header:
-      "sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md",
-    section:
-      "rounded-[20px] border border-border bg-card p-4 shadow-[0_4px_20px_rgba(15,23,42,0.05)]",
-    summary:
-      "rounded-[24px] border border-accent/40 bg-accent/15 p-5 shadow-[0_4px_20px_rgba(236,91,19,0.05)]",
-    input: "bg-muted",
-    ctaWrap: "mx-auto w-full max-w-md px-4 pb-8 pt-2",
-  };
 
   const router = useRouter();
   const { items, totalPrice, deliveryInfo, setDeliveryInfo, clearCart, removeItem } =
@@ -299,13 +286,14 @@ function CheckoutContent() {
   const { areas: deliveryAreas, loading: loadingDeliveryAreas } = useDeliveryAreas();
   const { config: discountConfig } = useDiscountConfig();
   const { config: orderScheduleConfig, loading: loadingSchedule } = useOrderScheduleConfig();
-  const areaSectionRef = useRef<HTMLElement | null>(null);
-  const detailsSectionRef = useRef<HTMLElement | null>(null);
-  const scheduleSectionRef = useRef<HTMLElement | null>(null);
+  const areaSectionRef = useRef<HTMLDivElement | null>(null);
+  const detailsSectionRef = useRef<HTMLDivElement | null>(null);
+  const scheduleSectionRef = useRef<HTMLDivElement | null>(null);
   const schedulePickerRef = useRef<HTMLDivElement | null>(null);
   const previousRevealStateRef = useRef(true);
   const previousInfoDoneRef = useRef(false);
   const previousCheckoutSnapshotRef = useRef<string | null>(null);
+  const orderAttemptRef = useRef<{ body: string; key: string } | null>(null);
   const animatedTotalRef = useRef<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<CheckoutErrors>({});
@@ -783,7 +771,8 @@ function CheckoutContent() {
       const encoded = isPickup
         ? generatePickupWhatsAppMessage(messageItems, subtotal, deliveryInfo, discount, orderNumber)
         : generateWhatsAppMessage(messageItems, subtotal, deliveryInfo, fee, discount, orderNumber);
-      return { message: decodeURIComponent(encoded), url: `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}` };
+      const message = decodeURIComponent(encoded);
+      return { message, url: buildCheckoutWhatsAppUrl(message) };
     };
 
     const getSavedHandoff = (order: SavedOrder) => {
@@ -826,6 +815,11 @@ function CheckoutContent() {
       scheduledTime: deliveryInfo.scheduledTime,
       couponCode: activeCouponCode,
     };
+    const orderBody = JSON.stringify(orderPayload);
+    if (orderAttemptRef.current?.body !== orderBody) {
+      orderAttemptRef.current = { body: orderBody, key: crypto.randomUUID() };
+    }
+    const orderHeaders = { "Content-Type": "application/json", "Idempotency-Key": orderAttemptRef.current.key };
     const { url: whatsappUrl } = buildHandoff(cartItems, totalPrice, deliveryFee, whatsAppDiscount);
 
     setManualWhatsAppUrl(null);
@@ -859,8 +853,8 @@ function CheckoutContent() {
       try {
         const orderResponse = await fetch("/api/orders", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(orderPayload),
+          headers: orderHeaders,
+          body: orderBody,
           signal: iosController.signal,
         });
 
@@ -871,6 +865,7 @@ function CheckoutContent() {
         const savedHandoff = getSavedHandoff(orderData);
         setSavedMobileWhatsAppUrl(savedHandoff.url);
 
+        orderAttemptRef.current = null;
         clearCart();
         rememberPreferredOrderType();
         trackCheckoutEvent("checkout_saved", {
@@ -893,6 +888,13 @@ function CheckoutContent() {
           handoffMode: "ios_await",
         });
         setManualWhatsAppUrl(whatsappUrl);
+        setCheckoutIssue({
+          tone: "warning",
+          message:
+            error instanceof Error && error.name === "AbortError"
+              ? "استغرق حفظ الطلب وقتًا أطول من المتوقع — إذا لم يفتح واتساب تلقائيًا استخدم الزر بالأسفل."
+              : "تعذر حفظ الطلب تلقائيًا — إذا لم يفتح واتساب تلقائيًا استخدم الزر اليدوي بالأسفل.",
+        });
         window.location.href = whatsappUrl;
       } finally {
         window.clearTimeout(iosTimeoutId);
@@ -930,8 +932,8 @@ function CheckoutContent() {
     try {
       const orderResponse = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(orderPayload),
+        headers: orderHeaders,
+        body: orderBody,
         signal: controller.signal,
       });
 
@@ -950,6 +952,7 @@ function CheckoutContent() {
       window.clearTimeout(timeoutId);
       const savedHandoff = getSavedHandoff(orderData);
 
+      orderAttemptRef.current = null;
       clearCart();
       rememberPreferredOrderType();
 
@@ -1018,32 +1021,36 @@ function CheckoutContent() {
   if (items.length === 0) {
     if (savedMobileWhatsAppUrl) {
       return (
-        <main className={cn(theme.main, "flex flex-col items-center justify-center gap-4 p-6 text-center")} dir="rtl">
-          <h1 className="text-2xl font-bold">طلبك جاهز للإرسال</h1>
-          <p className="text-muted-foreground">اضغط «إرسال» داخل واتساب لإتمام الطلب.</p>
-          <Button asChild className="rounded-full px-8">
-            <a href={savedMobileWhatsAppUrl} onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}>فتح واتساب يدويًا</a>
-          </Button>
-          <Link href={menuReturnHref} className="underline">العودة للقائمة</Link>
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-white p-6 text-center" dir="rtl">
+          <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-[24px] bg-[#F5F5F7] p-6">
+            <h1 className="font-serif-text m-0 text-[24px] font-black text-[#1D1D1F]">طلبك جاهز للإرسال</h1>
+            <p className="m-0 text-sm leading-relaxed text-[#6E6E73]">اضغط «إرسال» داخل واتساب لإتمام الطلب.</p>
+            <Button asChild className="h-[52px] w-full rounded-[12px] bg-[#1E6B45] text-[15px] font-extrabold text-white hover:bg-[#175537]">
+              <a href={savedMobileWhatsAppUrl} onClick={() => recordCheckoutEvent("whatsapp_manual_clicked")}>فتح واتساب يدويًا</a>
+            </Button>
+            <Link href={menuReturnHref} className="inline-flex min-h-11 items-center text-sm font-bold text-[#1D1D1F] underline">
+              العودة للقائمة
+            </Link>
+          </div>
         </main>
       );
     }
     return (
       <main
-        className={cn(
-          theme.main,
-          "flex flex-col items-center justify-center p-6 text-center",
-        )}
+        className="flex min-h-dvh flex-col items-center justify-center bg-white p-6 text-center"
+        dir="rtl"
       >
-        <div className="w-24 h-24 rounded-full bg-amal-grey flex items-center justify-center mb-6">
-          <Trash2 className="h-10 w-10 text-muted-foreground" />
+        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#F5F5F7]">
+          <Trash2 className="h-9 w-9 text-[#6E6E73]" />
         </div>
-        <h1 className="text-2xl font-bold text-foreground mb-2">السلة فارغة</h1>
-        <p className="text-muted-foreground mb-6">
+        <h1 className="font-serif-text mb-2 text-[24px] font-black text-[#1D1D1F]">السلة فارغة</h1>
+        <p className="mb-6 text-sm text-[#6E6E73]">
           لم تقم بإضافة أي منتجات بعد
         </p>
         <Link href={menuReturnHref}>
-          <Button className="rounded-full px-8">تصفح المنتجات</Button>
+          <Button className="h-12 rounded-[12px] bg-[#B84B2B] px-8 text-[15px] font-extrabold text-white hover:bg-[#9A3D22]">
+            تصفح المنتجات
+          </Button>
         </Link>
       </main>
     );
@@ -1081,6 +1088,9 @@ function CheckoutContent() {
         onOpenSchedulePicker={focusSchedulePicker}
         deliveryAccuracyText={deliveryAccuracyText}
         scheduleError={errors.scheduledTime}
+        areaSectionRef={areaSectionRef}
+        scheduleSectionRef={scheduleSectionRef}
+        detailsSectionRef={detailsSectionRef}
         step={step}
         onGoToReview={goToReview}
         onGoToDetails={goToDetails}
@@ -1093,6 +1103,9 @@ function CheckoutContent() {
         grandTotal={displayGrandTotal}
         isFinalTotalReady={isFinalTotalReady}
         couponInput={couponInput}
+        hasAvailableDiscountCodes={
+          discountConfig.enabled && discountConfig.codes.some((code) => code.active)
+        }
         onCouponInputChange={setCouponInput}
         onApplyCoupon={applyCoupon}
         onClearCoupon={clearCoupon}

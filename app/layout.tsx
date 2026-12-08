@@ -5,6 +5,7 @@ import localFont from 'next/font/local'
 import './globals.css'
 import { CartProvider } from '@/components/cart-provider'
 import { ThemeLoader } from '@/components/theme-loader'
+import { StorefrontFontsLoader } from '@/components/storefront-fonts-loader'
 import { WebVitalsReporter } from "@/components/web-vitals-reporter"
 
 const tajawal = Tajawal({
@@ -82,6 +83,66 @@ const thmanyahSans = localFont({
   preload: false,
 })
 
+const alexandriaFont = localFont({
+  src: [
+    { path: './fonts/alexandria/Alexandria-Light.ttf', weight: '300', style: 'normal' },
+    { path: './fonts/alexandria/Alexandria-Regular.ttf', weight: '400', style: 'normal' },
+    { path: './fonts/alexandria/Alexandria-Medium.ttf', weight: '500', style: 'normal' },
+    { path: './fonts/alexandria/Alexandria-SemiBold.ttf', weight: '600', style: 'normal' },
+    { path: './fonts/alexandria/Alexandria-Bold.ttf', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-alexandria',
+  display: 'swap',
+  preload: false,
+})
+
+const dongolFont = localFont({
+  src: [
+    { path: './fonts/dongol/Dongol_Regular.otf', weight: '400', style: 'normal' },
+  ],
+  variable: '--font-dongol',
+  display: 'swap',
+  preload: false,
+})
+
+const harmattanFont = localFont({
+  src: [
+    { path: './fonts/harmattan/Harmattan_Regular.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/harmattan/Harmattan_Medium.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/harmattan/Harmattan_SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/harmattan/Harmattan_Bold.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-harmattan',
+  display: 'swap',
+  preload: false,
+})
+
+const bmFont = localFont({
+  src: [
+    { path: './fonts/bm/BM_Light.woff2', weight: '300', style: 'normal' },
+    { path: './fonts/bm/BM_Regular.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/bm/BM_Medium.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/bm/BM_SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/bm/BM_Bold.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-bm',
+  display: 'swap',
+  preload: false,
+})
+
+const adapterFont = localFont({
+  src: [
+    { path: './fonts/adapter-arabic-display/AdapterArabicDisplayTrial-Light.otf', weight: '300', style: 'normal' },
+    { path: './fonts/adapter-arabic-display/AdapterArabicDisplayTrial-Regular.otf', weight: '400', style: 'normal' },
+    { path: './fonts/adapter-arabic-display/AdapterArabicDisplayTrial-Medium.otf', weight: '500', style: 'normal' },
+    { path: './fonts/adapter-arabic-display/AdapterArabicDisplayTrial-SemiBold.otf', weight: '600', style: 'normal' },
+    { path: './fonts/adapter-arabic-display/AdapterArabicDisplayTrial-Bold.otf', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-adapter',
+  display: 'swap',
+  preload: false,
+})
+
 export const metadata: Metadata = {
   title: 'أمل سناك | Amal Snacks',
   description: 'أفضل الوجبات المثلجة والساخنة بجودة عالمية مختارة لك',
@@ -109,7 +170,7 @@ const SUPABASE_HOST = (() => {
 })()
 
 export const viewport: Viewport = {
-  themeColor: '#FB7185',
+  themeColor: '#FFFFFF',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -170,14 +231,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <link rel="preconnect" href={`https://${SUPABASE_HOST}`} />
         <link rel="dns-prefetch" href={`https://${SUPABASE_HOST}`} />
-        <link rel="preconnect" href="https://wa.me" />
-        <link rel="dns-prefetch" href="https://wa.me" />
+        {process.env.NEXT_PUBLIC_AMAL_ENV !== "staging" && (
+          <>
+            <link rel="preconnect" href="https://wa.me" />
+            <link rel="dns-prefetch" href="https://wa.me" />
+          </>
+        )}
         <script dangerouslySetInnerHTML={{ __html: themePreloadScript }} />
       </head>
-      <body className={`${tajawal.variable} ${thmanyahSerifText.variable} ${thmanyahSans.variable} font-sans antialiased`}>
+      <body className={`${tajawal.variable} ${thmanyahSerifText.variable} ${thmanyahSans.variable} ${alexandriaFont.variable} ${dongolFont.variable} ${harmattanFont.variable} ${bmFont.variable} ${adapterFont.variable} font-sans antialiased`}>
         <CartProvider>
           <WebVitalsReporter />
           <ThemeLoader />
+          <StorefrontFontsLoader />
           {children}
         </CartProvider>
       </body>

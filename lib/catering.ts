@@ -85,7 +85,7 @@ export const CATERING_APPETIZERS: CateringDish[] = [
 export const CATERING_SIDES_POOL: CateringDish[] = [...CATERING_APPETIZERS, ...CATERING_SALADS]
 
 export const CATERING_SWEETS: CateringDish[] = [
-  { name: "ميني تارت بيكان", nameEn: "Mini Bacon Tart", price: 150, image: "item-56-0.jpg" },
+  { name: "ميني تارت بيكان", nameEn: "Mini Pecan Tart", price: 150, image: "item-56-0.jpg" },
   { name: "لقيمات", nameEn: "Luqaimat", price: 120, image: "item-67-0.jpg" },
   { name: "مكعبات قرص عقيل", nameEn: "Aqeel Disc Cubes", price: 120, image: "item-57-0.jpg" },
   { name: "ليمون بوبز كيك", nameEn: "Lemon Pops Cake", price: 100, image: "item-55-0.jpg" },

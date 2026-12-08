@@ -1,0 +1,12 @@
+{
+  "name": "amal-snacks-ux",
+  "displayName": "Amal Snacks UI/UX & Design Agent",
+  "version": "1.0.0",
+  "description": "Dedicated UI/UX researcher, conversion flow architect, and Arabic RTL design engineer for amalsnacks.com (storefront, catering builder, checkout, confirmation, and /admin workspace).",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit the checkout and WhatsApp confirmation flow on mobile RTL and propose friction fixes",
+    "Run the RTL and design system guard against the homepage and product drawer",
+    "Prototype a refreshed catering package card or checkout layout using the locked 60-30-10 palette"
+  ]
+}

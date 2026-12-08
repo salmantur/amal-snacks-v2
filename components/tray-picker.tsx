@@ -357,31 +357,35 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
                       type="button"
                       onClick={() => setSizeIndex(index)}
                       aria-pressed={on}
-                      className="relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-[14px] bg-white px-2 py-3 text-center transition-all"
+                      className="relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-[14px] px-2 py-3 text-center transition-all"
                       style={{
+                        background: on ? APPLE_BLUE : APPLE_WHITE,
                         border: on ? `2px solid ${APPLE_BLUE}` : `1px solid ${APPLE_BORDER}`,
                       }}
                     >
                       {on ? (
                         <span
                           aria-hidden="true"
-                          className="absolute end-2 top-2 flex h-4 w-4 items-center justify-center rounded-full text-white"
-                          style={{ background: APPLE_BLUE }}
+                          className="absolute end-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white"
+                          style={{ color: APPLE_BLUE }}
                         >
                           <Check className="h-2.5 w-2.5" strokeWidth={3} />
                         </span>
                       ) : null}
-                      <span className="text-[15px] font-semibold" style={{ color: APPLE_INK }}>
+                      <span className="text-[15px] font-semibold" style={{ color: on ? "#FFFFFF" : APPLE_INK }}>
                         {getTraySizeChipLabel(option.parsed.label)}
                       </span>
-                      <span className="text-[11.5px] font-normal tabular-nums" style={{ color: APPLE_MUTED }}>
+                      <span
+                        className="text-[11.5px] font-normal tabular-nums"
+                        style={{ color: on ? "rgba(255,255,255,0.85)" : APPLE_MUTED }}
+                      >
                         {pieces ? `${pieces} قطعة` : option.parsed.label}
                       </span>
                       <span
-                        className="mt-0.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium"
+                        className="mt-0.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
                         style={{
-                          background: on ? APPLE_BLUE : APPLE_GRAY,
-                          color: on ? "#FFFFFF" : APPLE_INK,
+                          background: on ? "#FFFFFF" : APPLE_GRAY,
+                          color: on ? APPLE_BLUE : APPLE_INK,
                         }}
                       >
                         <PriceWithRiyalLogo value={option.parsed.price} />

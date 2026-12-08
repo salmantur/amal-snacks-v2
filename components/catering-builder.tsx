@@ -36,7 +36,7 @@ const STEP_LABELS = ["الباقة والأطباق", "تفاصيل المناس
 
 function StepIndicator({ step, design }: { step: 1 | 2 | 3; design: PreviewDesignMode }) {
   const isExpress = false
-  const activeBg = isExpress ? "#A82B52" : "#0071E3"
+  const activeBg = isExpress ? "#A82B52" : "#C14334"
   return (
     <div className="flex items-center justify-center gap-2" dir="rtl">
       {STEP_LABELS.map((label, index) => {
@@ -93,7 +93,7 @@ function DishChip({
   onToggle: () => void
 }) {
   const isExpress = false
-  const activeBorder = isExpress ? "#A82B52" : "#0071E3"
+  const activeBorder = isExpress ? "#A82B52" : "#C14334"
   return (
     <button
       type="button"
@@ -312,7 +312,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
 
   const ctaStyle = isExpress
     ? { background: "#C23862", color: "#FFFFFF" }
-    : { background: "#0071E3", color: "#FFFFFF" }
+    : { background: "#C14334", color: "#FFFFFF" }
 
   const backButtonClass = isExpress
     ? "mb-4 inline-flex min-h-11 items-center gap-1 rounded-[12px] border border-[#E5DFD6] bg-white px-3.5 text-sm font-bold text-[#1A1718]"
@@ -357,7 +357,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             onClick={() => router.push(`/catering?design=${design}`)}
             className={backButtonClass}
-            style={isExpress ? undefined : { color: "#0071E3" }}
+            style={isExpress ? undefined : { color: "#C14334" }}
           >
             <ChevronRight className="h-4 w-4" />
             رجوع
@@ -441,7 +441,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             onClick={() => setView("step1")}
             className={backButtonClass}
-            style={isExpress ? undefined : { color: "#0071E3" }}
+            style={isExpress ? undefined : { color: "#C14334" }}
           >
             <ChevronRight className="h-4 w-4" />
             رجوع
@@ -563,7 +563,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
             type="button"
             onClick={() => setView("step2")}
             className={backButtonClass}
-            style={isExpress ? undefined : { color: "#0071E3" }}
+            style={isExpress ? undefined : { color: "#C14334" }}
           >
             <ChevronRight className="h-4 w-4" />
             رجوع

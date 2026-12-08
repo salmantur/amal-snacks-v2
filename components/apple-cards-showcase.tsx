@@ -172,7 +172,7 @@ export function AppleCardsShowcase() {
           >
             <ShoppingBag className="h-4 w-4" strokeWidth={1.7} />
             {totalItems > 0 ? (
-              <span className="absolute -bottom-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0071E3] px-1 text-[9.5px] font-bold tabular-nums text-white">
+              <span className="absolute -bottom-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C14334] px-1 text-[9.5px] font-bold tabular-nums text-white">
                 {totalItems}
               </span>
             ) : null}
@@ -322,7 +322,7 @@ export function AppleCardsShowcase() {
                     </span>
                     <span
                       className="inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-[13.5px] font-medium text-white transition-transform active:scale-95"
-                      style={{ background: added ? "#1E6B45" : "#0071E3" }}
+                      style={{ background: added ? "#1E6B45" : "#C14334" }}
                     >
                       {added ? (
                         <>

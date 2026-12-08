@@ -290,7 +290,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                 <div
                   className={cn(
                     "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-white",
-                    isExpress ? "text-[#A82B52]" : "text-[#0071E3]"
+                    isExpress ? "text-[#A82B52]" : "text-[#C14334]"
                   )}
                 >
                   <Clock3 className="h-5 w-5" />
@@ -397,7 +397,7 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
                     "w-full resize-none rounded-[14px] border p-3.5 text-start leading-7 text-[#111111] outline-none focus:bg-white",
                     isExpress
                       ? "border-[1.5px] border-[#CFC6B8] bg-[#FFFDF9] text-[17px]"
-                      : "border-[#86868B] bg-[#F5F5F7] text-base focus:border-[#0071E3]"
+                      : "border-[#86868B] bg-[#F5F5F7] text-base focus:border-[#C14334]"
                   )}
                 />
               </div>

@@ -36,7 +36,7 @@ const APPLE_WHITE = "#FFFFFF"
 const APPLE_GRAY = "#F5F5F7"
 const APPLE_INK = "#1D1D1F"
 const APPLE_MUTED = "#6E6E73"
-const APPLE_BLUE = "#0071E3"
+const APPLE_BLUE = "#C14334"
 const APPLE_BORDER = "#D2D2D7"
 const APPLE_BORDER_SOFT = "#E8E8ED"
 const APPLE_GREEN = "#1E6B45"
@@ -157,52 +157,8 @@ export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
 
   const currentImage = allImages[imgIndex] || null
 
-  // Clean 2-option style switcher bar (Apple Minimal vs Warm Berry)
-  const styleSwitcher = (
-    <div
-      className="flex flex-shrink-0 items-center justify-center gap-2 border-b px-3 py-2"
-      style={{
-        background: isApple ? APPLE_GRAY : BERRY_SAND,
-        borderColor: isApple ? APPLE_BORDER_SOFT : BERRY_BORDER,
-      }}
-      role="group"
-      aria-label="نمط نافذة الصينية"
-    >
-      <div
-        className="inline-flex rounded-full p-0.5"
-        style={{ background: isApple ? "rgba(0,0,0,0.06)" : "rgba(26,23,24,0.08)" }}
-      >
-        <button
-          type="button"
-          onClick={() => setStyleId("apple")}
-          aria-pressed={styleId === "apple"}
-          className="flex h-8 items-center gap-1.5 rounded-full border-none px-3 text-[12px] font-semibold transition-all"
-          style={
-            styleId === "apple"
-              ? { background: APPLE_WHITE, color: APPLE_INK, boxShadow: "0 1px 4px rgba(0,0,0,0.1)" }
-              : { background: "transparent", color: BERRY_MUTED }
-          }
-        >
-          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: APPLE_BLUE }} />
-          <span>أبل مينيمال</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setStyleId("berry")}
-          aria-pressed={styleId === "berry"}
-          className="flex h-8 items-center gap-1.5 rounded-full border-none px-3 text-[12px] font-semibold transition-all"
-          style={
-            styleId === "berry"
-              ? { background: APPLE_WHITE, color: BERRY_ACCENT, boxShadow: "0 1px 4px rgba(0,0,0,0.1)" }
-              : { background: "transparent", color: APPLE_MUTED }
-          }
-        >
-          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: BERRY_ACCENT }} />
-          <span>توتي دافئ</span>
-        </button>
-      </div>
-    </div>
-  )
+  // Only Apple Minimal design is active
+  const styleSwitcher = null
 
   // Ultra-minimal single-row floating Add-to-Bag bar — ONLY appears once 7/7 items are chosen!
   // Zero fixed bottom wall while browsing & picking flavors.

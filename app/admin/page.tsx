@@ -6,10 +6,8 @@ import { type Order } from "@/lib/data"
 import { fetchAdminOrderPage, subscribeToOrders, fetchFailedOrders, resolveFailedOrder, type FailedOrder } from "@/lib/orders"
 import { printOrder } from "@/lib/print-order-client"
 import { usePrinterConfig } from "@/hooks/use-printer-config"
-import { OrderCard } from "@/components/order-card"
-import { OrderDetailPanel } from "@/components/order-detail-panel"
+import { AdminOrdersHeader, AdminOrdersWorkspace } from "@/components/admin-orders-workspace"
 import type { PrintFeedback } from "@/components/order-print-feedback"
-import { InvoiceModal } from "@/components/invoice-modal"
 import { AdminMenuButton } from "./admin-shell"
 import { cn } from "@/lib/utils"
 import { getOrderDayTabs, ORDER_PAGE_SIZE } from "@/lib/admin-order-queue"
@@ -39,10 +37,8 @@ export default function AdminOrdersPage() {
   const [newOrderAlert, setNewOrderAlert] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [printFeedback, setPrintFeedback] = useState<Partial<Record<string, PrintFeedback>>>({})
   const printingOrders = useRef(new Set<string>())
-  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null)
   const { config: printerConfig, saveConfig: savePrinterConfig } = usePrinterConfig()
 
   const [failedOrders, setFailedOrders] = useState<FailedOrder[]>([])
@@ -197,28 +193,15 @@ export default function AdminOrdersPage() {
         </div>
       ) : null}
 
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-admin-border-soft bg-admin-header px-4 py-3 sm:px-8">
-        <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
-          {filterTabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              aria-pressed={dayFilter === tab.key}
-              onClick={() => { setDayFilter(tab.key); setPage(0) }}
-              className={cn(
-                "flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3.5 py-2 font-sans text-[13px] font-semibold transition-colors",
-                dayFilter === tab.key ? "bg-admin-ink text-white" : "text-admin-muted hover:bg-black/5"
-              )}
-            >
-              {tab.label}
-              {dayFilter === tab.key && !loading && !loadError && <span className="font-admin-mono text-[11px] opacity-60">{count}</span>}
-            </button>
-          ))}
-        </div>
-        <AdminMenuButton />
-      </div>
+      <AdminOrdersHeader
+        tabs={filterTabs}
+        day={dayFilter}
+        onSelectDay={(day) => { setDayFilter(day); setPage(0) }}
+        count={!loading && !loadError ? count : undefined}
+        menu={<AdminMenuButton />}
+      />
 
-      <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-8">
+      <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-5 sm:px-8">
         {unresolvedFailedOrders.length > 0 ? (
           <div className="mb-4 overflow-hidden rounded-2xl border border-red-200 bg-red-50">
             <button
@@ -290,42 +273,24 @@ export default function AdminOrdersPage() {
                 {loadError}
               </div>
             ) : null}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-5">
-              {orders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onOpen={setSelectedOrder}
-                  onPrint={handlePrint}
-                  onInvoice={setInvoiceOrder}
-                  printFeedback={printFeedback[order.id]}
-                />
-              ))}
-            </div>
+            <AdminOrdersWorkspace
+              key={dayFilter + ":" + page}
+              orders={orders}
+              onPrint={handlePrint}
+              printFeedback={printFeedback}
+              printerIp={printerConfig.ip}
+              onSavePrinterIp={(ip) => void savePrinterConfig({ ip })}
+              pagination={count > ORDER_PAGE_SIZE ? (
+                <nav aria-label="صفحات الطلبات" className="flex items-center justify-center gap-4 pt-3 text-sm">
+                  <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="min-h-11 rounded-lg border px-4 disabled:opacity-40">السابق</button>
+                  <span>{page + 1} / {Math.ceil(count / ORDER_PAGE_SIZE)}</span>
+                  <button type="button" disabled={(page + 1) * ORDER_PAGE_SIZE >= count} onClick={() => setPage(page + 1)} className="min-h-11 rounded-lg border px-4 disabled:opacity-40">التالي</button>
+                </nav>
+              ) : undefined}
+            />
           </>
         )}
-        {!loading && count > ORDER_PAGE_SIZE && (
-          <nav aria-label="صفحات الطلبات" className="mt-6 flex items-center justify-center gap-4 text-sm">
-            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="rounded-lg border px-4 py-2 disabled:opacity-40">السابق</button>
-            <span>{page + 1} / {Math.ceil(count / ORDER_PAGE_SIZE)}</span>
-            <button type="button" disabled={(page + 1) * ORDER_PAGE_SIZE >= count} onClick={() => setPage(page + 1)} className="rounded-lg border px-4 py-2 disabled:opacity-40">التالي</button>
-          </nav>
-        )}
-      </div>
-
-      <OrderDetailPanel
-        order={selectedOrder}
-        onOpenChange={(open) => {
-          if (!open) setSelectedOrder(null)
-        }}
-        onPrint={handlePrint}
-        onInvoice={setInvoiceOrder}
-        printFeedback={selectedOrder ? printFeedback[selectedOrder.id] : undefined}
-        printerIp={printerConfig.ip}
-        onSavePrinterIp={(ip) => void savePrinterConfig({ ip })}
-      />
-
-      <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />
+      </main>
     </>
   )
 }

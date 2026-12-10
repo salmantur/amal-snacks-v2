@@ -14,11 +14,11 @@ export function isAppleVariationId(val: string | null): val is AppleVariationId 
   return val === "hero" || val === "hero-bar" || val === "hero-full" || val === "hero-full-bar" || val === "story" || val === "atelier"
 }
 
-export function usePreviewDesign() {
+export function usePreviewDesign(initialDesign?: AppleVariationId) {
   const searchParams = useSearchParams()
   const paramVariant = searchParams.get("variant")
   const design: PreviewDesignMode = "apple"
-  const { design: savedDesign } = useStorefrontDesign()
+  const { design: savedDesign } = useStorefrontDesign(initialDesign)
   const [override, setOverride] = useState<AppleVariationId | null>(null)
   const appleVariation: AppleVariationId = override ?? (isAppleVariationId(paramVariant) ? paramVariant : savedDesign)
   const [bannerHidden, setBannerHidden] = useState(false)

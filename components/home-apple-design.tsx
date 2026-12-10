@@ -32,6 +32,7 @@ import { useCategoryIcons } from "@/hooks/use-category-icons"
 import { useCateringPhotosConfig } from "@/hooks/use-catering-photos-config"
 import { useMenu } from "@/hooks/use-menu"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
+import type { StorefrontHomeData } from "@/lib/storefront-home-data"
 import { CATERING_TIERS } from "@/lib/catering"
 import { trapFocusOnTab } from "@/lib/dialog-focus"
 import { smartFilterMenuItems } from "@/lib/smart-search"
@@ -243,10 +244,10 @@ function AppleCateringSection({
 
 export function HomeAppleDesign({
   variationId = "hero",
-  initialBestSellerOrder,
+  storefrontData,
 }: {
   variationId?: AppleVariationId
-  initialBestSellerOrder?: string[]
+  storefrontData?: StorefrontHomeData
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -255,10 +256,10 @@ export function HomeAppleDesign({
   const isCateringMode = pathname === "/catering"
 
   const { menuItems, isLoading, error } = useMenu()
-  const { categories, loading: loadingCategories } = useCategories()
-  const { icons: categoryIcons } = useCategoryIcons()
-  const { orderIds: bestSellerOrder } = useBestSellersConfig(initialBestSellerOrder)
-  const { config: cateringPhotosConfig } = useCateringPhotosConfig()
+  const { categories, loading: loadingCategories } = useCategories(storefrontData?.categories)
+  const { icons: categoryIcons } = useCategoryIcons(storefrontData?.categoryIcons)
+  const { orderIds: bestSellerOrder } = useBestSellersConfig(storefrontData?.bestSellerOrder)
+  const { config: cateringPhotosConfig } = useCateringPhotosConfig(storefrontData?.cateringPhotos)
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
 
   const theme = useMemo(() => getAppleVariationTheme(variationId), [variationId])

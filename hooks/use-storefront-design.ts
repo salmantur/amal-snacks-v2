@@ -32,7 +32,8 @@ function writeCache(key: string, id: AppleVariationId) {
 }
 
 /** The storefront & checkout templates chosen in /admin/appearance (stored in app_settings). */
-export function useStorefrontDesign() {
+export function useStorefrontDesign(initialDesign?: AppleVariationId) {
+  const hasInitialDesign = initialDesign !== undefined
   const [design, setDesign] = useState<AppleVariationId>(() => readCache(STOREFRONT_DESIGN_CACHE_KEY))
   const [checkoutDesign, setCheckoutDesign] = useState<AppleVariationId>(() =>
     readCache(STOREFRONT_CHECKOUT_CACHE_KEY, readCache(STOREFRONT_DESIGN_CACHE_KEY))
@@ -42,6 +43,7 @@ export function useStorefrontDesign() {
   const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
+    if (hasInitialDesign) return
     let cancelled = false
     void (async () => {
       const { data, error: loadError } = await supabase.from(TABLE).select("value").eq("key", STOREFRONT_DESIGN_KEY).single()
@@ -61,7 +63,7 @@ export function useStorefrontDesign() {
     return () => {
       cancelled = true
     }
-  }, [supabase])
+  }, [hasInitialDesign, supabase])
 
   async function saveTemplates(nextStorefront: AppleVariationId, nextCheckout: AppleVariationId) {
     const { error: saveError } = await supabase
@@ -85,5 +87,5 @@ export function useStorefrontDesign() {
     await saveTemplates(next, checkoutDesign)
   }
 
-  return { design, checkoutDesign, loading, error, saveDesign, saveTemplates }
+  return { design: initialDesign ?? design, checkoutDesign, loading: !hasInitialDesign && loading, error, saveDesign, saveTemplates }
 }

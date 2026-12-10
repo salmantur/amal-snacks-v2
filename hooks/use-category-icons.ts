@@ -2,23 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { CATEGORY_ICONS_KEY, normalizeIconsMap, type CategoryIconsMap } from "@/lib/category-icons"
+
+export type { CategoryIconsMap } from "@/lib/category-icons"
 
 const TABLE = "app_settings"
-const KEY = "category_icons"
 const CACHE_KEY = "amal_category_icons"
-
-export type CategoryIconsMap = Record<string, string>
-
-function normalizeIconsMap(raw: unknown): CategoryIconsMap {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
-  const out: CategoryIconsMap = {}
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof k === "string" && typeof v === "string" && v.trim()) {
-      out[k] = v.trim()
-    }
-  }
-  return out
-}
 
 function readCache(): CategoryIconsMap {
   if (typeof window === "undefined") return {}
@@ -38,15 +27,17 @@ function writeCache(map: CategoryIconsMap) {
   }
 }
 
-export function useCategoryIcons() {
+export function useCategoryIcons(initialIcons?: CategoryIconsMap) {
+  const hasInitialIcons = initialIcons !== undefined
   const [icons, setIcons] = useState<CategoryIconsMap>(readCache)
   const [loading, setLoading] = useState(true)
   const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
+    if (hasInitialIcons) return
     let cancelled = false
     void (async () => {
-      const { data } = await supabase.from(TABLE).select("value").eq("key", KEY).single()
+      const { data } = await supabase.from(TABLE).select("value").eq("key", CATEGORY_ICONS_KEY).single()
       if (cancelled) return
       const next = normalizeIconsMap(data?.value)
       setIcons(next)
@@ -56,7 +47,7 @@ export function useCategoryIcons() {
     return () => {
       cancelled = true
     }
-  }, [supabase])
+  }, [hasInitialIcons, supabase])
 
   async function saveCategoryIcon(categoryId: string, url: string | null) {
     const next = { ...icons }
@@ -67,11 +58,11 @@ export function useCategoryIcons() {
     }
     const { error } = await supabase
       .from(TABLE)
-      .upsert({ key: KEY, value: next }, { onConflict: "key" })
+      .upsert({ key: CATEGORY_ICONS_KEY, value: next }, { onConflict: "key" })
     if (error) throw error
     setIcons(next)
     writeCache(next)
   }
 
-  return { icons, loading, saveCategoryIcon }
+  return { icons: initialIcons ?? icons, loading: !hasInitialIcons && loading, saveCategoryIcon }
 }

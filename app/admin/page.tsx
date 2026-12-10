@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react"
+import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo } from "react"
 import { AlertTriangle, ChevronDown, X } from "lucide-react"
 import { type Order } from "@/lib/data"
 import { fetchAdminOrderPage, subscribeToOrders, fetchFailedOrders, resolveFailedOrder, type FailedOrder } from "@/lib/orders"
@@ -10,6 +10,7 @@ import { OrderCard } from "@/components/order-card"
 import { OrderDetailPanel } from "@/components/order-detail-panel"
 import type { PrintFeedback } from "@/components/order-print-feedback"
 import { InvoiceModal } from "@/components/invoice-modal"
+import { Switch } from "@/components/ui/switch"
 import { AdminMenuButton } from "./admin-shell"
 import { cn } from "@/lib/utils"
 import { getOrderDayTabs, ORDER_PAGE_SIZE } from "@/lib/admin-order-queue"
@@ -42,8 +43,11 @@ export default function AdminOrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [printFeedback, setPrintFeedback] = useState<Partial<Record<string, PrintFeedback>>>({})
   const printingOrders = useRef(new Set<string>())
+  const receivedOrders = useRef(new Set<string>())
+  const [autoPrintEnabled, setAutoPrintEnabled] = useState(false)
+  const [autoPrintError, setAutoPrintError] = useState<{ orderNumber: number; message: string } | null>(null)
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null)
-  const { config: printerConfig, saveConfig: savePrinterConfig } = usePrinterConfig()
+  const { config: printerConfig, loading: printerConfigLoading, saveConfig: savePrinterConfig } = usePrinterConfig()
 
   const [failedOrders, setFailedOrders] = useState<FailedOrder[]>([])
   const [failedOrdersPanelOpen, setFailedOrdersPanelOpen] = useState(false)
@@ -149,10 +153,38 @@ export default function AdminOrdersPage() {
     }
   }, [dayFilter, page])
 
+  async function handlePrint(order: Order, automatic = false) {
+    const inFlight = printingOrders.current
+    if (inFlight.has(order.id)) return
+    inFlight.add(order.id)
+    setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "printing" } }))
+
+    try {
+      await printOrder(order, { ip: printerConfig.ip })
+      setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "sent" } }))
+    } catch (err) {
+      const message = err instanceof Error && err.message ? err.message : "فشل الاتصال بالطابعة"
+      setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "error", message } }))
+      if (automatic) setAutoPrintError({ orderNumber: order.orderNumber, message })
+    } finally {
+      inFlight.delete(order.id)
+    }
+  }
+
+  const printNewOrder = useEffectEvent((order: Order) => {
+    const received = receivedOrders.current
+    if (received.has(order.id)) return
+    received.add(order.id)
+    if (!autoPrintEnabled || printerConfigLoading || document.hidden) return
+
+    void handlePrint(order, true)
+  })
+
   useEffect(() => {
     let alertTimer: number | undefined
     const cleanup = subscribeToOrders(
-      () => {
+      (order) => {
+        printNewOrder(order)
         refreshRef.current()
         setNewOrderAlert(true)
         playNotificationSound()
@@ -166,23 +198,6 @@ export default function AdminOrdersPage() {
       cleanup?.()
     }
   }, [playNotificationSound])
-
-  const handlePrint = useCallback(async (order: Order) => {
-    const inFlight = printingOrders.current
-    if (inFlight.has(order.id)) return
-    inFlight.add(order.id)
-    setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "printing" } }))
-
-    try {
-      await printOrder(order, { ip: printerConfig.ip })
-      setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "sent" } }))
-    } catch (err) {
-      const message = err instanceof Error && err.message ? err.message : "فشل الاتصال بالطابعة"
-      setPrintFeedback((previous) => ({ ...previous, [order.id]: { status: "error", message } }))
-    } finally {
-      inFlight.delete(order.id)
-    }
-  }, [printerConfig.ip])
 
   return (
     <>
@@ -219,6 +234,41 @@ export default function AdminOrdersPage() {
       </div>
 
       <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-8">
+        <div className="mb-4 rounded-2xl border border-admin-border-soft bg-white px-4 py-2">
+          <label htmlFor="auto-print-orders" className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-semibold">الطباعة التلقائية</span>
+              <span id="auto-print-description" className="block text-xs text-admin-muted">
+                تُطبع الطلبات الجديدة ما دامت شاشة الطلبات مفتوحة ونشطة. فعّلها على جهاز واحد.
+              </span>
+            </span>
+            <Switch
+              id="auto-print-orders"
+              dir="ltr"
+              aria-label="الطباعة التلقائية"
+              aria-describedby="auto-print-description"
+              checked={autoPrintEnabled}
+              disabled={printerConfigLoading}
+              onCheckedChange={setAutoPrintEnabled}
+              className="data-[state=checked]:bg-admin-ink"
+            />
+          </label>
+          {autoPrintError && (
+            <div role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl bg-red-50 ps-3 text-xs text-red-700">
+              <p>
+                تعذرت الطباعة التلقائية للطلب <bdi>#{autoPrintError.orderNumber}</bdi>. {autoPrintError.message}
+              </p>
+              <button
+                type="button"
+                aria-label="إغلاق تنبيه الطباعة"
+                className="flex h-11 w-11 shrink-0 items-center justify-center"
+                onClick={() => setAutoPrintError(null)}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
         {unresolvedFailedOrders.length > 0 ? (
           <div className="mb-4 overflow-hidden rounded-2xl border border-red-200 bg-red-50">
             <button

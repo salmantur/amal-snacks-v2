@@ -364,6 +364,13 @@ function enqueueForPrinter<T>(host: string, task: () => Promise<T>): Promise<T> 
   return run
 }
 
+const PRINTER_ERRORS: Record<string, string> = {
+  EPTR_REC_EMPTY: "نفد ورق الطابعة. ضع لفة ورق جديدة ثم أعد المحاولة.",
+  EPTR_COVER_OPEN: "غطاء الطابعة مفتوح. أغلقه ثم أعد المحاولة.",
+  SchemaError: "رفضت الطابعة صيغة التذكرة (SchemaError).",
+  DeviceNotFound: "لم تتعرف الطابعة على الجهاز local_printer (DeviceNotFound). تحقق من إعداد ePOS-Print.",
+}
+
 export async function sendTicketToPrinter(xml: string, ip: string): Promise<void> {
   const host = sanitizePrinterIp(ip)
   if (!host) throw new Error("عنوان IP للطابعة غير مضبوط")
@@ -374,6 +381,7 @@ export async function sendTicketToPrinter(xml: string, ip: string): Promise<void
     const timer = setTimeout(() => controller.abort(), 15000)
 
     let response: Response
+    let body: string
     try {
       response = await fetch(url, {
         method: "POST",
@@ -381,7 +389,11 @@ export async function sendTicketToPrinter(xml: string, ip: string): Promise<void
         body: xml,
         signal: controller.signal,
       })
+      body = response.ok ? await response.text() : ""
     } catch (err) {
+      if (controller.signal.aborted) {
+        throw new Error(`انتهت مهلة انتظار رد الطابعة (${host}). تأكد أن الهاتف والطابعة على نفس الشبكة، وافتح عنوان الطابعة في Safari. تحقق من خروج التذكرة قبل إعادة الطباعة.`)
+      }
       const msg = err instanceof Error ? err.message : String(err)
       throw new Error(`تعذر الوصول إلى الطابعة (${host}). تأكد من تفعيل HTTPS على الطابعة وأن هذا الجهاز يثق بشهادتها: ${msg}`)
     } finally {
@@ -389,9 +401,16 @@ export async function sendTicketToPrinter(xml: string, ip: string): Promise<void
     }
 
     if (!response.ok) throw new Error(`الطابعة رفضت الطلب (${response.status})`)
-    const body = await response.text()
-    if (body.includes("SchemaError") || body.includes("DeviceNotFound")) {
-      throw new Error("تأكد من تفعيل ePOS-Print على الطابعة")
+    const document = new DOMParser().parseFromString(body, "application/xml")
+    const result = document.getElementsByTagNameNS("*", "response")[0]
+    const success = result?.getAttribute("success")
+    if (success === "true" || success === "1") return
+    if (success !== "false" && success !== "0") {
+      throw new Error("لم تؤكد الطابعة استلام طلب الطباعة. تحقق من تفعيل ePOS-Print ومن عنوان الطابعة.")
     }
+
+    const code = result.getAttribute("code")
+    const message = code && Object.hasOwn(PRINTER_ERRORS, code) ? PRINTER_ERRORS[code] : undefined
+    throw new Error(message ?? (code ? `فشلت الطباعة (${code})` : "رفضت الطابعة طلب الطباعة"))
   })
 }

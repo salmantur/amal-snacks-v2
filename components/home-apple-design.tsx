@@ -241,7 +241,13 @@ function AppleCateringSection({
   )
 }
 
-export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleVariationId }) {
+export function HomeAppleDesign({
+  variationId = "hero",
+  initialBestSellerOrder,
+}: {
+  variationId?: AppleVariationId
+  initialBestSellerOrder?: string[]
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -251,7 +257,7 @@ export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleV
   const { menuItems, isLoading, error } = useMenu()
   const { categories, loading: loadingCategories } = useCategories()
   const { icons: categoryIcons } = useCategoryIcons()
-  const { orderIds: bestSellerOrder } = useBestSellersConfig()
+  const { orderIds: bestSellerOrder } = useBestSellersConfig(initialBestSellerOrder)
   const { config: cateringPhotosConfig } = useCateringPhotosConfig()
   const { items: cartItems, addItem, updateQuantity, removeItem, totalItems, totalPrice } = useCart()
 
@@ -1224,7 +1230,7 @@ export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleV
                           : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
               }
             >
-              {remainingGridItems.slice(0, 4).map((item, idx) => (
+              {remainingGridItems.slice(0, 4).map((item) => (
                 <ThemedAppleGridCard
                   key={item.id}
                   item={item}
@@ -1232,7 +1238,6 @@ export function HomeAppleDesign({ variationId = "hero" }: { variationId?: AppleV
                   isBestSeller={bestSellerIds.has(item.id)}
                   theme={theme}
                   onOpen={openProduct}
-                  priority={idx < 2}
                   compact={!isBestCategory}
                 />
               ))}

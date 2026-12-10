@@ -1,3 +1,10 @@
+export const BEST_SELLERS_ORDER_KEY = "best_sellers_order"
+
+export function normalizeBestSellerOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.map((entry) => String(entry || "").trim()).filter(Boolean)
+}
+
 interface BestSellerSortableItem {
   id: string
   name: string

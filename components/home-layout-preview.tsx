@@ -6,7 +6,7 @@ import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 
 export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
 
-function MultiDesignPreview() {
+function MultiDesignPreview({ bestSellerOrder }: { bestSellerOrder?: string[] }) {
   const { design, setDesign, appleVariation, setAppleVariation, bannerHidden, hideBanner } = usePreviewDesign()
 
   return (
@@ -19,7 +19,7 @@ function MultiDesignPreview() {
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      <HomeAppleDesign variationId={appleVariation} />
+      <HomeAppleDesign variationId={appleVariation} initialBestSellerOrder={bestSellerOrder} />
     </>
   )
 }
@@ -31,11 +31,13 @@ const MarketPreview = dynamic(() => import("./home-preview-legacy").then((m) => 
 
 export function HomeLayoutPreview({
   variant,
+  bestSellerOrder,
 }: {
   variant: HomePreviewVariant
+  bestSellerOrder?: string[]
 }) {
   if (variant === "soft") return <SoftPreview />
   if (variant === "market") return <MarketPreview />
-  if (variant === "editorial") return <MultiDesignPreview />
+  if (variant === "editorial") return <MultiDesignPreview bestSellerOrder={bestSellerOrder} />
   return <StudioPreview />
 }

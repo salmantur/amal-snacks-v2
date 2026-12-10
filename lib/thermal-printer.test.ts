@@ -89,7 +89,43 @@ describe("packMonoStrips", () => {
 
 describe("sendTicketToPrinter", () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['<response success="false" code="EPTR_REC_EMPTY"/>', "نفد ورق الطابعة"],
+    ['<response success="0" code="EPTR_COVER_OPEN"/>', "غطاء الطابعة مفتوح"],
+    ['<response success="false" code="SchemaError"/>', "SchemaError"],
+    ['<response success="false" code="DeviceNotFound"/>', "DeviceNotFound"],
+    ['<response success="false" code="EX_TIMEOUT"/>', "EX_TIMEOUT"],
+    ['<html>Printer settings</html>', "لم تؤكد الطابعة"],
+  ])("reports an unsuccessful printer response even when HTTP succeeds (%s)", async (body, error) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, { status: 200 }))
+
+    await expect(sendTicketToPrinter("<job/>", "192.168.1.55")).rejects.toThrow(error)
+  })
+
+  it("reports a timeout even when the printer sent HTTP headers before stalling", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, options) => {
+      const response = new Response(null, { status: 200 })
+      vi.spyOn(response, "text").mockImplementation(() => new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener("abort", () => reject(new DOMException("Fetch is aborted", "AbortError")), { once: true })
+      }))
+      return response
+    })
+
+    const result = expect(sendTicketToPrinter("<job/>", "192.168.1.55")).rejects.toThrow("انتهت مهلة انتظار رد الطابعة")
+    await vi.advanceTimersByTimeAsync(15000)
+    await result
+  })
+
+  it("accepts a successful ePOS response inside a namespaced SOAP envelope", async () => {
+    const body = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><e:response xmlns:e="http://www.epson-pos.com/schemas/2011/03/epos-print" success="1"/></soap:Body></soap:Envelope>'
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, { status: 200 }))
+
+    await expect(sendTicketToPrinter("<job/>", "192.168.1.55")).resolves.toBeUndefined()
   })
 
   it("sanitizes https:// printer input and serializes concurrent requests to the same IP", async () => {

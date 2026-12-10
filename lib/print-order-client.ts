@@ -12,6 +12,8 @@ type PrintOrderOptions = {
 // certificate (one-time setup, see /admin/printer).
 export async function printOrder(order: Order, options: PrintOrderOptions = {}): Promise<void> {
   if (!options.ip) throw new Error("عنوان IP للطابعة غير مضبوط")
+  // Let the browser paint the "printing" button state before rasterizing the ticket canvas.
+  await new Promise<void>((resolve) => setTimeout(resolve, 0))
   const xml = buildTicketXml(order)
   await sendTicketToPrinter(xml, options.ip)
 }

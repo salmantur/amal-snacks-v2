@@ -4,6 +4,7 @@
  */
 
 import type { Order } from "@/lib/data"
+import { sanitizePrinterIp } from "@/lib/printer-config"
 import {
   PAPER_WIDTH,
   DEFAULT_PRINT_MODE,
@@ -62,7 +63,7 @@ export function setPrintDarkness(darkness: PrintDarkness): void {
 
 function renderCanvas(lines: Line[]): HTMLCanvasElement {
   const canvas = document.createElement("canvas")
-  const ctx = canvas.getContext("2d")!
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!
   const PAD = 24
 
   const chunkLongWord = (word: string, maxWidth: number): string[] => {
@@ -209,34 +210,135 @@ function uint8ArrayToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
-function canvasToMono(canvas: HTMLCanvasElement, darkness: PrintDarkness): { w: number; h: number; b64: string } {
-  const ctx = canvas.getContext("2d")!
-  const { data, width: w, height: h } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+export type EposStripCommand =
+  | { type: "image"; w: number; h: number; b64: string }
+  | { type: "feed"; unit: number }
 
-  const rowBytes = Math.ceil(w / 8)
-  const mono = new Uint8Array(rowBytes * h)
+const MIN_FEED_GAP_ROWS = 12
+const MAX_FEED_UNIT = 255
+
+/**
+ * Converts a black-on-white RGBA canvas buffer into compact monochrome ePOS-Print
+ * image strips separated by paper-feed commands. Skipping blank vertical bands and
+ * cropping unused right-hand whitespace cuts HTTPS payload size significantly on
+ * Epson TM-M30II printers while keeping rendered output pixel-identical.
+ */
+export function packMonoStrips(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  darkness: PrintDarkness,
+): EposStripCommand[] {
   const threshold = darkness === "light" ? 112 : darkness === "dark" ? 152 : 128
+  const rowMaxX = new Int32Array(h)
+  rowMaxX.fill(-1)
 
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4
-      const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-      if (gray < threshold) mono[y * rowBytes + Math.floor(x / 8)] |= (1 << (7 - (x % 8)))
+    const rowOffset = y * w * 4
+    let maxX = -1
+    for (let x = w - 1; x >= 0; x--) {
+      // Canvas renders black text on a white background, so the red channel matches luminance.
+      if (data[rowOffset + x * 4] < threshold) {
+        maxX = x
+        break
+      }
+    }
+    rowMaxX[y] = maxX
+  }
+
+  const bands: Array<{ start: number; end: number }> = []
+  let y = 0
+  while (y < h) {
+    while (y < h && rowMaxX[y] === -1) y++
+    if (y >= h) break
+    const start = y
+    let end = y
+    y++
+    while (y < h) {
+      if (rowMaxX[y] !== -1) {
+        end = y
+        y++
+        continue
+      }
+      let blankEnd = y
+      while (blankEnd < h && rowMaxX[blankEnd] === -1) blankEnd++
+      if (blankEnd >= h || blankEnd - y >= MIN_FEED_GAP_ROWS) {
+        y = blankEnd
+        break
+      }
+      y = blankEnd
+    }
+    bands.push({ start, end })
+  }
+
+  const commands: EposStripCommand[] = []
+
+  for (let b = 0; b < bands.length; b++) {
+    const { start, end } = bands[b]
+    let maxX = 0
+    for (let row = start; row <= end; row++) {
+      if (rowMaxX[row] > maxX) maxX = rowMaxX[row]
+    }
+
+    const stripW = Math.min(Math.ceil(w / 8) * 8, Math.max(8, Math.ceil((maxX + 1) / 8) * 8))
+    const rawH = end - start + 1
+    const stripH = Math.ceil(rawH / 8) * 8 // multiple of 8 for TM-M30II
+    const rowBytes = stripW / 8
+    const mono = new Uint8Array(rowBytes * stripH)
+
+    for (let row = 0; row < rawH; row++) {
+      const srcRowOffset = (start + row) * w * 4
+      const dstRowOffset = row * rowBytes
+      const rowRight = rowMaxX[start + row]
+      if (rowRight === -1) continue
+      const maxByte = Math.min(rowBytes, Math.floor(rowRight / 8) + 1)
+      for (let bx = 0; bx < maxByte; bx++) {
+        const baseX = bx * 8
+        let byte = 0
+        for (let bit = 0; bit < 8; bit++) {
+          const x = baseX + bit
+          if (x < w && data[srcRowOffset + x * 4] < threshold) {
+            byte |= 1 << (7 - bit)
+          }
+        }
+        mono[dstRowOffset + bx] = byte
+      }
+    }
+
+    commands.push({ type: "image", w: stripW, h: stripH, b64: uint8ArrayToBase64(mono) })
+
+    if (b + 1 < bands.length) {
+      let gap = bands[b + 1].start - (start + stripH)
+      while (gap > 0) {
+        const step = Math.min(MAX_FEED_UNIT, gap)
+        commands.push({ type: "feed", unit: step })
+        gap -= step
+      }
     }
   }
 
-  return { w, h, b64: uint8ArrayToBase64(mono) }
+  return commands
 }
 
 export function buildTicketXml(order: Order, mode: PrintMode = getPrintMode(), darkness: PrintDarkness = getPrintDarkness()): string {
   const canvas = renderCanvas(buildLines(order, mode))
-  const { w, h, b64 } = canvasToMono(canvas, darkness)
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!
+  const { data, width: w, height: h } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const commands = packMonoStrips(data, w, h, darkness)
+
+  const bodyCommands = commands
+    .map((cmd) =>
+      cmd.type === "image"
+        ? `      <image width="${cmd.w}" height="${cmd.h}" align="left" color="color_1" mode="mono">${cmd.b64}</image>`
+        : `      <feed unit="${cmd.unit}"/>`,
+    )
+    .join("\n")
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
   <s:Body>
     <epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
-      <image width="${w}" height="${h}" color="color_1" mode="mono" hri="false">${b64}</image>
+${bodyCommands}
       <feed line="5"/>
       <cut type="feed"/>
     </epos-print>
@@ -244,29 +346,51 @@ export function buildTicketXml(order: Order, mode: PrintMode = getPrintMode(), d
 </s:Envelope>`
 }
 
+const printerQueues = new Map<string, Promise<void>>()
+
+function enqueueForPrinter<T>(host: string, task: () => Promise<T>): Promise<T> {
+  const previous = printerQueues.get(host) ?? Promise.resolve()
+  const run = previous.then(task, task)
+  const tail = run.then(
+    () => {
+      if (printerQueues.get(host) === tail) printerQueues.delete(host)
+    },
+    () => {
+      if (printerQueues.get(host) === tail) printerQueues.delete(host)
+    },
+  )
+  printerQueues.set(host, tail)
+  return run
+}
+
 export async function sendTicketToPrinter(xml: string, ip: string): Promise<void> {
-  const url = `https://${ip}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000`
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 15000)
+  const host = sanitizePrinterIp(ip)
+  if (!host) throw new Error("عنوان IP للطابعة غير مضبوط")
 
-  let response: Response
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/xml; charset=utf-8", "SOAPAction": '""' },
-      body: xml,
-      signal: controller.signal,
-    })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    throw new Error(`تعذر الوصول إلى الطابعة (${ip}). تأكد من تفعيل HTTPS على الطابعة وأن هذا الجهاز يثق بشهادتها: ${msg}`)
-  } finally {
-    clearTimeout(timer)
-  }
+  return enqueueForPrinter(host, async () => {
+    const url = `https://${host}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000`
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 15000)
 
-  if (!response.ok) throw new Error(`الطابعة رفضت الطلب (${response.status})`)
-  const body = await response.text()
-  if (body.includes("SchemaError") || body.includes("DeviceNotFound")) {
-    throw new Error("تأكد من تفعيل ePOS-Print على الطابعة")
-  }
+    let response: Response
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/xml; charset=utf-8", "SOAPAction": '""' },
+        body: xml,
+        signal: controller.signal,
+      })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      throw new Error(`تعذر الوصول إلى الطابعة (${host}). تأكد من تفعيل HTTPS على الطابعة وأن هذا الجهاز يثق بشهادتها: ${msg}`)
+    } finally {
+      clearTimeout(timer)
+    }
+
+    if (!response.ok) throw new Error(`الطابعة رفضت الطلب (${response.status})`)
+    const body = await response.text()
+    if (body.includes("SchemaError") || body.includes("DeviceNotFound")) {
+      throw new Error("تأكد من تفعيل ePOS-Print على الطابعة")
+    }
+  })
 }

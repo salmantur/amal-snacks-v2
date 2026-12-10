@@ -329,7 +329,7 @@ export function buildTicketXml(order: Order, mode: PrintMode = getPrintMode(), d
   const bodyCommands = commands
     .map((cmd) =>
       cmd.type === "image"
-        ? `      <image width="${cmd.w}" height="${cmd.h}" align="left" color="color_1" mode="mono">${cmd.b64}</image>`
+        ? `      <image width="${cmd.w}" height="${cmd.h}" color="color_1" mode="mono">${cmd.b64}</image>`
         : `      <feed unit="${cmd.unit}"/>`,
     )
     .join("\n")
@@ -338,6 +338,7 @@ export function buildTicketXml(order: Order, mode: PrintMode = getPrintMode(), d
 <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
   <s:Body>
     <epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
+      <text align="left"/>
 ${bodyCommands}
       <feed line="5"/>
       <cut type="feed"/>

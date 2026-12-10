@@ -11,13 +11,16 @@ import {
 
 const TABLE = "app_settings"
 
-export function useCateringPhotosConfig() {
+export function useCateringPhotosConfig(initialConfig?: CateringPhotosConfig) {
+  const hasInitialConfig = initialConfig !== undefined
   const [config, setConfig] = useState<CateringPhotosConfig>(DEFAULT_CATERING_PHOTOS_CONFIG)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
+    if (hasInitialConfig) return
+
     async function load() {
       const { data, error: loadError } = await supabase.from(TABLE).select("value").eq("key", CATERING_PHOTOS_KEY).single()
       if (loadError && loadError.code !== "PGRST116") {
@@ -30,7 +33,7 @@ export function useCateringPhotosConfig() {
     }
 
     void load()
-  }, [supabase])
+  }, [hasInitialConfig, supabase])
 
   async function saveConfig(nextConfig: CateringPhotosConfig) {
     const normalized = normalizeCateringPhotosConfig(nextConfig)
@@ -45,5 +48,5 @@ export function useCateringPhotosConfig() {
     setConfig(normalized)
   }
 
-  return { config, loading, error, saveConfig }
+  return { config: initialConfig ?? config, loading: !hasInitialConfig && loading, error, saveConfig }
 }

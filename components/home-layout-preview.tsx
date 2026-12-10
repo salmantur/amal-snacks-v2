@@ -2,12 +2,13 @@
 
 import dynamic from "next/dynamic"
 import { HomeAppleDesign } from "@/components/home-apple-design"
+import type { StorefrontHomeData } from "@/lib/storefront-home-data"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
 
 export type HomePreviewVariant = "studio" | "soft" | "market" | "editorial"
 
-function MultiDesignPreview({ bestSellerOrder }: { bestSellerOrder?: string[] }) {
-  const { design, setDesign, appleVariation, setAppleVariation, bannerHidden, hideBanner } = usePreviewDesign()
+function MultiDesignPreview({ storefrontData }: { storefrontData?: StorefrontHomeData }) {
+  const { design, setDesign, appleVariation, setAppleVariation, bannerHidden, hideBanner } = usePreviewDesign(storefrontData?.design)
 
   return (
     <>
@@ -19,7 +20,7 @@ function MultiDesignPreview({ bestSellerOrder }: { bestSellerOrder?: string[] })
         hidden={bannerHidden}
         onHide={hideBanner}
       />
-      <HomeAppleDesign variationId={appleVariation} initialBestSellerOrder={bestSellerOrder} />
+      <HomeAppleDesign variationId={appleVariation} storefrontData={storefrontData} />
     </>
   )
 }
@@ -31,13 +32,13 @@ const MarketPreview = dynamic(() => import("./home-preview-legacy").then((m) => 
 
 export function HomeLayoutPreview({
   variant,
-  bestSellerOrder,
+  storefrontData,
 }: {
   variant: HomePreviewVariant
-  bestSellerOrder?: string[]
+  storefrontData?: StorefrontHomeData
 }) {
   if (variant === "soft") return <SoftPreview />
   if (variant === "market") return <MarketPreview />
-  if (variant === "editorial") return <MultiDesignPreview bestSellerOrder={bestSellerOrder} />
+  if (variant === "editorial") return <MultiDesignPreview storefrontData={storefrontData} />
   return <StudioPreview />
 }

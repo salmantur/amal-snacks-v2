@@ -134,14 +134,12 @@ function VariationPhoto({
   bg,
   className,
   sizes = "320px",
-  priority = false,
 }: {
   src?: string
   alt: string
   bg: string
   className?: string
   sizes?: string
-  priority?: boolean
 }) {
   if (!src) {
     return (
@@ -152,7 +150,7 @@ function VariationPhoto({
   }
   return (
     <div className={cn("relative overflow-hidden rounded-[inherit]", className)} style={{ background: bg }}>
-      <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+      <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" />
     </div>
   )
 }
@@ -171,7 +169,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
   isBestSeller,
   theme,
   onOpen,
-  priority = false,
   compact = false,
 }: {
   item: MenuItem
@@ -179,7 +176,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
   isBestSeller: boolean
   theme: AppleVariationTheme
   onOpen: (item: MenuItem) => void
-  priority?: boolean
   compact?: boolean
 }) {
   const isOutOfStock = item.inStock === false
@@ -202,9 +198,8 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
           src={item.image}
           alt={item.name}
           bg={theme.surfaceAlt}
-          priority={priority}
           className="absolute inset-0"
-          sizes="(min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1024px) 491px, (min-width: 640px) calc(50vw - 21px), 100vw"
         />
 
         <div
@@ -306,7 +301,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
             src={item.image}
             alt={item.name}
             bg={theme.surfaceAlt}
-            priority={priority}
             className="absolute inset-0"
             sizes="(min-width: 1024px) 896px, 100vw"
           />
@@ -337,7 +331,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
           src={item.image}
           alt={item.name}
           bg={theme.surfaceAlt}
-          priority={priority}
           className="absolute inset-0"
           sizes="(min-width: 1024px) 896px, 100vw"
         />
@@ -413,7 +406,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
             src={item.image}
             alt={item.name}
             bg={theme.surfaceAlt}
-            priority={priority}
             className="absolute inset-0"
             sizes="(min-width: 640px) 48vw, 100vw"
           />
@@ -481,7 +473,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
               src={item.image}
               alt={item.name}
               bg={theme.surfaceAlt}
-              priority={priority}
               className="absolute inset-0"
               sizes="(min-width: 1024px) 240px, 46vw"
             />
@@ -541,7 +532,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
               src={item.image}
               alt={item.name}
               bg={theme.surfaceAlt}
-              priority={priority}
               className="absolute inset-0"
               sizes="(min-width: 1024px) 240px, 46vw"
             />
@@ -594,7 +584,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
             src={item.image}
             alt={item.name}
             bg={theme.surfaceAlt}
-            priority={priority}
             className="absolute inset-0"
             sizes="(min-width: 1024px) 240px, 46vw"
           />
@@ -654,7 +643,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
               src={item.image}
               alt={item.name}
               bg={theme.surfaceAlt}
-              priority={priority}
               className="absolute inset-0"
               sizes="48vw"
             />
@@ -714,7 +702,6 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
           src={item.image}
           alt={item.name}
           bg={theme.surfaceAlt}
-          priority={priority}
           className="absolute inset-0"
           sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 46vw"
         />
@@ -893,7 +880,7 @@ export function AppleFlagshipHeroStage({
               src={heroItem.image}
               alt={heroItem.name}
               fill
-              priority
+              preload
               sizes="(min-width: 1024px) 1024px, 100vw"
               className="object-cover object-center transition-transform duration-500 active:scale-[1.015]"
             />
@@ -941,7 +928,7 @@ export function AppleHeroFullBleedStage({
             src={heroItem.image}
             alt={heroItem.name}
             fill
-            priority
+            preload
             sizes="100vw"
             className="object-cover object-center"
           />
@@ -1044,7 +1031,7 @@ export function AppleAtelierHeroStage({
             src={heroItem.image}
             alt={heroItem.name}
             fill
-            priority
+            preload
             sizes="(min-width: 1024px) 1024px, 100vw"
             className="object-cover object-center transition-transform duration-500 active:scale-[1.015]"
           />

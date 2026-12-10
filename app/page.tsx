@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { unstable_cache } from "next/cache"
 import { SWRConfig } from "swr"
+import { createClient } from "@supabase/supabase-js"
 import { Header } from "@/components/header"
 import { HeroBanner } from "@/components/hero-banner"
 import { TrustSignals } from "@/components/trust-signals"
@@ -10,6 +11,8 @@ import { HomeLayoutPreview } from "@/components/home-layout-preview"
 import { HomeSkeleton } from "@/components/home-skeleton"
 import { fetchMenuItems } from "@/lib/fetch-menu"
 import { decodeMenuItems } from "@/lib/text"
+import { BEST_SELLERS_ORDER_KEY, normalizeBestSellerOrder } from "@/lib/best-sellers"
+import { getSupabaseConfig } from "@/lib/supabase/config"
 
 type HomePageProps = {
   searchParams?: Promise<{
@@ -28,11 +31,33 @@ const getCachedMenu = unstable_cache(async () => fetchMenuItems(), ["home-page-m
   tags: ["menu"],
 })
 
+const getCachedBestSellerOrder = unstable_cache(async () => {
+  const { url, publishableKey } = getSupabaseConfig()
+  const { data, error } = await createClient(url, publishableKey)
+    .from("app_settings")
+    .select("value")
+    .eq("key", BEST_SELLERS_ORDER_KEY)
+    .abortSignal(AbortSignal.timeout(2500))
+    .maybeSingle()
+
+  if (error) throw error
+  return normalizeBestSellerOrder(data?.value)
+}, ["home-best-seller-order"], { revalidate: 30 })
+
 async function HomeData({ homeui }: { homeui?: string }) {
-  const { data, error } = await getCachedMenu()
+  const legacyVariant = homeui === "studio" || homeui === "soft" || homeui === "market"
+  const [{ data, error }, bestSellerOrder] = await Promise.all([
+    getCachedMenu(),
+    legacyVariant || homeui === "classic"
+      ? undefined
+      : getCachedBestSellerOrder().catch(() => {
+          console.warn("Unable to load the homepage best-seller order")
+          return undefined
+        }),
+  ])
   const menuFallback = { data: decodeMenuItems(data), error }
 
-  if (homeui === "studio" || homeui === "soft" || homeui === "market") {
+  if (legacyVariant) {
     return (
       <SWRConfig value={{ fallback: { "/api/menu": menuFallback } }}>
         <HomeLayoutPreview variant={homeui} />
@@ -58,7 +83,7 @@ async function HomeData({ homeui }: { homeui?: string }) {
 
   return (
     <SWRConfig value={{ fallback: { "/api/menu": menuFallback } }}>
-      <HomeLayoutPreview variant="editorial" />
+      <HomeLayoutPreview variant="editorial" bestSellerOrder={bestSellerOrder} />
     </SWRConfig>
   )
 }

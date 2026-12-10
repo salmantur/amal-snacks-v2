@@ -33,6 +33,17 @@ afterEach(() => {
 })
 
 describe("useBestSellersConfig", () => {
+  it.each([{ initial: [] }, { initial: ["featured"] }])("uses the server order without a browser request ($initial)", ({ initial }) => {
+    const from = vi.fn()
+    createClientMock.mockReturnValue({ from })
+
+    const { result } = renderHook(() => useBestSellersConfig(initial))
+
+    expect(result.current.orderIds).toEqual(initial)
+    expect(result.current.loading).toBe(false)
+    expect(from).not.toHaveBeenCalled()
+  })
+
   it("defaults to an empty order when nothing is stored", async () => {
     const { client } = mockSupabase(undefined)
     createClientMock.mockReturnValue(client)

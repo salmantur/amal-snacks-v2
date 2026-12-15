@@ -18,6 +18,7 @@ export function FeaturedBanner({ item, config, theme, onOpen, onOpenCatering, pr
   const full = ["hero-full", "hero-full-bar", "story"].includes(theme.id)
   const overlay = full && Boolean(photo)
   const atelier = theme.id === "atelier"
+  const textOnly = atelier && !photo
   const desktop = preview === "desktop"
   const open = () => onOpen?.(item)
   const image = photo && (
@@ -41,9 +42,10 @@ export function FeaturedBanner({ item, config, theme, onOpen, onOpenCatering, pr
         style={{
           minHeight: overlay ? (preview ? (desktop ? 464 : 490) : "clamp(390px,58dvh,560px)") : undefined,
           paddingTop: full ? 72 : atelier ? 40 : 32,
-          paddingBottom: overlay ? 56 : photo ? 0 : 32,
+          paddingBottom: overlay ? 56 : photo ? 0 : textOnly ? 40 : 32,
         }}>
-        <h1 className="max-w-full text-balance text-2xl font-semibold leading-snug [overflow-wrap:anywhere]">
+        <h1 className="max-w-full text-balance text-2xl font-semibold leading-snug [overflow-wrap:anywhere]"
+          style={textOnly ? { fontFamily: theme.headingFont, fontSize: "clamp(1.875rem, 5vw, 2.5rem)" } : undefined}>
           {config.headline?.trim() || item.name}
         </h1>
         {config.product_subtitle?.trim() && (
@@ -52,7 +54,7 @@ export function FeaturedBanner({ item, config, theme, onOpen, onOpenCatering, pr
           </p>
         )}
         {config.show_price !== false && <PriceWithRiyalLogo value={item.price} />}
-        <div className="flex max-w-full flex-wrap justify-center gap-2.5">
+        <div className="flex max-w-full flex-wrap justify-center gap-2.5" style={textOnly ? { marginTop: 8 } : undefined}>
           <button type="button" onClick={open} disabled={!onOpen}
             className="min-h-11 max-w-full rounded-full px-5 py-2 text-sm font-semibold [overflow-wrap:anywhere]"
             style={{ background: overlay ? "white" : theme.ink, color: overlay ? "#1A1718" : theme.canvas }}>

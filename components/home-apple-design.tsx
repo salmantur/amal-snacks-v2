@@ -472,6 +472,7 @@ export function HomeAppleDesign({
     : undefined
   const drawerBasePrice = selectedVariant?.price ?? selectedProduct?.price ?? 0
   const drawerUnitPrice = drawerBasePrice + getSelectedTrayAddonTotal(selectedProduct?.ingredients ?? [], drawerIngredients)
+  const isAtelier = variationId === "atelier"
   const drawerTotal = selectedProduct ? drawerUnitPrice * drawerQty : 0
   const drawerOutOfStock = selectedProduct?.inStock === false
 
@@ -560,6 +561,58 @@ export function HomeAppleDesign({
   const heroOverlayBar =
     variationId === "hero-full-bar" && !textOnlyFeature && !isSearching && !isCateringMode && !isLoading && !searchOpen
   const barOverHero = heroOverlayBar && !scrolledPastHero
+
+  const drawerActions = drawerOpen && selectedProduct && (
+    <>
+      {/* Clean Quantity Row */}
+      <div className={isAtelier ? "flex items-center justify-between gap-3" : "mt-6 flex items-center justify-between gap-3"}>
+        <span className="text-[14.5px] font-medium" style={{ color: APPLE_MUTED }}>
+          الكمية
+        </span>
+        <div className="flex h-11 items-center rounded-[12px] px-1" style={{ background: APPLE_GRAY }}>
+          <button
+            type="button"
+            onClick={() => setDrawerQty((q) => q + 1)}
+            aria-label="زيادة"
+            className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
+            style={{ color: APPLE_INK }}
+          >
+            +
+          </button>
+          <span className="min-w-[24px] text-center text-[15px] font-semibold tabular-nums">{drawerQty}</span>
+          <button
+            type="button"
+            onClick={() => setDrawerQty((q) => Math.max(1, q - 1))}
+            aria-label="تقليل"
+            className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
+            style={{ color: APPLE_INK }}
+          >
+            –
+          </button>
+        </div>
+      </div>
+
+      <div className={isAtelier ? "mt-3" : "mt-6 space-y-2.5"}>
+        <button
+          type="button"
+          disabled={drawerOutOfStock}
+          onClick={() => addFromDrawer(false)}
+          className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none text-[15.5px] font-normal text-white transition-opacity active:opacity-90 disabled:opacity-45"
+          style={{ background: drawerOutOfStock ? APPLE_MUTED : sheetAccent }}
+        >
+          {drawerOutOfStock ? (
+            "نفذت الكمية"
+          ) : (
+            <>
+              <span>أضف إلى السلة</span>
+              <span aria-hidden="true">·</span>
+              <PriceWithRiyalLogo value={drawerTotal} />
+            </>
+          )}
+        </button>
+      </div>
+    </>
+  )
 
   return (
     <div
@@ -1350,7 +1403,7 @@ export function HomeAppleDesign({
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
+            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-5 pt-4 ${isAtelier ? "pb-5" : "pb-[max(2rem,env(safe-area-inset-bottom))]"}`}>
               {/* Airy Studio Photo + Optional Thumbnail Strip */}
               <div className="relative mx-auto aspect-[4/3] w-full max-w-[420px] overflow-hidden rounded-[20px]">
                 <ApplePhoto
@@ -1443,58 +1496,21 @@ export function HomeAppleDesign({
                 </fieldset>
               ) : null}
 
-              {/* Single Crisp Hairline Divider */}
-              <div className="my-6 h-px" style={{ background: APPLE_BORDER_SOFT }} />
-
-              {/* Clean Quantity Row */}
-              <div className="mt-6 flex items-center justify-between gap-3">
-                <span className="text-[14.5px] font-medium" style={{ color: APPLE_MUTED }}>
-                  الكمية
-                </span>
-                <div className="flex h-11 items-center rounded-[12px] px-1" style={{ background: APPLE_GRAY }}>
-                  <button
-                    type="button"
-                    onClick={() => setDrawerQty((q) => q + 1)}
-                    aria-label="زيادة"
-                    className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
-                    style={{ color: APPLE_INK }}
-                  >
-                    +
-                  </button>
-                  <span className="min-w-[24px] text-center text-[15px] font-semibold tabular-nums">{drawerQty}</span>
-                  <button
-                    type="button"
-                    onClick={() => setDrawerQty((q) => Math.max(1, q - 1))}
-                    aria-label="تقليل"
-                    className="flex h-11 w-10 items-center justify-center border-none bg-transparent text-[18px] font-medium"
-                    style={{ color: APPLE_INK }}
-                  >
-                    –
-                  </button>
-                </div>
-              </div>
-
-              {/* Stacked Dual Full-Width CTAs */}
-              <div className="mt-6 space-y-2.5">
-                <button
-                  type="button"
-                  disabled={drawerOutOfStock}
-                  onClick={() => addFromDrawer(false)}
-                  className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none text-[15.5px] font-normal text-white transition-opacity active:opacity-90 disabled:opacity-45"
-                  style={{ background: drawerOutOfStock ? APPLE_MUTED : sheetAccent }}
-                >
-                  {drawerOutOfStock ? (
-                    "نفذت الكمية"
-                  ) : (
-                    <>
-                      <span>أضف إلى السلة</span>
-                      <span aria-hidden="true">·</span>
-                      <PriceWithRiyalLogo value={drawerTotal} />
-                    </>
-                  )}
-                </button>
-              </div>
+              {!isAtelier && (
+                <>
+                  <div className="my-6 h-px" style={{ background: APPLE_BORDER_SOFT }} />
+                  {drawerActions}
+                </>
+              )}
             </div>
+            {isAtelier && (
+              <footer
+                className="shrink-0 border-t bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [&_button]:min-w-11"
+                style={{ borderColor: APPLE_BORDER_SOFT }}
+              >
+                {drawerActions}
+              </footer>
+            )}
           </div>
         </div>
       ) : null}

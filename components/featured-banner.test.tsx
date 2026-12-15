@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { FeaturedBanner } from "@/components/featured-banner"
 import { getAppleVariationTheme } from "@/components/home-apple-variations"
-import { activeBanner, DEFAULT_BANNER } from "@/lib/banner"
+import { activeBanner, DEFAULT_BANNER, normalizeStore } from "@/lib/banner"
 
 vi.mock("next/image", () => ({
   default: ({ src, alt, style }: React.ImgHTMLAttributes<HTMLImageElement>) => (
@@ -19,6 +19,20 @@ describe("featured product", () => {
     expect(activeBanner({ published: DEFAULT_BANNER, draft: config }).featured_product_id).toBeNull()
     expect(activeBanner({ published: config, draft: DEFAULT_BANNER }).featured_product_id).toBe(item.id)
     expect(activeBanner({ published: { ...config, featured_product_id: null } }).featured_product_id).toBeNull()
+  })
+
+  it.each(["mobile", "desktop"] as const)("restores the Atelier promo after a text-only reload in %s", preview => {
+    const published = { ...config, product_subtitle: "طازج يوميًا", promo_url: "/promo.webp", hide_photo: true }
+    const saved = activeBanner(normalizeStore(JSON.parse(JSON.stringify({ published }))))
+    const props = { item, preview, theme: getAppleVariationTheme("atelier") }
+    const { rerender } = render(<FeaturedBanner {...props} config={saved} />)
+    expect(screen.queryByRole("img")).toBeNull()
+    expect(screen.getByRole("heading")).toHaveTextContent(config.headline)
+    expect(screen.getByText(published.product_subtitle)).toBeInTheDocument()
+    expect(screen.getAllByRole("button")).toHaveLength(1)
+    expect(screen.getByRole("button")).toHaveTextContent(config.cta)
+    rerender(<FeaturedBanner {...props} config={{ ...saved, hide_photo: false }} />)
+    expect(screen.getByRole("img")).toHaveAttribute("src", published.promo_url)
   })
 
   it.each(["hero", "hero-bar", "hero-full", "hero-full-bar", "story", "atelier"] as const)(

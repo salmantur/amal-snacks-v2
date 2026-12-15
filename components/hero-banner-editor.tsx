@@ -294,7 +294,7 @@ export function HeroBannerEditor({ design, onDraftChange }: { design?: AppleVari
               <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={current.show_price !== false}
                 onChange={e => update({ show_price: e.target.checked })} /> عرض السعر</label>
               <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={!current.hide_photo}
-                onChange={e => update({ hide_photo: !e.target.checked })} /> عرض الصورة</label>
+                onChange={e => update({ hide_photo: !e.target.checked })} /> {design === "atelier" ? "إظهار صورة البانر" : "عرض الصورة"}</label>
             </div>
             <label className="block cursor-pointer rounded-xl border border-dashed border-admin-border p-3 text-center">
               رفع صورة ترويجية

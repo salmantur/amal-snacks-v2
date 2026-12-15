@@ -5,7 +5,9 @@ import { useState } from "react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { ShoppingBag, Sparkles } from "lucide-react"
-import { useBannerConfig } from "@/hooks/use-banner-config"
+import { DEFAULT_BANNER, type BannerConfig } from "@/lib/banner"
+import { FeaturedBanner } from "./featured-banner"
+import { getAppleVariationTheme } from "./home-apple-variations"
 import { useMenu } from "@/hooks/use-menu"
 import { bannerPhoto, cropStyle } from "@/lib/banner"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
@@ -17,9 +19,8 @@ const ProductDrawer = dynamic(
   { ssr: false }
 )
 
-export function HeroBanner() {
+export function HeroBanner({ config = DEFAULT_BANNER }: { config?: BannerConfig }) {
   const router = useRouter()
-  const { config, loading } = useBannerConfig()
   const { menuItems } = useMenu()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -37,10 +38,11 @@ export function HeroBanner() {
     setDrawerOpen(true)
   }
 
-  if (loading) {
-    return (
-      <div className="mx-4 mt-4 h-44 animate-pulse rounded-[2rem] bg-amal-pink-light/50 md:rounded-3xl" />
-    )
+  if (config.mode) {
+    return <>
+      <FeaturedBanner config={config} item={featuredProduct} theme={getAppleVariationTheme("hero")} onOpen={openFeaturedProduct} />
+      {featuredProduct && drawerOpen && <ProductDrawer product={featuredProduct} open onClose={() => setDrawerOpen(false)} />}
+    </>
   }
 
   if (config.full_design_mode && config.full_design_url) {

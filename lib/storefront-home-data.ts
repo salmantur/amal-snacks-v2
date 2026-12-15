@@ -29,7 +29,7 @@ const getCachedSettings = unstable_cache(async () => {
     categoryIcons: normalizeIconsMap(values.get(CATEGORY_ICONS_KEY)),
     cateringPhotos: normalizeCateringPhotosConfig(values.get(CATERING_PHOTOS_KEY)),
   }
-}, ["storefront-home-settings-banner"], { revalidate: CACHE_SECONDS })
+}, ["storefront-home-settings-banner"], { revalidate: CACHE_SECONDS, tags: [BANNER_KEY] })
 
 const getCachedCategories = unstable_cache(async () => {
   const { url, publishableKey } = getSupabaseConfig()

@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_BANNER, useBannerConfig } from "@/hooks/use-banner-config"
 
 const createClientMock = vi.fn()
+const updateTag = vi.fn()
+vi.mock("next/cache", () => ({ updateTag: (tag: string) => updateTag(tag) }))
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => createClientMock() }))
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => createClientMock(),
 }))
@@ -259,4 +262,42 @@ describe("useBannerConfig", () => {
     await expect(result.current.publishDraft()).rejects.toThrow()
     expect(upsert).not.toHaveBeenCalled()
   })
+})
+
+it("round trips a draft and an immediate publication without exposing the draft or losing schedule data", async () => {
+  const original = { ...DEFAULT_BANNER, title: "منشور" }
+  const scheduled = { ...DEFAULT_BANNER, title: "مجدول" }
+  const row = { value: { published: original, schedule: { enabled: true, config: scheduled } } }
+  const client = {
+    auth: { getUser: async () => ({ data: { user: {} } }) },
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row }) }) }),
+      upsert: (next: typeof row) => {
+        row.value = JSON.parse(JSON.stringify(next.value))
+        return { select: () => ({ single: async () => ({ error: null }) }) }
+      },
+    }),
+  }
+  createClientMock.mockReturnValue(client)
+  updateTag.mockClear()
+  const load = async () => {
+    const hook = renderHook(() => useBannerConfig())
+    await waitFor(() => expect(hook.result.current.loading).toBe(false))
+    return hook
+  }
+  const first = await load()
+  const draft = { ...DEFAULT_BANNER, mode: "image" as const, image_url: "/new.webp", headline: "جديد" }
+  await act(() => first.result.current.saveDraft(draft))
+  expect(updateTag).not.toHaveBeenCalled()
+  first.unmount()
+  const second = await load()
+  expect(second.result.current.published).toEqual(original)
+  expect(second.result.current.config).toEqual(scheduled)
+  expect(second.result.current.draft).toEqual(draft)
+  await act(() => second.result.current.publishDraft())
+  expect(updateTag).toHaveBeenCalledWith("hero_banner")
+  second.unmount()
+  const third = await load()
+  expect(third.result.current.config).toEqual(draft)
+  expect(third.result.current.schedule.config).toEqual(scheduled)
 })

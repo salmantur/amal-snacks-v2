@@ -33,14 +33,14 @@ async function HomeData({ homeui }: { homeui?: string }) {
   const legacyVariant = homeui === "studio" || homeui === "soft" || homeui === "market"
   const [{ data, error }, storefrontData] = await Promise.all([
     getCachedMenu(),
-    legacyVariant || homeui === "classic" ? undefined : getStorefrontHomeData(),
+    getStorefrontHomeData(),
   ])
   const menuFallback = { data: decodeMenuItems(data), error }
 
   if (legacyVariant) {
     return (
       <SWRConfig value={{ fallback: { "/api/menu": menuFallback } }}>
-        <HomeLayoutPreview variant={homeui} />
+        <HomeLayoutPreview variant={homeui} storefrontData={storefrontData} />
       </SWRConfig>
     )
   }
@@ -50,7 +50,7 @@ async function HomeData({ homeui }: { homeui?: string }) {
       <SWRConfig value={{ fallback: { "/api/menu": menuFallback } }}>
         <main className="min-h-screen bg-[linear-gradient(180deg,#fffdf9_0%,#ffffff_18rem)] pb-[calc(9rem+env(safe-area-inset-bottom))] md:bg-background md:pb-24">
           <Header />
-          <HeroBanner />
+          <HeroBanner config={storefrontData.banner} />
           <TrustSignals />
           <Suspense fallback={null}>
             <HomeContent />

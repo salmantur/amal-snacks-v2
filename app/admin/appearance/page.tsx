@@ -60,11 +60,14 @@ export default function AppearancePage() {
   const [theme, setTheme] = useState<ThemeConfig>(DEFAULT_THEME)
   const [header, setHeader] = useState<HeaderConfig>(DEFAULT_HEADER_CONFIG)
   const [bestSellerCard, setBestSellerCard] = useState<BestSellerCardConfig>(DEFAULT_BEST_SELLER_CARD_CONFIG)
-  const { design: activeDesign } = useStorefrontDesign()
+  const { design: savedDesign } = useStorefrontDesign()
+  const [publishedDesign, setPublishedDesign] = useState<AppleVariationId | null>(null)
+  const activeDesign = publishedDesign ?? savedDesign
   const [pickedDesign, setPickedDesign] = useState<AppleVariationId | null>(null)
   const designId = pickedDesign ?? activeDesign
   const [showPreviewMobile, setShowPreviewMobile] = useState(false)
 
+  const editingBanner = section === "banner"
   const preview =
     section === "design" || section === "fonts" ? (
       <StorefrontDesignPreview id={designId} />
@@ -79,7 +82,7 @@ export default function AppearancePage() {
         description="اختر تصميم المتجر ثم خصّص البانر والألوان والرأس وبطاقات الكاترينج"
       />
       <div className="mx-auto max-w-6xl p-4 md:p-6">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
+        <div className={editingBanner ? "mx-auto max-w-3xl" : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]"}>
           <div className="order-2 min-w-0 space-y-4 lg:order-1">
             <div className="flex gap-1.5 overflow-x-auto rounded-2xl bg-admin-bg p-1.5">
               {SECTIONS.map((s) => (
@@ -97,17 +100,17 @@ export default function AppearancePage() {
               ))}
             </div>
 
-            <button
+            {!editingBanner && <button
               type="button"
               onClick={() => setShowPreviewMobile((v) => !v)}
               className="w-full rounded-xl border border-admin-border-soft bg-white py-2.5 text-sm font-bold text-admin-ink lg:hidden"
             >
               {showPreviewMobile ? "إخفاء المعاينة" : "إظهار المعاينة الحية"}
-            </button>
-            {showPreviewMobile ? <div className="lg:hidden">{preview}</div> : null}
+            </button>}
+            {!editingBanner && showPreviewMobile ? <div className="lg:hidden">{preview}</div> : null}
 
             <div className={section === "design" ? "" : "hidden"}>
-              <StorefrontDesignPicker selected={pickedDesign} onSelect={setPickedDesign} />
+              <StorefrontDesignPicker selected={pickedDesign} onSelect={setPickedDesign} onPublished={setPublishedDesign} />
             </div>
             <div className={section === "fonts" ? "" : "hidden"}>
               <StorefrontFontsPicker />
@@ -132,9 +135,9 @@ export default function AppearancePage() {
             </div>
           </div>
 
-          <div className="order-1 hidden lg:order-2 lg:block">
+          {!editingBanner && <div className="order-1 hidden lg:order-2 lg:block">
             <div className="sticky top-[5.5rem]">{preview}</div>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

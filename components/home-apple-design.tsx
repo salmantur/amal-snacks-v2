@@ -27,7 +27,7 @@ import {
 } from "@/components/home-apple-variations"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
-import { bannerPhoto } from "@/lib/banner"
+import { bannerPhoto, editableBanner, hasCustomBanner } from "@/lib/banner"
 import { FeaturedBanner } from "@/components/featured-banner"
 import { useCategories, type Category } from "@/hooks/use-categories"
 import { useCategoryIcons } from "@/hooks/use-category-icons"
@@ -441,7 +441,7 @@ export function HomeAppleDesign({
   )
   const gridItems = isSearching ? searchResults : baseGrid
   const banner = storefrontData?.banner
-  const featuredProduct = banner?.featured_product_id && !banner.full_design_mode
+  const featuredProduct = banner && editableBanner(banner).mode === "product"
     ? menuItems.find(item => item.id === banner.featured_product_id)
     : undefined
   const heroItem = !isSearching
@@ -557,7 +557,7 @@ export function HomeAppleDesign({
   const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
-  const textOnlyFeature = featuredProduct && banner && !bannerPhoto(banner, featuredProduct.image)
+  const textOnlyFeature = banner && (banner.mode || featuredProduct) && !bannerPhoto(editableBanner(banner), featuredProduct?.image || "")
   const heroOverlayBar =
     variationId === "hero-full-bar" && !textOnlyFeature && !isSearching && !isCateringMode && !isLoading && !searchOpen
   const barOverHero = heroOverlayBar && !scrolledPastHero
@@ -935,7 +935,7 @@ export function HomeAppleDesign({
 
         {/* Variation-Specific Above-the-Fold Hero Stage (Hero / Hero Full / Poster / Seamless / Full Story / Atelier) */}
         {!isSearching && !isCateringMode && !isLoading ? (
-          featuredProduct && banner ? (
+          banner && hasCustomBanner(banner) ? (
             <FeaturedBanner
               item={featuredProduct}
               config={banner}

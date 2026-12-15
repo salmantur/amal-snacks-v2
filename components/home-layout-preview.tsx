@@ -37,8 +37,8 @@ export function HomeLayoutPreview({
   variant: HomePreviewVariant
   storefrontData?: StorefrontHomeData
 }) {
-  if (variant === "soft") return <SoftPreview />
-  if (variant === "market") return <MarketPreview />
+  if (variant === "soft") return <SoftPreview banner={storefrontData?.banner} />
+  if (variant === "market") return <MarketPreview banner={storefrontData?.banner} />
   if (variant === "editorial") return <MultiDesignPreview storefrontData={storefrontData} />
-  return <StudioPreview />
+  return <StudioPreview banner={storefrontData?.banner} />
 }

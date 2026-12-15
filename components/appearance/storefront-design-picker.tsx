@@ -31,9 +31,11 @@ export function previewUrl(id: AppleVariationId) {
 export function StorefrontDesignPicker({
   selected,
   onSelect,
+  onPublished,
 }: {
   selected: AppleVariationId | null
   onSelect: (id: AppleVariationId) => void
+  onPublished?: (id: AppleVariationId) => void
 }) {
   const { design: active, checkoutDesign: activeCheckout, loading, error, saveTemplates } = useStorefrontDesign()
   const [selectedCheckout, setSelectedCheckout] = useState<AppleVariationId | null>(null)
@@ -48,6 +50,7 @@ export function StorefrontDesignPicker({
     setSaved(false)
     try {
       await saveTemplates(current, currentCheckout)
+      onPublished?.(current)
       setSaved(true)
     } catch {
       // error text comes from the hook

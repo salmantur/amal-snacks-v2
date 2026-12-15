@@ -54,3 +54,20 @@ describe("featured product", () => {
     }
   )
 })
+
+it.each(["hero", "hero-bar", "hero-full", "hero-full-bar", "story", "atelier"] as const)(
+  "honors explicit image, text and hidden modes despite stale product flags in %s", id => {
+    const theme = getAppleVariationTheme(id)
+    const saved = { ...config, mode: "image" as const, hide_photo: true, full_design_mode: true,
+      image_url: "/chosen.webp", promo_url: "/stale.webp", href: "/catering", text_color: "#1A1718", alignment: "end" as const }
+    const { rerender, container } = render(<FeaturedBanner theme={theme} config={saved} />)
+    expect(screen.getByRole("img")).toHaveAttribute("src", saved.image_url)
+    expect(screen.getByRole("link")).toHaveAttribute("href", saved.href)
+    expect(container.firstChild).toHaveStyle({ textAlign: "end", color: "#1A1718" })
+    rerender(<FeaturedBanner theme={theme} item={item} config={{ ...saved, mode: "text" }} />)
+    expect(screen.queryByRole("img")).toBeNull()
+    expect(screen.queryByText("35")).toBeNull()
+    rerender(<FeaturedBanner theme={theme} item={item} config={{ ...saved, mode: "hidden" }} />)
+    expect(container).toBeEmptyDOMElement()
+  }
+)

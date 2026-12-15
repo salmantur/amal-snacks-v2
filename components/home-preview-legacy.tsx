@@ -1,5 +1,7 @@
 "use client"
 
+import { HeroBanner } from "./hero-banner"
+import type { BannerConfig } from "@/lib/banner"
 import Image from "next/image"
 import { Heart, Home, Menu, Plus, Search, ShoppingBag, SlidersHorizontal, Sparkles, User } from "lucide-react"
 import { useMemo, useState, type ReactNode } from "react"
@@ -68,7 +70,7 @@ function BottomNav({ accentClassName }: { accentClassName: string }) {
   )
 }
 
-export function StudioPreview() {
+export function StudioPreview({ banner }: { banner?: BannerConfig }) {
   const { menuItems, isLoading } = useMenu()
   const { categories } = useCategories()
   const { addItem, totalItems, totalPrice } = useCart()
@@ -114,6 +116,7 @@ export function StudioPreview() {
         </div>
       </header>
 
+      {banner?.mode ? <HeroBanner config={banner} /> : (
       <section className="mb-6 overflow-hidden rounded-[2.2rem] bg-[#d9c0a8] shadow-[0_20px_40px_rgba(111,89,72,0.16)]">
         <div className="grid grid-cols-[1fr_1.2fr] items-stretch">
           <div className="flex flex-col justify-between p-5 text-[#402c20]">
@@ -135,6 +138,7 @@ export function StudioPreview() {
           </div>
         </div>
       </section>
+      )}
 
       <section className="mb-6 overflow-x-auto pb-1">
         <div className="flex gap-3">
@@ -201,7 +205,7 @@ export function StudioPreview() {
   )
 }
 
-export function SoftPreview() {
+export function SoftPreview({ banner }: { banner?: BannerConfig }) {
   const { menuItems, isLoading } = useMenu()
   const { categories } = useCategories()
   const { addItem, totalItems, totalPrice } = useCart()
@@ -241,6 +245,7 @@ export function SoftPreview() {
         </div>
       </header>
 
+      {banner?.mode ? <HeroBanner config={banner} /> : (
       <section className="mb-8 overflow-hidden rounded-[2.4rem] bg-[linear-gradient(135deg,#e6edff_0%,#f6f8ff_45%,#fff1e8_100%)] p-5 shadow-[0_18px_44px_rgba(31,42,68,0.08)]">
         <div className="flex items-center gap-4">
           <div className="w-[42%] shrink-0">
@@ -258,6 +263,7 @@ export function SoftPreview() {
           </div>
         </div>
       </section>
+      )}
 
       <section className="mb-8 overflow-x-auto pb-1">
         <div className="flex gap-3">
@@ -330,7 +336,7 @@ export function SoftPreview() {
   )
 }
 
-export function MarketPreview() {
+export function MarketPreview({ banner }: { banner?: BannerConfig }) {
   const { menuItems, isLoading } = useMenu()
   const { categories } = useCategories()
   const { addItem, totalItems, totalPrice } = useCart()
@@ -365,6 +371,7 @@ export function MarketPreview() {
       </header>
 
       <section className="mb-6 grid gap-4">
+      {banner?.mode ? <HeroBanner config={banner} /> : (
         <div className="overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,#d9ead8_0%,#f5efe2_100%)] p-5 shadow-[0_16px_36px_rgba(47,74,58,0.1)]">
           <div className="flex items-center gap-4">
             <div className="flex-1 text-right">
@@ -377,6 +384,7 @@ export function MarketPreview() {
             </div>
           </div>
         </div>
+      )}
 
         {spotlightItem ? (
           <div className="flex items-center gap-4 rounded-[2rem] bg-white p-4 shadow-[0_14px_32px_rgba(47,74,58,0.07)]">

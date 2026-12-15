@@ -1,4 +1,8 @@
 export interface BannerConfig {
+  mode?: BannerMode
+  href?: string
+  text_color?: string
+  alignment?: "start" | "center" | "end"
   badge: string
   title: string
   subtitle: string
@@ -93,7 +97,7 @@ export function normalizeStore(raw: unknown): BannerStore {
   const maybe = raw as Partial<BannerStore & BannerConfig>
 
   // Legacy mode: directly saved BannerConfig
-  if ("title" in maybe && "bg_from" in maybe) {
+  if ("mode" in maybe || ("title" in maybe && "bg_from" in maybe)) {
     const legacyConfig = normalizeConfig(maybe as Partial<BannerConfig>)
     return {
       ...DEFAULT_STORE,
@@ -155,6 +159,8 @@ export function activeBanner(raw: unknown) {
 }
 
 export function bannerPhoto(config: BannerConfig, image: string) {
+  if (config.mode === "image") return config.image_url || ""
+  if (config.mode && config.mode !== "product") return ""
   return config.hide_photo ? "" : config.promo_url || image
 }
 
@@ -165,4 +171,53 @@ export function cropStyle(config: BannerConfig) {
     transformOrigin: position,
     transform: `scale(${Math.max(100, config.image_scale) / 100})`,
   }
+}
+
+export const bannerModes = {
+  text: "بانر نصي بدون صورة",
+  image: "بانر مع صورة مخصصة",
+  product: "عرض منتج مميز",
+  hidden: "إخفاء البانر بالكامل",
+}
+export type BannerMode = keyof typeof bannerModes
+
+// Only the legacy adapter interprets the old competing fields.
+export function editableBanner(c: BannerConfig): BannerConfig {
+  if (c.mode) return c
+  const design = c.full_design_mode && c.full_design_url
+  const product = !design && Boolean(c.featured_product_id)
+  return {
+    ...c,
+    mode: product ? "product" : design || c.image_url || (c.promo_url && !c.hide_photo) ? "image" : "text",
+    image_url: design || c.image_url || (!product && c.promo_url) || null,
+    headline: product ? c.headline ?? "" : design ? "" : c.title,
+    subtitle: product ? c.product_subtitle ?? "" : !design && c.show_subtitle ? c.subtitle : "",
+    cta: product ? c.cta || "عرض المنتج" : "",
+    alignment: "center",
+  }
+}
+
+export function destination(value?: string) {
+  const url = value?.trim()
+  if (!url || /[\\\s]/.test(url)) return
+  if (/^\/(?!\/)/.test(url) || /^#.+/.test(url)) return url
+  if (/^https:\/\//i.test(url) && URL.canParse(url)) return url
+}
+
+export function bannerError(c: BannerConfig, hasProduct: boolean) {
+  if (c.mode === "hidden") return ""
+  if (c.mode === "product" && !hasProduct) return "اختر منتجًا متاحًا من القائمة."
+  if (c.mode === "text" && !c.headline?.trim()) return "أدخل عنوان البانر."
+  if (c.mode === "image" && !c.image_url) return "ارفع صورة للبانر قبل الحفظ."
+  if (c.href?.trim() && !c.cta?.trim()) return "أدخل نص الزر أو احذف الرابط."
+  if ((c.href?.trim() || (c.cta?.trim() && c.mode !== "product")) && !destination(c.href))
+    return "أدخل رابطًا يبدأ بـ / أو https://"
+  return ""
+}
+
+// A pristine legacy record meant "use the template hero", including after
+// saving the very first draft. Explicit modes always take precedence.
+export function hasCustomBanner(c: BannerConfig) {
+  return Boolean(c.mode || c.featured_product_id || c.image_url || c.full_design_mode ||
+    (c.promo_url && !c.hide_photo) || c.title !== DEFAULT_BANNER.title || c.subtitle !== DEFAULT_BANNER.subtitle)
 }

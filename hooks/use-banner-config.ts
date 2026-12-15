@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 
-import { requireStaff } from "@/lib/admin-photo"
+import { saveBanner } from "@/lib/save-banner"
 import { BANNER_KEY as KEY, DEFAULT_STORE, isNowInSchedule, normalizeConfig, normalizeStore, uid,
   type BannerConfig, type BannerStore, type BannerVersion, type BannerVersionKind } from "@/lib/banner"
 export { DEFAULT_BANNER, type BannerConfig, type BannerVersion, type BannerVersionKind, type BannerSchedule } from "@/lib/banner"
@@ -22,10 +22,9 @@ export function useBannerConfig() {
   }, [store])
 
   async function persist(nextStore: BannerStore) {
-    const staff = await requireStaff()
-    const { error } = await staff.from(TABLE).upsert({ key: KEY, value: nextStore }, { onConflict: "key" }).select("key").single()
-    if (error) throw error
-    setStore(nextStore)
+    if (loading || loadError) throw new Error("تعذر تحميل البانر")
+    const persisted = await saveBanner(nextStore, nextStore.published !== store.published || nextStore.schedule !== store.schedule)
+    setStore(persisted)
   }
 
   function addHistory(base: BannerStore, kind: BannerVersionKind, cfg: BannerConfig): BannerStore {
@@ -39,14 +38,19 @@ export function useBannerConfig() {
   }
 
   useEffect(() => {
+    let cancelled = false
     async function load() {
       const { data, error } = await supabase.from(TABLE).select("value").eq("key", KEY).maybeSingle()
+      if (cancelled) return
       setLoadError(Boolean(error))
       const parsed = normalizeStore(data?.value)
       setStore(parsed)
       setLoading(false)
     }
-    load()
+    load().catch(() => {
+      if (!cancelled) { setLoadError(true); setLoading(false) }
+    })
+    return () => { cancelled = true }
   }, [supabase])
 
   async function saveDraft(draftConfig: BannerConfig) {
@@ -60,6 +64,7 @@ export function useBannerConfig() {
     const nextBase: BannerStore = {
       ...store,
       published: normalized,
+      schedule: { ...store.schedule, enabled: false },
       draft: normalized,
     }
     const next = addHistory(nextBase, "published", normalized)

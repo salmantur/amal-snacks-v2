@@ -4,9 +4,25 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import { CalendarClock, Check, Clock3, Eye, EyeOff, History, ImageIcon, RotateCcw, Upload, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { createClient } from "@/lib/supabase/client"
+import { uploadPhoto } from "@/lib/admin-photo"
+import { bannerPhoto } from "@/lib/banner"
+import { FeaturedBanner } from "@/components/featured-banner"
+import { getAppleVariationTheme, type AppleVariationId } from "@/components/home-apple-variations"
 import { useBannerConfig, DEFAULT_BANNER, type BannerConfig } from "@/hooks/use-banner-config"
-import { useMenu } from "@/hooks/use-menu"
+import useSWR from "swr"
+import { fetchMenuItems } from "@/lib/fetch-menu"
+import { decodeMenuItems } from "@/lib/text"
+import { createClient } from "@/lib/supabase/client"
+
+// A product saved moments ago can still be absent from the cached public menu.
+function useBannerMenu() {
+  const { data, error } = useSWR("admin-banner-menu", async () => {
+    const menu = await fetchMenuItems(createClient())
+    if (menu.error) throw new Error(menu.error)
+    return decodeMenuItems(menu.data)
+  })
+  return { menuItems: data ?? [], error }
+}
 
 const PRESET_GRADIENTS = [
   { label: "وردي", from: "#fce4ec", to: "#f8bbd0" },
@@ -63,37 +79,35 @@ function fromInputDateTime(value: string): string {
   return new Date(value).toISOString()
 }
 
-async function optimizeImage(file: File, maxWidth: number, quality = 0.82): Promise<File> {
-  const bitmap = await createImageBitmap(file)
-  const ratio = Math.min(1, maxWidth / bitmap.width)
-  const width = Math.max(1, Math.round(bitmap.width * ratio))
-  const height = Math.max(1, Math.round(bitmap.height * ratio))
-
-  const canvas = document.createElement("canvas")
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext("2d")
-  if (!ctx) return file
-
-  ctx.drawImage(bitmap, 0, 0, width, height)
-  bitmap.close()
-
-  const webpBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality))
-  if (!webpBlob) return file
-
-  return new File([webpBlob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, {
-    type: "image/webp",
-    lastModified: Date.now(),
-  })
-}
-
 export function BannerPreview({
   mode,
+  design = "hero",
   config,
 }: {
+  design?: AppleVariationId
   mode: "mobile" | "desktop"
   config: BannerConfig
 }) {
+  const { menuItems } = useBannerMenu()
+  const product = menuItems.find(item => item.id === config.featured_product_id)
+  const frame = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    if (!frame.current) return
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(frame.current)
+    return () => observer.disconnect()
+  }, [product?.id, config.full_design_mode])
+  if (product && !config.full_design_mode) {
+    const target = mode === "mobile" ? 390 : 1280
+    return (
+      <div ref={frame} className="overflow-hidden rounded-xl border border-admin-border-soft">
+        <div className="mx-auto" style={{ width: target, zoom: Math.min(1, width / target) || 1 }}>
+          <FeaturedBanner item={product} config={config} theme={getAppleVariationTheme(design)} preview={mode} />
+        </div>
+      </div>
+    )
+  }
   const isMobile = mode === "mobile"
   const frameClass = isMobile ? "w-[290px] h-[520px]" : "w-full h-[280px]"
   const bannerHeight = isMobile ? "h-[170px]" : "h-[220px]"
@@ -124,7 +138,7 @@ export function BannerPreview({
           <div className="absolute inset-x-4 top-4 h-8 border border-dashed border-white/70 rounded-lg pointer-events-none" />
           <div className="absolute inset-x-4 bottom-4 h-10 border border-dashed border-white/70 rounded-lg pointer-events-none" />
 
-          <div className="relative z-10 p-5 text-right" dir="rtl">
+          <div className="relative z-10 p-5 text-start" dir="rtl">
             {config.show_badge && config.badge ? (
               <span className="inline-block text-xs px-3 py-1 rounded-full bg-white/70 text-admin-ink font-medium">{config.badge}</span>
             ) : null}
@@ -139,10 +153,10 @@ export function BannerPreview({
   )
 }
 
-export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: BannerConfig) => void } = {}) {
-  const { menuItems } = useMenu()
+export function HeroBannerEditor({ design, onDraftChange }: { design?: AppleVariationId; onDraftChange?: (config: BannerConfig) => void } = {}) {
+  const { menuItems, error: menuError } = useBannerMenu()
   const {
-    loading,
+    loading, loadError,
     draft: storedDraft,
     published,
     schedule,
@@ -155,15 +169,12 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
   } = useBannerConfig()
 
   const [draft, setDraft] = useState<BannerConfig | null>(null)
-  const [savingDraft, setSavingDraft] = useState(false)
-  const [publishing, setPublishing] = useState(false)
-  const [scheduling, setScheduling] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState("")
+  const [mode, setMode] = useState<"mobile" | "desktop">("mobile")
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
   const [scheduleStart, setScheduleStart] = useState("")
   const [scheduleEnd, setScheduleEnd] = useState("")
-  const [uploadingBg, setUploadingBg] = useState(false)
-  const [uploadingDesign, setUploadingDesign] = useState(false)
-
   const bgInputRef = useRef<HTMLInputElement>(null)
   const designInputRef = useRef<HTMLInputElement>(null)
 
@@ -185,6 +196,7 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
   }, [schedule])
 
   function update(patch: Partial<BannerConfig>) {
+    setFailure("")
     setDraft({ ...current, ...patch })
     setSavedNotice(null)
   }
@@ -193,93 +205,52 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
     update(preset)
   }
 
-  async function uploadToSupabase(file: File, prefix: string) {
-    const supabase = createClient()
-    const ext = file.name.split(".").pop() || "webp"
-    const filename = `${prefix}_${Date.now()}.${ext}`
+  const product = menuItems.find(item => item.id === current.featured_product_id)
+  const missing = Boolean(current.featured_product_id && !product)
+  const hasPhoto = product && bannerPhoto(current, product.image)
 
-    let uploadData: { path: string } | null = null
-    let bucket = "Menu"
-
-    const first = await supabase.storage.from("Menu").upload(filename, file, {
-      upsert: true,
-      cacheControl: "31536000",
-      contentType: file.type || "image/webp",
-    })
-
-    if (first.error) {
-      const second = await supabase.storage.from("app-assets").upload(filename, file, {
-        upsert: true,
-        cacheControl: "31536000",
-        contentType: file.type || "image/webp",
-      })
-      if (!second.error && second.data) {
-        uploadData = second.data
-        bucket = "app-assets"
-      }
-    } else if (first.data) {
-      uploadData = first.data
+  async function run(action: () => Promise<void>, notice: string, reset = false) {
+    setBusy(true)
+    setFailure("")
+    setSavedNotice(null)
+    try {
+      await action()
+      if (reset) setDraft(null)
+      setSavedNotice(notice)
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : "تعذر الحفظ. تحقق من الاتصال وصلاحيات الحساب.")
+    } finally {
+      setBusy(false)
     }
-
-    if (!uploadData) return null
-    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(uploadData.path)
-    return urlData.publicUrl
   }
 
-  async function onUploadBackground(e: React.ChangeEvent<HTMLInputElement>) {
+  function upload(e: React.ChangeEvent<HTMLInputElement>, kind: "bg" | "design" | "promo") {
     const file = e.target.files?.[0]
-    if (!file) return
-    setUploadingBg(true)
-    const optimized = await optimizeImage(file, 1800, 0.82)
-    const url = await uploadToSupabase(optimized, "banner_bg")
-    if (url) update({ image_url: url })
-    setUploadingBg(false)
     e.target.value = ""
-  }
-
-  async function onUploadDesign(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
     if (!file) return
-    setUploadingDesign(true)
-    const optimized = await optimizeImage(file, 2200, 0.86)
-    const url = await uploadToSupabase(optimized, "banner_design")
-    if (url) update({ full_design_url: url, full_design_mode: true })
-    setUploadingDesign(false)
-    e.target.value = ""
+    void run(async () => {
+      const url = await uploadPhoto(file, "banner_" + kind, kind === "design" ? 2200 : 1800)
+      if (kind === "promo") update({ promo_url: url, hide_photo: false })
+      else if (kind === "design") update({ full_design_url: url, full_design_mode: true })
+      else update({ image_url: url })
+    }, "تم رفع الصورة، احفظ التغييرات أو انشرها")
   }
 
-  async function onSaveDraft() {
-    setSavingDraft(true)
-    await saveDraft(current)
-    setDraft(null)
-    setSavingDraft(false)
-    setSavedNotice("تم حفظ المسودة")
-    setTimeout(() => setSavedNotice(null), 2000)
+  function onSchedule() {
+    const start = scheduleStart || toInputDateTime(schedule.start_at)
+    const end = scheduleEnd || toInputDateTime(schedule.end_at)
+    if (!start || !end || end <= start) {
+      setFailure("اختر بداية ونهاية صحيحتين للجدولة")
+      return
+    }
+    void run(() => scheduleDraft(fromInputDateTime(start), fromInputDateTime(end), current), "تمت الجدولة")
   }
 
-  async function onPublish() {
-    setPublishing(true)
-    await publishDraft(current)
-    setDraft(null)
-    setPublishing(false)
-    setSavedNotice("تم النشر")
-    setTimeout(() => setSavedNotice(null), 2000)
-  }
-
-  async function onSchedule() {
-    if (!scheduleStart || !scheduleEnd) return
-    setScheduling(true)
-    await scheduleDraft(fromInputDateTime(scheduleStart), fromInputDateTime(scheduleEnd), current)
-    setDraft(null)
-    setScheduling(false)
-    setSavedNotice("تمت الجدولة")
-    setTimeout(() => setSavedNotice(null), 2000)
-  }
-
+  if (loadError) return <p role="alert">تعذر تحميل البانر. أعد تحميل الصفحة قبل التعديل.</p>
   if (loading) return <div className="h-40 bg-admin-bg rounded-2xl animate-pulse" />
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <fieldset disabled={busy} className="min-w-0 space-y-6" dir="rtl">
       <section className="rounded-2xl border border-admin-border-soft bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
           <p className="text-sm font-bold text-admin-ink">حالة البانر</p>
@@ -288,12 +259,73 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-          <p className="bg-admin-bg rounded-xl px-3 py-2">الحالي المنشور: <span className="font-semibold">{published.title}</span></p>
+          <p className="bg-admin-bg rounded-xl px-3 py-2">الحالي المنشور: <span className="font-semibold">{published.headline || menuItems.find(item => item.id === published.featured_product_id)?.name || published.title}</span></p>
           <p className="bg-admin-bg rounded-xl px-3 py-2">الجدولة: <span className="font-semibold">{scheduleStatus}</span></p>
         </div>
         {savedNotice ? <p className="text-sm text-emerald-700 font-semibold">{savedNotice}</p> : null}
       </section>
 
+      <section className="space-y-3 rounded-2xl border border-admin-border-soft bg-white p-4">
+        <h2 className="font-bold text-admin-ink">إدارة البانر الرئيسي</h2>
+        {menuError && <p role="alert">تعذر تحميل المنتجات. ستتم إعادة المحاولة تلقائيًا.</p>}
+        <select aria-label="المنتج المميز" className="min-h-11 w-full rounded-xl bg-admin-bg px-3 text-base"
+          value={current.featured_product_id || ""}
+          onChange={e => update({
+            featured_product_id: e.target.value || null, full_design_mode: false,
+            promo_url: null, headline: "", product_subtitle: "", hide_photo: false, show_price: false,
+            image_position_x: 50, image_position_y: 50, image_scale: 100,
+          })}>
+          <option value="">بدون منتج مميز</option>
+          {missing && <option value={current.featured_product_id!}>المنتج غير متوفر</option>}
+          {menuItems.map(item => <option key={item.id} value={item.id}>{item.name} · {item.price} ر.س{item.inStock === false ? " (نفد)" : ""}</option>)}
+        </select>
+        {product ? (
+          <>
+            {(["headline", "product_subtitle", "cta"] as const).map(key => (
+              <label key={key} className="block text-sm font-medium">
+                {{ headline: "العنوان", product_subtitle: "العنوان الفرعي", cta: "نص الزر" }[key]}
+                <input className="mt-1 min-h-11 w-full rounded-xl bg-admin-bg px-3 text-base"
+                  maxLength={key === "cta" ? 32 : 100}
+                  placeholder={key === "headline" ? product.name : key === "cta" ? "عرض المنتج" : "اختياري"}
+                  value={current[key] ?? ""} onChange={e => update({ [key]: e.target.value })} />
+              </label>
+            ))}
+            <div className="flex flex-wrap gap-3">
+              <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={current.show_price !== false}
+                onChange={e => update({ show_price: e.target.checked })} /> عرض السعر</label>
+              <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={!current.hide_photo}
+                onChange={e => update({ hide_photo: !e.target.checked })} /> عرض الصورة</label>
+            </div>
+            <label className="block cursor-pointer rounded-xl border border-dashed border-admin-border p-3 text-center">
+              رفع صورة ترويجية
+              <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e => upload(e, "promo")} />
+            </label>
+            {current.promo_url && <button type="button" className="min-h-11" onClick={() => update({ promo_url: null, hide_photo: false })}>استخدام صورة المنتج</button>}
+            {hasPhoto ? (["image_position_x", "image_position_y", "image_scale"] as const).map(key => (
+              <label key={key} className="block text-sm">
+                {{ image_position_x: "الموضع الأفقي", image_position_y: "الموضع الرأسي", image_scale: "التكبير" }[key]} · {current[key]}%
+                <input type="range" dir="ltr" className="block h-11 w-full" min={key === "image_scale" ? 100 : 0}
+                  max={key === "image_scale" ? 250 : 100} value={current[key]} onChange={e => update({ [key]: Number(e.target.value) })} />
+              </label>
+            )) : !current.hide_photo && <p>لا توجد صورة للمنتج. سيظهر البانر بدون صورة.</p>}
+            <div className="flex gap-2">
+              {(["mobile", "desktop"] as const).map(device => (
+                <button key={device} type="button" aria-pressed={mode === device} onClick={() => setMode(device)}
+                  className="min-h-11 flex-1 rounded-xl bg-admin-bg aria-pressed:ring-2 aria-pressed:ring-admin-ink">
+                  {device === "mobile" ? "الجوال" : "الكمبيوتر"}
+                </button>
+              ))}
+            </div>
+            <BannerPreview config={current} mode={mode} design={design} />
+            <button type="button" className="min-h-11 text-red-700"
+              onClick={() => update({ featured_product_id: null, promo_url: null, headline: "", product_subtitle: "" })}>
+              إزالة المنتج المميز
+            </button>
+          </>
+        ) : <p className="text-sm text-admin-muted">عند النشر بدون منتج يعود المتجر إلى البانر التلقائي. إعدادات التصميم أدناه تخص الواجهة الكلاسيكية.</p>}
+        {schedule.enabled && <p>الجدول المفعّل له الأولوية خلال فترة العرض.</p>}
+      </section>
+      {!current.featured_product_id && <>
       <section className="rounded-2xl border border-admin-border-soft bg-white p-4 space-y-3">
         <p className="text-sm font-bold text-admin-ink">قوالب جاهزة</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -385,9 +417,9 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
           type="button"
           onClick={() => bgInputRef.current?.click()}
           className="w-full rounded-xl border-2 border-dashed border-admin-border-soft p-4 text-sm font-medium hover:border-primary/40"
-          disabled={uploadingBg}
+          disabled={busy}
         >
-          {uploadingBg ? "جاري التحسين والرفع..." : "رفع صورة خلفية (يتم تحسينها تلقائيًا WebP)"}
+          {busy ? "جاري التحسين والرفع..." : "رفع صورة خلفية (يتم تحسينها تلقائيًا WebP)"}
         </button>
         {current.image_url ? (
           <div className="space-y-3">
@@ -462,7 +494,7 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
             </button>
           </div>
         ) : null}
-        <input ref={bgInputRef} type="file" accept="image/*" onChange={onUploadBackground} className="hidden" />
+        <input ref={bgInputRef} type="file" accept="image/*" onChange={e => upload(e, "bg")} className="hidden" />
       </section>
 
       <section className="rounded-2xl border border-admin-border-soft bg-white p-4 space-y-3">
@@ -471,9 +503,9 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
           type="button"
           onClick={() => designInputRef.current?.click()}
           className="w-full rounded-xl border-2 border-dashed border-admin-border-soft p-4 text-sm font-medium hover:border-primary/40"
-          disabled={uploadingDesign}
+          disabled={busy}
         >
-          {uploadingDesign ? "جاري التحسين والرفع..." : "رفع تصميم كامل (1200×480) مع تحسين تلقائي"}
+          {busy ? "جاري التحسين والرفع..." : "رفع تصميم كامل (1200×480) مع تحسين تلقائي"}
         </button>
         <div className="flex gap-2">
           <button
@@ -493,33 +525,10 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
             </button>
           ) : null}
         </div>
-        <input ref={designInputRef} type="file" accept="image/*" onChange={onUploadDesign} className="hidden" />
+        <input ref={designInputRef} type="file" accept="image/*" onChange={e => upload(e, "design")} className="hidden" />
       </section>
 
-      <section className="rounded-2xl border border-admin-border-soft bg-white p-4 space-y-3">
-        <p className="text-sm font-bold text-admin-ink">منتج مميز في البانر</p>
-        <select
-          value={current.featured_product_id || ""}
-          onChange={(e) => update({ featured_product_id: e.target.value || null })}
-          className="w-full rounded-xl bg-admin-bg px-4 py-3 text-sm"
-        >
-          <option value="">بدون منتج مميز</option>
-          {menuItems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}{item.nameEn ? ` - ${item.nameEn}` : ""}
-            </option>
-          ))}
-        </select>
-        {current.featured_product_id ? (
-          <input
-            value={current.featured_product_label}
-            onChange={(e) => update({ featured_product_label: e.target.value })}
-            placeholder="نص الشارة للمنتج المميز"
-            className="w-full rounded-xl bg-admin-bg px-4 py-3 text-sm"
-          />
-        ) : null}
-      </section>
-
+      </>}
       <section className="rounded-2xl border border-admin-border-soft bg-white p-4 space-y-3">
         <div className="flex items-center gap-2 text-admin-ink">
           <CalendarClock className="h-4 w-4" />
@@ -532,7 +541,7 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
               type="datetime-local"
               value={scheduleStart || toInputDateTime(schedule.start_at)}
               onChange={(e) => setScheduleStart(e.target.value)}
-              className="w-full mt-1 rounded-xl bg-admin-bg px-3 py-2 text-sm"
+              className="min-h-11 w-full mt-1 rounded-xl bg-admin-bg px-3 py-2 text-base"
             />
           </label>
           <label className="text-xs text-admin-muted-2">
@@ -541,7 +550,7 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
               type="datetime-local"
               value={scheduleEnd || toInputDateTime(schedule.end_at)}
               onChange={(e) => setScheduleEnd(e.target.value)}
-              className="w-full mt-1 rounded-xl bg-admin-bg px-3 py-2 text-sm"
+              className="min-h-11 w-full mt-1 rounded-xl bg-admin-bg px-3 py-2 text-base"
             />
           </label>
         </div>
@@ -549,14 +558,14 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
           <button
             type="button"
             onClick={onSchedule}
-            disabled={scheduling}
+            disabled={missing}
             className="flex-1 rounded-xl bg-indigo-600 text-white py-2.5 text-sm font-bold disabled:opacity-50"
           >
-            {scheduling ? "جاري الجدولة..." : "جدولة المسودة"}
+            {busy ? "جاري الجدولة..." : "جدولة المسودة"}
           </button>
           <button
             type="button"
-            onClick={() => clearSchedule()}
+            onClick={() => run(clearSchedule, "تم إلغاء الجدولة")}
             className="rounded-xl bg-admin-bg text-admin-muted px-3 py-2.5 text-sm font-medium"
           >
             إلغاء الجدولة
@@ -574,7 +583,7 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
           {history.map((item) => (
             <div key={item.id} className="rounded-xl border border-admin-border-soft px-3 py-2 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-semibold truncate">{item.config.title || "بدون عنوان"}</p>
+                <p className="text-sm font-semibold truncate">{item.config.headline || menuItems.find(product => product.id === item.config.featured_product_id)?.name || item.config.title || "بدون عنوان"}</p>
                 <p className="text-xs text-admin-muted-2 inline-flex items-center gap-1">
                   <Clock3 className="h-3 w-3" />
                   {new Date(item.saved_at).toLocaleString("ar-SA")} · {item.kind}
@@ -582,7 +591,7 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
               </div>
               <button
                 type="button"
-                onClick={() => restoreVersionToDraft(item.id)}
+                onClick={() => run(() => restoreVersionToDraft(item.id), "تم الاسترجاع", true)}
                 className="text-xs rounded-lg bg-admin-bg px-2 py-1 font-medium"
               >
                 استرجاع للمسودة
@@ -592,37 +601,40 @@ export function HeroBannerEditor({ onDraftChange }: { onDraftChange?: (config: B
         </div>
       </section>
 
-      <section className="flex gap-2">
+      <section className="grid grid-cols-2 gap-2 sm:flex">
         <button
           type="button"
           onClick={() => {
             setDraft(DEFAULT_BANNER)
             setSavedNotice(null)
           }}
-          className="rounded-xl bg-admin-bg text-admin-muted px-4 py-3 text-sm font-medium inline-flex items-center gap-1"
+          className="col-span-2 justify-center rounded-xl bg-admin-bg text-admin-muted px-4 py-3 text-sm font-medium inline-flex items-center gap-1"
         >
           <RotateCcw className="h-4 w-4" />
           إعادة تعيين
         </button>
         <button
           type="button"
-          onClick={onSaveDraft}
-          disabled={savingDraft}
+          onClick={() => run(() => saveDraft(current), "تم حفظ المسودة", true)}
+          disabled={busy}
           className="flex-1 rounded-xl border border-admin-border bg-white py-3 text-sm font-bold text-admin-ink disabled:opacity-50 inline-flex items-center justify-center gap-2"
         >
-          {savingDraft ? <Upload className="h-4 w-4 animate-pulse" /> : <Check className="h-4 w-4" />}
+          {busy ? <Upload className="h-4 w-4 animate-pulse" /> : <Check className="h-4 w-4" />}
           حفظ كمسودة
         </button>
         <button
           type="button"
-          onClick={onPublish}
-          disabled={publishing}
+          onClick={() => run(() => publishDraft(current), "تم النشر", true)}
+          disabled={missing}
           className="flex-1 rounded-xl bg-admin-ink text-white py-3 text-sm font-bold disabled:opacity-50 inline-flex items-center justify-center gap-2"
         >
-          {publishing ? <Upload className="h-4 w-4 animate-pulse" /> : <ImageIcon className="h-4 w-4" />}
+          {busy ? <Upload className="h-4 w-4 animate-pulse" /> : <ImageIcon className="h-4 w-4" />}
           نشر الآن
         </button>
       </section>
-    </div>
+      {busy && <p role="status">جارٍ تنفيذ الطلب…</p>}
+      {failure && <p role="alert" className="text-red-700">{failure}</p>}
+      {savedNotice && <p role="status" className="text-emerald-700">{savedNotice}</p>}
+    </fieldset>
   )
 }

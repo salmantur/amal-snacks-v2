@@ -1,11 +1,11 @@
-import { createClient } from "@supabase/supabase-js"
+import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { MenuItem } from "@/components/cart-provider"
 import { getSupabaseConfig } from "@/lib/supabase/config"
 
-export async function fetchMenuItems(): Promise<{ data: MenuItem[]; error: string | null }> {
+export async function fetchMenuItems(client?: SupabaseClient): Promise<{ data: MenuItem[]; error: string | null }> {
   try {
     const { url, publishableKey } = getSupabaseConfig()
-    const supabase = createClient(url, publishableKey)
+    const supabase = client ?? createClient(url, publishableKey)
 
     const { data, error } = await supabase.from("menu").select("*")
 

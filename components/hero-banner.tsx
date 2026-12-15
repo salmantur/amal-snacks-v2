@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { ShoppingBag, Sparkles } from "lucide-react"
 import { useBannerConfig } from "@/hooks/use-banner-config"
 import { useMenu } from "@/hooks/use-menu"
-import { useCart } from "@/components/cart-provider"
+import { bannerPhoto, cropStyle } from "@/lib/banner"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { trackStorefrontEvent } from "@/lib/storefront-events"
 import { isTraySizeVariantItem } from "@/lib/tray-configurator"
@@ -21,9 +21,7 @@ export function HeroBanner() {
   const router = useRouter()
   const { config, loading } = useBannerConfig()
   const { menuItems } = useMenu()
-  const { addItem } = useCart()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [added, setAdded] = useState(false)
 
   const featuredProduct = config.featured_product_id
     ? menuItems.find((m) => m.id === config.featured_product_id) || null
@@ -38,13 +36,6 @@ export function HeroBanner() {
     }
     setDrawerOpen(true)
   }
-
-  const featuredNeedsConfiguration = Boolean(
-    featuredProduct &&
-      (featuredProduct.category === "trays" ||
-        featuredProduct.category === "eid" ||
-        (featuredProduct.ingredients?.length ?? 0) > 0),
-  )
 
   if (loading) {
     return (
@@ -76,6 +67,7 @@ export function HeroBanner() {
   }
 
   if (featuredProduct) {
+    const photo = bannerPhoto(config, featuredProduct.image)
     return (
       <>
         <div
@@ -86,61 +78,43 @@ export function HeroBanner() {
         >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.22),transparent_38%)]" />
           <div className="relative flex min-h-[180px] items-stretch">
-            <div className="flex flex-1 flex-col justify-between p-5 sm:p-6" dir="rtl">
+            <div className="flex min-w-0 flex-1 flex-col justify-between p-5 sm:p-6" dir="rtl">
               <span className="self-start rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-foreground backdrop-blur-sm">
                 {config.featured_product_label || "جديد"}
               </span>
 
               <div className="mt-3">
                 <h2 className="line-clamp-2 text-xl font-black leading-tight text-foreground">
-                  {featuredProduct.name}
+                  {config.headline || featuredProduct.name}
                 </h2>
-                {featuredProduct.nameEn ? (
+                {(config.product_subtitle ?? featuredProduct.nameEn) ? (
                   <p className="mt-0.5 text-xs text-foreground/60">
-                    {featuredProduct.nameEn}
+                    {(config.product_subtitle ?? featuredProduct.nameEn)}
                   </p>
                 ) : null}
-                <p className="mt-1 text-lg font-black text-foreground/80">
+                {config.show_price !== false && <p className="mt-1 text-lg font-black text-foreground/80">
                   <PriceWithRiyalLogo value={featuredProduct.price} />
-                </p>
+                </p>}
               </div>
 
               <button
                 type="button"
                 onClick={() => {
-                  if (featuredNeedsConfiguration) {
-                    trackStorefrontEvent("hero_feature_opened", {
-                      productId: featuredProduct.id,
-                      category: featuredProduct.category,
-                      mode: "configured",
-                    })
-                    openFeaturedProduct()
-                    return
-                  }
-
-                  addItem(featuredProduct, 1)
-                  trackStorefrontEvent("hero_quick_add", {
+                  trackStorefrontEvent("hero_feature_opened", {
                     productId: featuredProduct.id,
                     category: featuredProduct.category,
-                    quantity: 1,
+                    mode: "details",
                   })
-                  setAdded(true)
-                  window.setTimeout(() => setAdded(false), 1500)
+                  openFeaturedProduct()
                 }}
-                className="mt-4 flex h-11 self-start items-center gap-2 rounded-full bg-foreground px-4 text-sm font-bold text-background shadow-lg transition-all active:scale-95"
+                className="mt-4 flex min-h-11 self-start items-center gap-2 rounded-full bg-foreground px-4 text-sm font-bold text-background shadow-lg"
               >
-                {added ? (
-                  <>تمت الإضافة للسلة</>
-                ) : (
-                  <>
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    {featuredNeedsConfiguration ? "خصص الطلب" : "اطلب الآن"}
-                  </>
-                )}
+                <ShoppingBag className="h-3.5 w-3.5" />
+                {config.cta || "عرض المنتج"}
               </button>
             </div>
 
-            <button
+            {photo && <button
               type="button"
               onClick={() => {
                 trackStorefrontEvent("hero_feature_opened", {
@@ -153,28 +127,23 @@ export function HeroBanner() {
               className="relative w-[38%] min-w-[8.75rem] flex-shrink-0 transition-opacity active:opacity-90 sm:w-40"
               aria-label={`عرض تفاصيل ${featuredProduct.name}`}
             >
-              {featuredProduct.image ? (
                 <Image
-                  src={featuredProduct.image}
-                  alt={featuredProduct.name}
+                  src={photo}
+                  style={cropStyle(config)}
+                  alt={config.headline || featuredProduct.name}
                   fill
                   sizes="(max-width: 640px) 38vw, 160px"
                   quality={70}
                   priority
                   className="object-cover"
                   />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/5">
-                  <ShoppingBag className="h-12 w-12 opacity-20" />
-                </div>
-              )}
-              <div className="absolute bottom-2 right-2 rounded-full bg-black/30 px-2 py-0.5 text-[10px] text-white backdrop-blur-sm">
+              <div className="absolute bottom-2 start-2 rounded-full bg-black/30 px-2 py-0.5 text-[10px] text-white backdrop-blur-sm">
                 التفاصيل
               </div>
-            </button>
+            </button>}
           </div>
 
-          <div className="absolute left-3 top-3 opacity-30">
+          <div className="absolute end-3 top-3 opacity-30">
             <Sparkles className="h-4 w-4 text-foreground" />
           </div>
         </div>

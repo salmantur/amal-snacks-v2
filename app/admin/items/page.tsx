@@ -7,7 +7,10 @@ import {
   Upload, Loader2, ChevronDown, ImageIcon, Star, ArrowUp, ArrowDown
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { categories } from "@/lib/data"
+import { useCategories } from "@/hooks/use-categories"
+import { getSupabaseConfig } from "@/lib/supabase/config"
+import { requireStaff, uploadPhoto } from "@/lib/admin-photo"
+import { mutate } from "swr"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
 import { isTraySizeVariantItem } from "@/lib/tray-configurator"
@@ -37,15 +40,14 @@ const EMPTY_ITEM: Omit<MenuItem, "id"> = {
   ingredients: "", limit: 0, inStock: true, makingTime: 0, isFeatured: false, images: [], packageItems: [],
 }
 
-const ALL_CATEGORIES = categories.flatMap((cat) =>
-  cat.sections
-    ? cat.sections.map((s) => ({ value: s.dbCategory, label: `${cat.label} — ${s.label}` }))
-    : (cat.dbCategories || []).map((db) => ({ value: db, label: cat.label }))
-)
-
-const SUPABASE_URL = "https://eejlqdydoilbjpegxvbq.supabase.co"
-
 export default function ItemsPage() {
+  const { url: SUPABASE_URL } = getSupabaseConfig()
+  const { categories } = useCategories()
+  const categoryOptions = categories.flatMap(cat => (cat.dbCategories ?? []).map(value => {
+    const section = cat.sections?.find(entry => entry.dbCategory === value)
+    const label = section ? `${cat.label} — ${section.label}` : cat.label
+    return { value, label: cat.isVisible ? label : `${label} (مخفية)`, visible: cat.isVisible }
+  }))
   const [items, setItems] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -97,7 +99,7 @@ export default function ItemsPage() {
       // Fallback for malformed unicode sequences in legacy data.
       return `${SUPABASE_URL}/storage/v1/object/public/Menu/${cleaned}`
     }
-  }, [])
+  }, [SUPABASE_URL])
 
   function sanitizeModalItem(input: Partial<MenuItem>): Partial<MenuItem> {
     const safeImage = getDisplayImage(input.image || "") || ""
@@ -221,52 +223,38 @@ export default function ItemsPage() {
     }
   }, [])
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file || !modalItem) return
-    setImageUploading(true)
-    const ext = file.name.split(".").pop()
-    const filename = `${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from("Menu").upload(filename, file, {
-      upsert: true,
-      cacheControl: "31536000",
-      contentType: file.type || "image/jpeg",
-    })
-    if (error) {
-      setError("فشل رفع الصورة: " + error.message)
-    } else {
-      const url = `${SUPABASE_URL}/storage/v1/object/public/Menu/${filename}`
-      setModalItem((prev) => prev ? { ...prev, image: url } : prev)
-    }
-    setImageUploading(false)
-  }
+  const busy = saving || imageUploading || galleryUploading
 
-  async function handleGalleryUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>, gallery: boolean) {
     const files = Array.from(e.target.files || [])
-    if (!files.length || !modalItem) return
-    setGalleryUploading(true)
-    const uploaded: string[] = []
-    for (const file of files) {
-      const filename = `gallery_${Date.now()}_${Math.random().toString(36).slice(2)}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`
-      const { error } = await supabase.storage.from("Menu").upload(filename, file, {
-        upsert: true,
-        cacheControl: "31536000",
-        contentType: file.type || "image/jpeg",
-      })
-      if (!error) {
-        uploaded.push(`${SUPABASE_URL}/storage/v1/object/public/Menu/${filename}`)
-      }
-    }
-    setModalItem(prev => prev ? ({ ...prev, images: [...(prev.images || []), ...uploaded] }) : prev)
-    setGalleryUploading(false)
     e.target.value = ""
+    if (!files.length || !modalItem || busy) return
+    const setUploading = gallery ? setGalleryUploading : setImageUploading
+    setUploading(true)
+    setError(null)
+    try {
+      for (const file of files) {
+        const url = await uploadPhoto(file, gallery ? "gallery" : "product")
+        setModalItem(prev => prev && (gallery
+          ? { ...prev, images: [...(prev.images || []), url] }
+          : { ...prev, image: url }))
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر رفع الصورة")
+    } finally {
+      setUploading(false)
+    }
   }
 
   async function handleSave() {
-    if (!modalItem) return
+    if (!modalItem || busy) return
     if (!modalItem.name?.trim()) { setError("الاسم مطلوب"); return }
     if (!modalItem.category) { setError("الفئة مطلوبة"); return }
     if (!modalItem.price || modalItem.price <= 0) { setError("السعر يجب أن يكون أكبر من صفر"); return }
+    if (!Number.isInteger(modalItem.limit) || (modalItem.limit ?? 0) < 0) {
+      setError("حد الاختيار يجب أن يكون عددًا صحيحًا غير سالب")
+      return
+    }
     const updatedTrayFee = showTrayFee && trayFeeInput !== null ? parseTrayAddonAmount(trayFeeInput) : null
     if (showTrayFee && trayFeeInput !== null && updatedTrayFee === null) {
       setError("أدخل رسوم صينية صحيحة بمنزلتين عشريتين كحد أقصى")
@@ -275,7 +263,7 @@ export default function ItemsPage() {
     setSaving(true)
     setError(null)
     const payload = {
-      name: modalItem.name,
+      name: modalItem.name.trim(),
       name_en: modalItem.nameEn || "",
       description: modalItem.description || "",
       price: modalItem.price,
@@ -291,25 +279,40 @@ export default function ItemsPage() {
         .filter((img): img is string => Boolean(img)),
       package_items: modalItem.packageItems || [],
     }
-    if (isNew) {
-      const { error } = await supabase.from("menu").insert(payload)
-      if (error) setError(error.message)
-      else { flash("تم الإضافة ✓"); closeModal(); loadItems() }
-    } else {
-      const { error } = await supabase.from("menu").update(payload).eq("id", modalItem.id)
-      if (error) setError(error.message)
-      else { flash("تم الحفظ ✓"); closeModal(); loadItems() }
+    try {
+      const staff = await requireStaff()
+      const table = staff.from("menu")
+      const query = isNew ? table.insert(payload) : table.update(payload).eq("id", modalItem.id)
+      const { error } = await query.select("id").single()
+      if (error) throw error
+      flash(isNew ? "تم النشر ✓" : "تم الحفظ ✓")
+      closeModal()
+      void loadItems()
+      void mutate("/api/menu")
+      void mutate("admin-banner-menu", undefined, { revalidate: true })
+    } catch {
+      setError("تعذر حفظ الصنف. تحقق من بيانات الصنف وتسجيل الدخول.")
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   async function handleDelete(id: string) {
     setDeleting(id)
-    const { error } = await supabase.from("menu").delete().eq("id", id)
-    if (error) setError(error.message)
-    else { flash("تم الحذف"); setItems((prev) => prev.filter((i) => i.id !== id)) }
-    setDeleting(null)
-    setDeleteConfirm(null)
+    try {
+      const staff = await requireStaff()
+      const { error } = await staff.from("menu").delete().eq("id", id).select("id").single()
+      if (error) throw error
+      flash("تم الحذف")
+      setItems(prev => prev.filter(item => item.id !== id))
+      void mutate("/api/menu")
+      void mutate("admin-banner-menu", undefined, { revalidate: true })
+    } catch {
+      setError("تعذر حذف الصنف")
+    } finally {
+      setDeleting(null)
+      setDeleteConfirm(null)
+    }
   }
 
   function addIngredient(val: string) {
@@ -379,13 +382,13 @@ export default function ItemsPage() {
         {/* Search + filter */}
         <div className="flex gap-2 px-4 pb-3 md:px-6">
           <div className="relative flex-1">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-admin-muted" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-admin-muted" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={"\u0628\u062d\u062b..."}
               dir="rtl"
-              className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-admin-bg text-sm focus:outline-none"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-admin-bg text-base focus:outline-none"
             />
           </div>
           <div className="relative flex-shrink-0">
@@ -393,21 +396,21 @@ export default function ItemsPage() {
               value={filterCategory}
               onChange={e => setFilterCategory(e.target.value)}
               dir="rtl"
-              className="appearance-none pr-3 pl-7 py-2.5 rounded-xl bg-admin-bg text-sm focus:outline-none cursor-pointer max-w-[160px]"
+              className="appearance-none ps-3 pe-7 py-2.5 rounded-xl bg-admin-bg text-base focus:outline-none cursor-pointer max-w-[160px]"
             >
               <option value="all">{"\u0627\u0644\u0643\u0644"}</option>
-              {ALL_CATEGORIES.map(c => (
+              {categoryOptions.map(c => (
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
             </select>
-            <ChevronDown className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-admin-muted pointer-events-none" />
+            <ChevronDown className="absolute end-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-admin-muted pointer-events-none" />
           </div>
         </div>
       </div>
 
       {/* Toast */}
       {successMsg && (
-        <div className="fixed top-4 left-4 right-4 z-50 p-4 bg-green-700 text-white rounded-2xl shadow-xl flex items-center gap-2">
+        <div className="fixed top-4 end-4 start-4 z-50 p-4 bg-green-700 text-white rounded-2xl shadow-xl flex items-center gap-2">
           <Check className="h-5 w-5 flex-shrink-0" />
           <span className="font-medium" dir="rtl">{successMsg}</span>
         </div>
@@ -416,7 +419,7 @@ export default function ItemsPage() {
       <div className="w-full max-w-full p-4 pb-32 overflow-x-hidden space-y-4">
         <section className="bg-white rounded-2xl p-4 shadow-sm" dir="rtl">
           <div className="flex items-start justify-between gap-3 mb-3">
-            <div className="text-right">
+            <div className="text-start">
               <h2 className="font-bold text-base">ترتيب صفحة الأكثر طلبًا</h2>
               <p className="text-xs text-admin-muted mt-1">غيّر مكان الأصناف في صفحة الأكثر طلبًا باستخدام الأسهم</p>
             </div>
@@ -427,7 +430,7 @@ export default function ItemsPage() {
 
           {bestSellerOrderLoading ? (
             <div className="flex items-center justify-center py-6 text-sm text-admin-muted">
-              <Loader2 className="h-4 w-4 animate-spin ml-2" />
+              <Loader2 className="h-4 w-4 animate-spin me-2" />
               جاري تحميل الترتيب...
             </div>
           ) : bestSellerItems.length === 0 ? (
@@ -461,13 +464,13 @@ export default function ItemsPage() {
                       </button>
                     </div>
 
-                    <div className="flex-1 min-w-0 text-right">
+                    <div className="flex-1 min-w-0 text-start">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-admin-muted">#{index + 1}</span>
                         <p className="font-semibold text-sm truncate">{item.name}</p>
                       </div>
                       <p className="text-xs text-admin-muted truncate mt-1">
-                        {ALL_CATEGORIES.find((category) => category.value === item.category)?.label || item.category}
+                        {categoryOptions.find((category) => category.value === item.category)?.label || item.category}
                       </p>
                     </div>
 
@@ -532,7 +535,7 @@ export default function ItemsPage() {
                       : <div className="absolute inset-0 flex items-center justify-center"><ImageIcon className="h-6 w-6 text-gray-300" /></div>
                     }
                     {item.isFeatured && (
-                      <div className="absolute top-1 right-1 w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center">
+                      <div className="absolute top-1 start-1 w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center">
                         <Star className="h-2.5 w-2.5 fill-yellow-900 text-yellow-900" />
                       </div>
                     )}
@@ -547,7 +550,7 @@ export default function ItemsPage() {
                   <button
                     type="button"
                     onClick={() => openModal({ ...item }, false)}
-                    className="flex-1 min-w-0 text-right bg-transparent border-0 p-0 m-0 cursor-pointer"
+                    className="flex-1 min-w-0 text-start bg-transparent border-0 p-0 m-0 cursor-pointer"
                     dir="rtl"
                   >
                     <p className="font-bold text-sm truncate">{item.name}</p>
@@ -555,7 +558,7 @@ export default function ItemsPage() {
                     <p className="text-sm font-bold mt-0.5">
                       <PriceWithRiyalLogo value={item.price} />
                     </p>
-                    <p className="text-xs text-admin-muted truncate">{ALL_CATEGORIES.find(c => c.value === item.category)?.label || item.category}</p>
+                    <p className="text-xs text-admin-muted truncate">{categoryOptions.find(c => c.value === item.category)?.label || item.category}</p>
                   </button>
 
                   {/* Actions */}
@@ -609,24 +612,24 @@ export default function ItemsPage() {
 
       {/* Edit / Add Modal */}
       {modalItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={(e) => e.target === e.currentTarget && closeModal()}>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={(e) => e.target === e.currentTarget && !busy && closeModal()}>
           <div
             className="w-full bg-white rounded-t-3xl flex flex-col"
             style={{ maxHeight: "92dvh", height: "92dvh" }}
           >
             {/* Modal header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-admin-border-soft flex-shrink-0">
-              <button onClick={closeModal} className="w-11 h-11 rounded-full bg-admin-bg flex items-center justify-center active:scale-95 transition-transform">
+              <button disabled={busy} onClick={closeModal} className="w-11 h-11 rounded-full bg-admin-bg flex items-center justify-center active:scale-95 transition-transform">
                 <X className="h-5 w-5" />
               </button>
               <h2 className="text-base font-bold" dir="rtl">{isNew ? "إضافة صنف" : "تعديل الصنف"}</h2>
               <button
                 onClick={handleSave}
-                disabled={saving}
+                disabled={busy}
                 className="flex items-center gap-2 px-5 py-3 bg-admin-ink text-white rounded-full text-sm font-medium disabled:opacity-50 active:scale-95 transition-transform"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                <span dir="rtl">حفظ</span>
+                <span dir="rtl">{isNew ? "نشر" : "حفظ"}</span>
               </button>
             </div>
 
@@ -641,7 +644,7 @@ export default function ItemsPage() {
 
               {/* Main Image */}
               <div>
-                <label className="block text-sm font-semibold mb-2 text-right" dir="rtl">الصورة الرئيسية</label>
+                <label className="block text-sm font-semibold mb-2 text-start" dir="rtl">الصورة الرئيسية</label>
                 <div className="flex items-center gap-3">
                   <div className="relative w-24 h-24 rounded-2xl bg-admin-bg flex items-center justify-center overflow-hidden flex-shrink-0">
                     {modalMainImage
@@ -655,10 +658,10 @@ export default function ItemsPage() {
                       : <ImageIcon className="h-7 w-7 text-gray-300" />
                     }
                   </div>
-                  <div className="flex-1 space-y-2">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      disabled={imageUploading}
+                      disabled={busy}
                       className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-dashed border-admin-border-soft text-sm active:scale-95 transition-transform"
                     >
                       {imageUploading
@@ -671,22 +674,22 @@ export default function ItemsPage() {
                       onChange={e => setModalItem(p => p ? { ...p, image: e.target.value } : p)}
                       placeholder="أو الصق رابط الصورة"
                       dir="ltr"
-                      className="w-full px-3 py-2.5 rounded-xl bg-admin-bg text-sm focus:outline-none text-left"
+                      className="w-full px-3 py-2.5 rounded-xl bg-admin-bg text-base focus:outline-none text-start"
                     />
                   </div>
                 </div>
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                <input ref={fileInputRef} disabled={busy} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e => handleUpload(e, false)} className="hidden" />
               </div>
 
               {/* Arabic Name */}
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">الاسم بالعربي <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">الاسم بالعربي <span className="text-red-500">*</span></label>
                 <input
                   value={modalItem.name || ""}
                   onChange={e => setModalItem(p => p ? { ...p, name: e.target.value } : p)}
                   placeholder="مثال: سمبوسة جبن"
                   dir="rtl"
-                  className="w-full px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-right text-base" style={{fontSize: "16px"}}
+                  className="w-full px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-start text-base" style={{fontSize: "16px"}}
                 />
               </div>
 
@@ -698,27 +701,27 @@ export default function ItemsPage() {
                   onChange={e => setModalItem(p => p ? { ...p, nameEn: e.target.value } : p)}
                   placeholder="e.g. Cheese Samboosa"
                   dir="ltr"
-                  className="w-full px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-left text-base" style={{fontSize: "16px"}}
+                  className="w-full px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-start text-base" style={{fontSize: "16px"}}
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">الوصف</label>
+                <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">الوصف</label>
                 <textarea
                   value={modalItem.description || ""}
                   onChange={e => setModalItem(p => p ? { ...p, description: e.target.value } : p)}
                   placeholder="وصف الصنف"
                   rows={2}
                   dir="rtl"
-                  className="w-full px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-right resize-none text-base" style={{fontSize: "16px"}}
+                  className="w-full px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-start resize-none text-base" style={{fontSize: "16px"}}
                 />
               </div>
 
               {/* Price + Limit */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">السعر <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">السعر <span className="text-red-500">*</span></label>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -730,7 +733,7 @@ export default function ItemsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">حد الاختيار</label>
+                  <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">حد الاختيار</label>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -745,20 +748,23 @@ export default function ItemsPage() {
 
               {/* Category */}
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">الفئة <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">الفئة <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <select
                     value={modalItem.category || ""}
                     onChange={e => setModalItem(p => p ? { ...p, category: e.target.value } : p)}
                     dir="rtl"
-                    className="w-full appearance-none px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-right cursor-pointer text-base" style={{fontSize: "16px"}}
+                    className="w-full appearance-none px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-start cursor-pointer text-base" style={{fontSize: "16px"}}
                   >
                     <option value="">اختر الفئة</option>
-                    {ALL_CATEGORIES.map(c => (
+                    {modalItem.category && !categoryOptions.some(c => c.value === modalItem.category) && (
+                      <option value={modalItem.category}>{modalItem.category}</option>
+                    )}
+                    {categoryOptions.filter(c => c.visible || c.value === modalItem.category).map(c => (
                       <option key={c.value} value={c.value}>{c.label}</option>
                     ))}
                   </select>
-                  <ChevronDown className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-admin-muted pointer-events-none" />
+                  <ChevronDown className="absolute end-4 top-1/2 -translate-y-1/2 h-4 w-4 text-admin-muted pointer-events-none" />
                 </div>
               </div>
 
@@ -772,9 +778,9 @@ export default function ItemsPage() {
                   </div>
                   <button
                     onClick={() => setModalItem(p => p ? { ...p, inStock: !(p.inStock !== false) } : p)}
-                    className={`w-14 h-8 rounded-full transition-colors relative flex-shrink-0 ml-3 ${modalItem.inStock !== false ? "bg-admin-ink" : "bg-gray-300"}`}
+                    className={`w-14 h-8 rounded-full transition-colors relative flex-shrink-0 me-3 ${modalItem.inStock !== false ? "bg-admin-ink" : "bg-gray-300"}`}
                   >
-                    <span className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow transition-all duration-200 ${modalItem.inStock !== false ? "left-7" : "left-1"}`} />
+                    <span className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow transition-all duration-200 ${modalItem.inStock !== false ? "end-7" : "end-1"}`} />
                   </button>
                 </div>
 
@@ -786,21 +792,21 @@ export default function ItemsPage() {
                   </div>
                   <button
                     onClick={() => setModalItem(p => p ? { ...p, isFeatured: !p.isFeatured } : p)}
-                    className={`w-14 h-8 rounded-full transition-colors relative flex-shrink-0 ml-3 ${modalItem.isFeatured ? "bg-yellow-400" : "bg-gray-300"}`}
+                    className={`w-14 h-8 rounded-full transition-colors relative flex-shrink-0 me-3 ${modalItem.isFeatured ? "bg-yellow-400" : "bg-gray-300"}`}
                   >
-                    <span className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow transition-all duration-200 ${modalItem.isFeatured ? "left-7" : "left-1"}`} />
+                    <span className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow transition-all duration-200 ${modalItem.isFeatured ? "end-7" : "end-1"}`} />
                   </button>
                 </div>
               </div>
 
               {/* Making Time */}
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">⏱️ وقت التحضير</label>
+                <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">⏱️ وقت التحضير</label>
                 <div className="relative">
                   <select
                     value={modalItem.makingTime || 0}
                     onChange={(e) => setModalItem((p) => p ? { ...p, makingTime: Number(e.target.value) } : p)}
-                    className="w-full appearance-none px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-right text-base cursor-pointer" style={{fontSize: "16px"}}
+                    className="w-full appearance-none px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-start text-base cursor-pointer" style={{fontSize: "16px"}}
                     dir="rtl"
                   >
                     <option value={0}>بدون وقت تحضير (فوري)</option>
@@ -814,9 +820,9 @@ export default function ItemsPage() {
                     <option value={720}>12 ساعة</option>
                     <option value={1440}>24 ساعة (يوم كامل)</option>
                   </select>
-                  <ChevronDown className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-admin-muted pointer-events-none" />
+                  <ChevronDown className="absolute end-4 top-1/2 -translate-y-1/2 h-4 w-4 text-admin-muted pointer-events-none" />
                 </div>
-                <p className="text-xs text-admin-muted mt-1 text-right" dir="rtl">يحدد أقرب موعد توصيل متاح للعميل</p>
+                <p className="text-xs text-admin-muted mt-1 text-start" dir="rtl">يحدد أقرب موعد توصيل متاح للعميل</p>
               </div>
 
               {/* Gallery Images */}
@@ -837,7 +843,7 @@ export default function ItemsPage() {
                         />
                         <button
                           onClick={() => setModalItem(prev => prev ? ({ ...prev, images: (prev.images || []).filter((_, i) => i !== idx) }) : prev)}
-                          className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center text-xs"
+                          className="absolute top-0.5 start-0.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center text-xs"
                         >
                           ×
                         </button>
@@ -849,7 +855,7 @@ export default function ItemsPage() {
                       ? <Loader2 className="h-5 w-5 animate-spin text-admin-muted" />
                       : <><Upload className="h-4 w-4 text-admin-muted" /><span className="text-[10px] text-admin-muted mt-0.5">إضافة</span></>
                     }
-                    <input type="file" accept="image/*" multiple onChange={handleGalleryUpload} className="hidden" />
+                    <input disabled={busy} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={e => handleUpload(e, true)} className="hidden" />
                   </label>
                 </div>
                 <p className="text-xs text-admin-muted">يمكنك إضافة أكثر من صورة — ستظهر في معرض المنتج</p>
@@ -889,7 +895,7 @@ export default function ItemsPage() {
 
               {/* Options / Ingredients */}
               <div>
-                <label className="block text-sm font-semibold mb-1.5 text-right" dir="rtl">الخيارات / المكونات</label>
+                <label className="block text-sm font-semibold mb-1.5 text-start" dir="rtl">الخيارات / المكونات</label>
                 {visibleOptions.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-3 p-3 bg-admin-bg rounded-2xl">
                     {visibleOptions.map(({ tag, index }) => (
@@ -915,7 +921,7 @@ export default function ItemsPage() {
                     onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addIngredient(ingredientInput) } }}
                     placeholder="Example: Small (84 pcs)::300"
                     dir="rtl"
-                    className="flex-1 px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-right text-base" style={{fontSize: "16px"}}
+                    className="flex-1 px-4 py-3.5 rounded-2xl bg-admin-bg focus:outline-none text-start text-base" style={{fontSize: "16px"}}
                   />
                   <button
                     onClick={() => addIngredient(ingredientInput)}
@@ -924,8 +930,8 @@ export default function ItemsPage() {
                     <Plus className="h-5 w-5" />
                   </button>
                 </div>
-                <p className="text-xs text-admin-muted mt-1.5 text-right" dir="rtl">Type option then press Enter or +</p>
-                <p className="text-[11px] text-admin-muted mt-1 text-right" dir="rtl">
+                <p className="text-xs text-admin-muted mt-1.5 text-start" dir="rtl">Type option then press Enter or +</p>
+                <p className="text-[11px] text-admin-muted mt-1 text-start" dir="rtl">
                   For size pricing use: <span dir="ltr">Option Name::Price</span> e.g.
                   <span className="mx-1" dir="ltr">L (200 pcs)::500</span>
                 </p>
@@ -938,7 +944,7 @@ export default function ItemsPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-xl">🎁</span>
                     <p className="font-black text-base text-[#1e293b]">إعداد الباقة</p>
-                    <span className="text-xs bg-yellow-400 text-yellow-900 font-bold px-2 py-0.5 rounded-full mr-auto">باقة عيد</span>
+                    <span className="text-xs bg-yellow-400 text-yellow-900 font-bold px-2 py-0.5 rounded-full ms-auto">باقة عيد</span>
                   </div>
 
                   {/* Hint */}
@@ -957,7 +963,7 @@ export default function ItemsPage() {
                             onClick={() => setModalItem(p => p ? { ...p, packageItems: (p.packageItems || []).filter((_, idx) => idx !== i) } : p)}
                             className="w-6 h-6 rounded-full bg-red-100 text-red-500 flex items-center justify-center text-sm flex-shrink-0 active:scale-95"
                           >×</button>
-                          <div className="flex-1 text-right">
+                          <div className="flex-1 text-start">
                             <p className="font-semibold text-sm">{pkg.label}</p>
                           </div>
                           <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${pkg.included ? "bg-yellow-100 text-yellow-700" : "bg-admin-bg text-admin-muted"}`}>
@@ -976,7 +982,7 @@ export default function ItemsPage() {
                       onChange={e => setPkgLabelInput(e.target.value)}
                       placeholder="مثال: بلاتر الاجبان"
                       dir="rtl"
-                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-admin-border-soft text-sm focus:outline-none text-right"
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-admin-border-soft text-sm focus:outline-none text-start"
                     />
                     <div className="flex gap-2">
                       <input

@@ -8,13 +8,16 @@ vi.mock("@/lib/supabase/client", () => ({
 }))
 
 function mockSupabase(initialValue: unknown) {
-  const upsert = vi.fn().mockResolvedValue({ error: null })
+  const single = vi.fn().mockResolvedValue({ error: null })
+  const upsert = vi.fn(() => ({ select: () => ({ single }) }))
   return {
+    single,
     client: {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "staff" } } }) },
       from: () => ({
         select: () => ({
           eq: () => ({
-            single: () => Promise.resolve({ data: initialValue !== undefined ? { value: initialValue } : null, error: null }),
+            maybeSingle: () => Promise.resolve({ data: initialValue !== undefined ? { value: initialValue } : null, error: null }),
           }),
         }),
         upsert,
@@ -234,5 +237,26 @@ describe("useBannerConfig", () => {
     })
 
     expect(result.current.draft).toEqual(DEFAULT_BANNER)
+  })
+
+  it("keeps the previous publication when a write is rejected", async () => {
+    const { client, single } = mockSupabase(undefined)
+    createClientMock.mockReturnValue(client)
+    const { result } = renderHook(() => useBannerConfig())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    single.mockResolvedValueOnce({ error: new Error("denied") })
+    await expect(result.current.publishDraft({ ...DEFAULT_BANNER, featured_product_id: "new" })).rejects.toThrow("denied")
+    expect(result.current.published.featured_product_id).toBeNull()
+    expect(result.current.history).toHaveLength(0)
+  })
+
+  it("does not write with an expired session", async () => {
+    const { client, upsert } = mockSupabase(undefined)
+    client.auth.getUser.mockResolvedValue({ data: { user: null } })
+    createClientMock.mockReturnValue(client)
+    const { result } = renderHook(() => useBannerConfig())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await expect(result.current.publishDraft()).rejects.toThrow()
+    expect(upsert).not.toHaveBeenCalled()
   })
 })

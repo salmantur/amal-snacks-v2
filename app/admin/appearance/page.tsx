@@ -46,7 +46,7 @@ type Section = "design" | "fonts" | "banner" | "colors" | "header" | "bestSeller
 const SECTIONS: { key: Section; label: string }[] = [
   { key: "design", label: "تصميم المتجر" },
   { key: "fonts", label: "الخطوط" },
-  { key: "banner", label: "البانر" },
+  { key: "banner", label: "إدارة البانر الرئيسي" },
   { key: "colors", label: "الألوان" },
   { key: "header", label: "الرأس والشعار" },
   { key: "bestSeller", label: "الأكثر طلبًا" },
@@ -69,7 +69,7 @@ export default function AppearancePage() {
     section === "design" || section === "fonts" ? (
       <StorefrontDesignPreview id={designId} />
     ) : (
-      <LivePreview theme={theme} banner={banner} header={header} bestSellerCard={bestSellerCard} />
+      <LivePreview design={activeDesign} theme={theme} banner={banner} header={header} bestSellerCard={bestSellerCard} />
     )
 
   return (
@@ -113,7 +113,7 @@ export default function AppearancePage() {
               <StorefrontFontsPicker />
             </div>
             <div className={section === "banner" ? "" : "hidden"}>
-              <HeroBannerEditor onDraftChange={setBanner} />
+              <HeroBannerEditor design={activeDesign} onDraftChange={setBanner} />
             </div>
             <div className={section === "colors" ? "" : "hidden"}>
               <ThemeEditor onDraftChange={setTheme} />

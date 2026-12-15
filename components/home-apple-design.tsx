@@ -27,6 +27,8 @@ import {
 } from "@/components/home-apple-variations"
 import { PriceWithRiyalLogo } from "@/components/ui/price-with-riyal-logo"
 import { useBestSellersConfig } from "@/hooks/use-best-sellers-config"
+import { bannerPhoto } from "@/lib/banner"
+import { FeaturedBanner } from "@/components/featured-banner"
 import { useCategories, type Category } from "@/hooks/use-categories"
 import { useCategoryIcons } from "@/hooks/use-category-icons"
 import { useCateringPhotosConfig } from "@/hooks/use-catering-photos-config"
@@ -438,6 +440,10 @@ export function HomeAppleDesign({
     [isBestCategory, featuredItems, menuItems, activeCategory]
   )
   const gridItems = isSearching ? searchResults : baseGrid
+  const banner = storefrontData?.banner
+  const featuredProduct = banner?.featured_product_id && !banner.full_design_mode
+    ? menuItems.find(item => item.id === banner.featured_product_id)
+    : undefined
   const heroItem = !isSearching
     ? (featuredItems.find((i) => Boolean(i.image)) ?? featuredItems[0])
     : undefined
@@ -550,8 +556,9 @@ export function HomeAppleDesign({
   const drawerDialogRef = useDialogA11y(drawerOpen, setDrawerOpen)
   const cartDialogRef = useDialogA11y(cartOpen, setCartOpen)
   const menuDialogRef = useDialogA11y(menuOpen, setMenuOpen)
+  const textOnlyFeature = featuredProduct && banner && !bannerPhoto(banner, featuredProduct.image)
   const heroOverlayBar =
-    variationId === "hero-full-bar" && !isSearching && !isCateringMode && !isLoading && !searchOpen
+    variationId === "hero-full-bar" && !textOnlyFeature && !isSearching && !isCateringMode && !isLoading && !searchOpen
   const barOverHero = heroOverlayBar && !scrolledPastHero
 
   return (
@@ -875,7 +882,15 @@ export function HomeAppleDesign({
 
         {/* Variation-Specific Above-the-Fold Hero Stage (Hero / Hero Full / Poster / Seamless / Full Story / Atelier) */}
         {!isSearching && !isCateringMode && !isLoading ? (
-          variationId === "hero-full" || variationId === "hero-full-bar" || variationId === "story" ? (
+          featuredProduct && banner ? (
+            <FeaturedBanner
+              item={featuredProduct}
+              config={banner}
+              theme={theme}
+              onOpen={openProduct}
+              onOpenCatering={() => selectCategory(CATERING_ID)}
+            />
+          ) : variationId === "hero-full" || variationId === "hero-full-bar" || variationId === "story" ? (
             <AppleHeroFullBleedStage
               heroItem={heroItem}
               theme={theme}

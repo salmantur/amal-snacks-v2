@@ -2,6 +2,7 @@
 
 import { useMemo, type CSSProperties } from "react"
 import { Header } from "@/components/header"
+import type { AppleVariationId } from "@/lib/preview-design"
 import { BannerPreview } from "@/components/hero-banner-editor"
 import { ProductCard } from "@/components/product-card"
 import { useMenu } from "@/hooks/use-menu"
@@ -13,11 +14,13 @@ import type { HeaderConfig } from "@/lib/header-config"
 import type { BestSellerCardConfig } from "@/lib/best-seller-card-config"
 
 export function LivePreview({
+  design,
   theme,
   banner,
   header,
   bestSellerCard,
 }: {
+  design?: AppleVariationId
   theme: ThemeConfig
   banner: BannerConfig
   header: HeaderConfig
@@ -64,7 +67,7 @@ export function LivePreview({
           <Header configOverride={header} />
         </div>
         <div className="space-y-4 p-4">
-          <BannerPreview mode="desktop" config={banner} />
+          <BannerPreview design={design} mode="desktop" config={banner} />
           <div className="grid grid-cols-2 gap-3">
             {regularItem ? <ProductCard item={regularItem} onSelect={() => {}} /> : null}
             {bestSellerItem ? (

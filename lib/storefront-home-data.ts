@@ -1,3 +1,4 @@
+import { activeBanner, BANNER_KEY } from "@/lib/banner"
 import { createClient } from "@supabase/supabase-js"
 import { unstable_cache } from "next/cache"
 import { BEST_SELLERS_ORDER_KEY, normalizeBestSellerOrder } from "@/lib/best-sellers"
@@ -7,7 +8,7 @@ import { normalizeCategories } from "@/lib/storefront-categories"
 import { STOREFRONT_DESIGN_KEY, normalizeStorefrontDesign } from "@/lib/storefront-design"
 import { getSupabaseConfig } from "@/lib/supabase/config"
 
-const SETTINGS_KEYS = [STOREFRONT_DESIGN_KEY, BEST_SELLERS_ORDER_KEY, CATEGORY_ICONS_KEY, CATERING_PHOTOS_KEY]
+const SETTINGS_KEYS = [BANNER_KEY, STOREFRONT_DESIGN_KEY, BEST_SELLERS_ORDER_KEY, CATEGORY_ICONS_KEY, CATERING_PHOTOS_KEY]
 const CACHE_SECONDS = 30
 const QUERY_TIMEOUT_MS = 2500
 
@@ -22,12 +23,13 @@ const getCachedSettings = unstable_cache(async () => {
   if (error) throw error
   const values = new Map(data.map((row) => [row.key, row.value]))
   return {
+    banner: activeBanner(values.get(BANNER_KEY)),
     design: normalizeStorefrontDesign(values.get(STOREFRONT_DESIGN_KEY)),
     bestSellerOrder: normalizeBestSellerOrder(values.get(BEST_SELLERS_ORDER_KEY)),
     categoryIcons: normalizeIconsMap(values.get(CATEGORY_ICONS_KEY)),
     cateringPhotos: normalizeCateringPhotosConfig(values.get(CATERING_PHOTOS_KEY)),
   }
-}, ["storefront-home-settings"], { revalidate: CACHE_SECONDS })
+}, ["storefront-home-settings-banner"], { revalidate: CACHE_SECONDS })
 
 const getCachedCategories = unstable_cache(async () => {
   const { url, publishableKey } = getSupabaseConfig()

@@ -1,6 +1,7 @@
 import { StoreAnalytics } from "@/components/store-analytics"
 import React from "react"
 import type { Metadata, Viewport } from 'next'
+import { Analytics } from '@vercel/analytics/next'
 import { Tajawal } from 'next/font/google'
 import localFont from 'next/font/local'
 import './globals.css'
@@ -247,6 +248,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <StorefrontFontsLoader />
           {children}
           <StoreAnalytics />
+          <Analytics />
         </CartProvider>
       </body>
     </html>

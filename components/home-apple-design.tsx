@@ -1,5 +1,7 @@
 "use client"
 
+import { useProductView } from "@/components/store-analytics"
+
 import { rememberMenuPosition, restoreMenuPosition } from "@/lib/menu-return"
 import Image from "next/image"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
@@ -278,6 +280,7 @@ export function HomeAppleDesign({
   const [cartOpen, setCartOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null)
+  useProductView(drawerOpen ? selectedProduct?.id : undefined)
   const [activeImageIdx, setActiveImageIdx] = useState(0)
   const [drawerQty, setDrawerQty] = useState(1)
   const [drawerIngredients, setDrawerIngredients] = useState<string[]>([])

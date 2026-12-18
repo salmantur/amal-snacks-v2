@@ -1,5 +1,7 @@
 "use client";
 
+import { track } from "@/lib/store-analytics";
+
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useMenuReturnHref } from "@/lib/menu-return"
 import {
@@ -902,6 +904,7 @@ function CheckoutContent() {
         // the click's user-activation is gone. This mirrors the failure branch below,
         // which already used this exact approach because it's the one proven to work.
         window.location.href = savedHandoff.url;
+        track("whatsapp_handoff");
       } catch (error) {
         // Order save failed or timed out — still send the customer to WhatsApp,
         // since that's the channel the business actually fulfills orders from.
@@ -991,6 +994,7 @@ function CheckoutContent() {
             whatsappWindow.opener = null;
             whatsappWindow.location.replace(savedHandoff.url);
             whatsappActuallyOpened = true;
+            track("whatsapp_handoff");
           } catch {
             // The confirmation page can retry the handoff and provides a manual link.
           }

@@ -1,3 +1,4 @@
+import { StoreAnalytics } from "@/components/store-analytics"
 import React from "react"
 import type { Metadata, Viewport } from 'next'
 import { Tajawal } from 'next/font/google'
@@ -245,6 +246,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <ThemeLoader />
           <StorefrontFontsLoader />
           {children}
+          <StoreAnalytics />
         </CartProvider>
       </body>
     </html>

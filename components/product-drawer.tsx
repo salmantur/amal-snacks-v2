@@ -1,5 +1,7 @@
 ﻿"use client"
 
+import { useProductView } from "@/components/store-analytics"
+
 import { Minus, Plus, X, Check, ChevronLeft, ChevronRight } from "lucide-react"
 import { useState, useEffect } from "react"
 import Image from "next/image"
@@ -40,6 +42,7 @@ const EID_HEATER_ITEMS = [
 ]
 
 export function ProductDrawer({ product, open, onClose }: ProductDrawerProps) {
+  useProductView(open ? product?.id : undefined)
   const [quantity, setQuantity] = useState(1)
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([])
   const [traySelections, setTraySelections] = useState<string[]>([])

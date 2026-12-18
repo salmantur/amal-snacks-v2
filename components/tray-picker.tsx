@@ -1,5 +1,7 @@
 "use client"
 
+import { useProductView } from "@/components/store-analytics"
+
 import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import {
@@ -67,6 +69,7 @@ function getNextIndex(current: number, total: number): number {
 }
 
 export function TrayPicker({ item, onBack, onAdded }: TrayPickerProps) {
+  useProductView(item.id)
   const { addItem } = useCart()
   const [styleId, setStyleId] = useState<TrayStyleId>("apple")
   const [quantity, setQuantity] = useState(1)

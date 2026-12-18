@@ -1,5 +1,7 @@
 "use client"
 
+import { track } from "@/lib/store-analytics"
+
 import {
   createContext,
   useContext,
@@ -176,6 +178,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [deliveryInfo, storageReady])
 
   const addItem = useCallback((item: MenuItem, quantity = 1, selectedIngredients?: string[]) => {
+    track("add_to_cart", [{ id: item.id, quantity }])
     setItems((prev) => {
       const key = getCartKey(item.id, selectedIngredients)
       const existingItem = prev.find((i) => i.cartKey === key)

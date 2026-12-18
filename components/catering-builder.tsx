@@ -1,5 +1,8 @@
 "use client"
 
+import { track } from "@/lib/store-analytics"
+import { useProductView } from "@/components/store-analytics"
+
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
@@ -208,6 +211,8 @@ const EMPTY_FORM: CateringFormState = {
 }
 
 export function CateringBuilder({ tier }: { tier: CateringTier }) {
+  useProductView(tier.id)
+  const beganCheckout = useRef(false)
   const router = useRouter()
   const { design, setDesign, bannerHidden, hideBanner } = usePreviewDesign()
   const isExpress = false
@@ -303,6 +308,7 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
       setManualWhatsAppUrl(whatsappUrl)
       setView("success")
       window.location.href = whatsappUrl
+      track("whatsapp_handoff")
     } catch {
       setSubmitError("تعذر إرسال الطلب، تحقق من الاتصال وحاول مرة أخرى")
     } finally {
@@ -543,7 +549,11 @@ export function CateringBuilder({ tier }: { tier: CateringTier }) {
           <Button
             type="button"
             disabled={!step2Valid}
-            onClick={() => setView("step3")}
+            onClick={() => {
+              if (!beganCheckout.current) track("begin_checkout", [{ id: tier.id }])
+              beganCheckout.current = true
+              setView("step3")
+            }}
             className={cn(
               "mt-6 w-full border-none disabled:opacity-40",
               isExpress

@@ -1,5 +1,6 @@
 "use client"
 
+import { consent, enabled, track } from "@/lib/store-analytics"
 import { recordCheckoutEvent } from "@/lib/checkout-metrics"
 import { useMenuReturnHref } from "@/lib/menu-return"
 import { PreviewDesignSwitcher, usePreviewDesign } from "@/lib/preview-design"
@@ -88,15 +89,52 @@ function ConfirmationContent({ searchParams }: { searchParams: ReturnType<typeof
       return
     }
 
-    setWhatsAppOpened(true)
-
-    if (isLikelyIOSDevice()) {
-      window.location.href = finalWaUrl
+    if (!storedOrder || !enabled() || consent() !== "yes") {
+      setWhatsAppOpened(true)
+      if (isLikelyIOSDevice()) {
+        window.location.href = finalWaUrl
+        return
+      }
+      const opened = window.open(finalWaUrl, "_blank", "noopener,noreferrer")
+      if (!opened && isManual) {
+        showFeedback("يبدو أن المتصفح حظر النافذة المنبثقة — اسمح بفتح واتساب أو انسخ الملخص.")
+      }
       return
     }
 
-    const opened = window.open(finalWaUrl, "_blank", "noopener,noreferrer")
-    if (!opened && isManual) {
+    function handedOff() {
+      setWhatsAppOpened(true)
+      if (!storedOrder || storedOrder.whatsAppOpened || !confirmationId) return
+      const key = "amal.handoff." + confirmationId
+      try {
+        if (sessionStorage.getItem(key)) return
+        sessionStorage.setItem(key, "1")
+      } catch {
+        if (whatsAppOpened) return
+      }
+      track("whatsapp_handoff")
+    }
+
+    if (isLikelyIOSDevice()) {
+      window.location.href = finalWaUrl
+      handedOff()
+      return
+    }
+
+    // noopener always returns null. For saved orders retain a handle only
+    // until the blank popup is detached, so blocked retries are distinguishable.
+    const opened = window.open("", "_blank")
+    if (opened && !opened.closed) {
+      try {
+        opened.opener = null
+        opened.location.replace(finalWaUrl)
+        handedOff()
+        return
+      } catch {
+        opened.close()
+      }
+    }
+    if (isManual) {
       showFeedback("يبدو أن المتصفح حظر النافذة المنبثقة — اسمح بفتح واتساب أو انسخ الملخص.")
     }
   }

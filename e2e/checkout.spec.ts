@@ -216,7 +216,10 @@ test("mobile appointment picker lets customers book a real slot during opening h
   const tomorrow = dialog.getByRole("button", { name: /غدًا/ })
   await tomorrow.click()
   await expect(tomorrow).toHaveAttribute("aria-pressed", "true")
-  const slot = dialog.getByRole("button", { name: /^8:00 ص$/ })
+  for (const label of ["10:30 ص", "11:00 ص", "11:30 ص", "12:00 م", "12:30 م", "1:00 م", "1:30 م", "2:00 م", "2:30 م", "3:00 م"]) {
+    await expect(dialog.getByRole("button", { name: label, exact: true })).toBeAttached()
+  }
+  const slot = dialog.getByRole("button", { name: /^12:30 م$/ })
   await slot.click()
   await expect(time).toContainText("3 ديسمبر")
   await time.click()

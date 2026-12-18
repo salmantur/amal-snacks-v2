@@ -450,6 +450,31 @@ describe("POST /api/orders - discounts", () => {
 })
 
 describe("POST /api/orders - scheduled time validation", () => {
+  it("accepts the restored midday slot from legacy app_settings and flags a too-early slot", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-02T07:00:00Z")) // 10:00 Saudi
+    try {
+      const onRpcCall = vi.fn()
+      createClientMock.mockReturnValue(createMockSupabase({
+        menu: [{ id: "tea", name: "شاي", price: 15, making_time: 0 }],
+        settings: [{ key: "order_schedule", value: { closedDates: [], windows: [
+          { id: "breakfast", label: "فطور", openHour: 8, closeHour: 11, cutoff: { type: "nightBefore", hour: 1 } },
+          { id: "lunch-dinner", label: "غداء وعشاء", openHour: 15, closeHour: 22, cutoff: { type: "leadMinutes", minutes: 45 } },
+        ] } }],
+        onRpcCall,
+      }))
+      const payload = { customerArea: "استلام من المحل", orderType: "pickup", items: [{ id: "tea", quantity: 1 }] }
+      const valid = await POST(makeRequest({ ...payload, scheduledTime: "اليوم 2 ديسمبر - 1:00 م" }, { "x-forwarded-for": uniqueIp() }))
+      expect(valid.status).toBe(200)
+      expect(onRpcCall.mock.calls[0][1].p_notes).not.toContain("موعد غير متاح")
+      const early = await POST(makeRequest({ ...payload, scheduledTime: "اليوم 2 ديسمبر - 11:00 ص" }, { "x-forwarded-for": uniqueIp() }))
+      expect(early.status).toBe(200)
+      expect(onRpcCall.mock.calls[1][1].p_notes).toContain("موعد غير متاح")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("flags a scheduledTime that doesn't match any currently available slot, without rejecting the order", async () => {
     let capturedArgs: unknown
     const supabase = createMockSupabase({

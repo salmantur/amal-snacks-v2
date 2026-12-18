@@ -11,7 +11,7 @@ export interface DeliveryDaySlots {
 // Kept for backward compatibility with any existing imports/tests - these now
 // only describe the default lunch/dinner window, not the whole schedule.
 // Prefer passing `windows` (from OrderScheduleConfig) explicitly instead.
-export const OPEN_HOUR = 15
+export const OPEN_HOUR = 11
 export const CLOSE_HOUR = 22
 export const BOOKING_WINDOW_DAYS = 30
 

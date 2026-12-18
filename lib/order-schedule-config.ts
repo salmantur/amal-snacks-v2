@@ -13,6 +13,8 @@ export interface ServiceWindow {
 }
 
 export interface OrderScheduleConfig {
+  // Version 2 distinguishes intentional admin edits from the old split-day defaults.
+  version?: 2
   closedDates: string[]
   windows: ServiceWindow[]
 }
@@ -29,13 +31,14 @@ export const DEFAULT_SERVICE_WINDOWS: ServiceWindow[] = [
   {
     id: "lunch-dinner",
     label: "غداء وعشاء",
-    openHour: 15,
+    openHour: 11,
     closeHour: 22,
     cutoff: { type: "leadMinutes", minutes: 45 },
   },
 ]
 
 export const DEFAULT_ORDER_SCHEDULE_CONFIG: OrderScheduleConfig = {
+  version: 2,
   closedDates: [],
   windows: DEFAULT_SERVICE_WINDOWS,
 }
@@ -98,8 +101,23 @@ export function normalizeOrderScheduleConfig(raw: unknown): OrderScheduleConfig 
     ? data.windows.map(normalizeWindow).filter((w): w is ServiceWindow => w !== null)
     : []
 
+  // Upgrade the original two-window schedule saved in app_settings as well
+  // as the fallback above. Keep all cutoff values, closed dates, and custom
+  // schedules intact. Once saved by the admin, version 2 allows deliberate
+  // changes (including a split day) without reapplying this migration.
+  const breakfast = windows.find((w) => w.id === "breakfast")
+  const lunchDinner = windows.find((w) => w.id === "lunch-dinner")
+  const legacySplitDay = data.version !== 2 && windows.length === 2 &&
+    breakfast?.openHour === 8 && breakfast.closeHour === 11 &&
+    breakfast.cutoff.type === "nightBefore" &&
+    lunchDinner?.openHour === 15 && lunchDinner.closeHour === 22 &&
+    lunchDinner.cutoff.type === "leadMinutes"
+
   return {
+    version: 2,
     closedDates,
-    windows: windows.length > 0 ? windows : DEFAULT_SERVICE_WINDOWS,
+    windows: legacySplitDay
+      ? windows.map((w) => w.id === "lunch-dinner" ? { ...w, openHour: 11 } : w)
+      : windows.length > 0 ? windows : DEFAULT_SERVICE_WINDOWS,
   }
 }

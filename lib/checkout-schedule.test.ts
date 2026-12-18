@@ -64,9 +64,9 @@ describe("formatArabicDuration", () => {
 })
 
 describe("isSaudiStoreOpen", () => {
-  it("is closed just before OPEN_HOUR and open exactly at OPEN_HOUR (Saudi time)", () => {
-    const justBeforeOpen = new Date(Date.UTC(2026, 0, 1, OPEN_HOUR - 4, 59, 0))
-    const atOpen = new Date(Date.UTC(2026, 0, 1, OPEN_HOUR - 3, 0, 0))
+  it("is closed just before breakfast and open exactly at 8 AM (Saudi time)", () => {
+    const justBeforeOpen = new Date(Date.UTC(2026, 0, 1, 4, 59, 0))
+    const atOpen = new Date(Date.UTC(2026, 0, 1, 5, 0, 0))
     expect(isSaudiStoreOpen(justBeforeOpen)).toBe(false)
     expect(isSaudiStoreOpen(atOpen)).toBe(true)
   })
@@ -107,7 +107,7 @@ describe("generateDeliveryDaySlots", () => {
   })
 
   it("includes the full open-to-close slot list for today when well before opening", () => {
-    // Saudi time 08:00 on Jan 1 - well before the 15:00 open hour.
+    // Saudi time 08:00 on Jan 1 - well before the 11:00 lunch open hour.
     vi.setSystemTime(new Date(Date.UTC(2026, 0, 1, 5, 0, 0)))
 
     const days = generateDeliveryDaySlots(0)
@@ -115,8 +115,28 @@ describe("generateDeliveryDaySlots", () => {
 
     expect(today.isToday).toBe(true)
     expect(today.dayLabel).toBe("اليوم")
-    expect(today.slots[0]).toBe("3:00 م") // 15:00 Saudi
+    expect(today.slots[0]).toBe("11:00 ص") // 11:00 Saudi
     expect(today.slots).toHaveLength((CLOSE_HOUR - OPEN_HOUR) * 2)
+  })
+
+  it("restores all eight midday slots for a future day without changing the breakfast or closing boundary", () => {
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 1, 5, 0, 0)))
+    const tomorrow = generateDeliveryDaySlots(120).find((d) => d.dayLabel === "غدًا")
+    expect(tomorrow?.slots).toHaveLength(28)
+    expect(tomorrow?.slots.slice(5, 15)).toEqual([
+      "10:30 ص", "11:00 ص", "11:30 ص", "12:00 م", "12:30 م",
+      "1:00 م", "1:30 م", "2:00 م", "2:30 م", "3:00 م",
+    ])
+    expect(tomorrow?.slots.at(-1)).toBe("9:30 م")
+  })
+
+  it("continues to enforce the full preparation lead time and breakfast cutoff for today", () => {
+    // 08:00 Saudi + 120 min preparation/buffer + 45 min cutoff = 10:45.
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 1, 5, 0, 0)))
+    expect(generateDeliveryDaySlots(120)[0].slots[0]).toBe("11:00 ص")
+    // 10:00 Saudi + 120 + 45 = 12:45.
+    vi.setSystemTime(new Date(Date.UTC(2026, 0, 1, 7, 0, 0)))
+    expect(generateDeliveryDaySlots(120)[0].slots[0]).toBe("1:00 م")
   })
 
   it("excludes slots that fall before the minimum-lead-time cutoff", () => {
@@ -235,7 +255,7 @@ describe("getEarliestDeliverySlotLabel", () => {
 
   it("returns a label combining the day and the first available slot", () => {
     const label = getEarliestDeliverySlotLabel(0)
-    expect(label).toBe("اليوم 1 يناير - 3:00 م")
+    expect(label).toBe("اليوم 1 يناير - 11:00 ص")
   })
 
   it("returns null when no slot exists within the whole booking window", () => {

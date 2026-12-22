@@ -71,18 +71,20 @@ async function HomeData({ homeui }: { homeui?: string }) {
 // so the header doesn't jump when HomeData streams in.
 function HomeFallback() {
   return (
-    <div className="min-h-dvh bg-[#F5F5F7]" dir="rtl" aria-busy="true">
-      <div dir="ltr" className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4 text-[#1D1D1F]">
+    <div className="min-h-dvh bg-[#FAF8F5]" dir="rtl" aria-busy="true">
+      <div dir="ltr" className="mx-auto flex h-12 max-w-5xl items-center justify-between px-4 text-[#1A1718]">
         <span className="px-2 text-[17px] font-semibold">أمل سناكس</span>
         <span className="flex flex-col gap-[6px] px-1" aria-hidden="true">
           <span className="h-[1.4px] w-[17px] rounded-full bg-current" />
           <span className="h-[1.4px] w-[17px] rounded-full bg-current" />
         </span>
       </div>
-      <div className="motion-safe:animate-pulse" aria-hidden="true">
-        <div className="mx-auto mt-8 h-[52px] w-3/5 max-w-xs rounded-xl bg-[#E8E8ED] sm:mt-11" />
-        <div className="mx-auto mt-4 h-11 w-32 rounded-[14px] bg-[#E8E8ED]" />
-        <div className="mt-6 aspect-[4/3.1] w-full bg-[#E8E8ED] sm:mx-auto sm:mt-8 sm:aspect-[16/9] sm:max-w-5xl" />
+      <div className="mx-auto max-w-5xl px-4 pt-6 motion-safe:animate-pulse sm:pt-10" aria-hidden="true">
+        <div className="h-[18px] w-48 rounded bg-[#F2EDE4]" />
+        <div className="mt-2 h-[78px] w-64 rounded-xl bg-[#F2EDE4]" />
+        <div className="mt-2 h-6 w-56 rounded bg-[#F2EDE4]" />
+        <div className="mt-4 h-12 rounded-[14px] bg-[#F2EDE4]" />
+        <div className="mt-5 aspect-[16/10] rounded-[20px] bg-[#F2EDE4] sm:aspect-[21/9]" />
       </div>
     </div>
   )

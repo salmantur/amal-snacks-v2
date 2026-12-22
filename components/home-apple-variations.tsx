@@ -52,30 +52,30 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     label: "Hero",
     subtitle: "واجهة Apple الرئيسية",
     isDark: false,
-    canvas: "#F5F5F7",
-    headerBg: "rgba(245,245,247,0.88)",
+    canvas: "#FAF8F5",
+    headerBg: "rgba(250,248,245,0.96)",
     surface: "#FFFFFF",
-    surfaceAlt: "#F5F5F7",
-    ink: "#1D1D1F",
-    muted: "#6E6E73",
+    surfaceAlt: "#F2EDE4",
+    ink: "#1A1718",
+    muted: "#6B6566",
     accent: "#C23862",
-    eyebrow: "#BF4800",
-    border: "#E8E8ED",
+    eyebrow: "#6B6566",
+    border: "#E5DFD6",
   },
   {
     id: "hero-bar",
     label: "Hero 2",
     subtitle: "واجهة Hero مع شريط سلة علوي ملوّن",
     isDark: false,
-    canvas: "#F5F5F7",
-    headerBg: "rgba(250,248,247,0.95)",
+    canvas: "#FAF8F5",
+    headerBg: "rgba(250,248,245,0.96)",
     surface: "#FFFFFF",
-    surfaceAlt: "#F5F5F7",
-    ink: "#1D1D1F",
-    muted: "#6E6E73",
+    surfaceAlt: "#F2EDE4",
+    ink: "#1A1718",
+    muted: "#6B6566",
     accent: "#C23862",
-    eyebrow: "#BF4800",
-    border: "#E8E8ED",
+    eyebrow: "#6B6566",
+    border: "#E5DFD6",
     headingFont: "var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif)",
   },
   {
@@ -83,45 +83,45 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     label: "Hero Full",
     subtitle: "صورة كاملة بحافة الشاشة",
     isDark: false,
-    canvas: "#F5F5F7",
-    headerBg: "rgba(245,245,247,0.88)",
+    canvas: "#FAF8F5",
+    headerBg: "rgba(250,248,245,0.96)",
     surface: "#FFFFFF",
-    surfaceAlt: "#F5F5F7",
-    ink: "#1D1D1F",
-    muted: "#6E6E73",
+    surfaceAlt: "#F2EDE4",
+    ink: "#1A1718",
+    muted: "#6B6566",
     accent: "#C23862",
-    eyebrow: "#BF4800",
-    border: "#E8E8ED",
+    eyebrow: "#6B6566",
+    border: "#E5DFD6",
   },
   {
     id: "hero-full-bar",
     label: "Hero Full 2",
     subtitle: "صورة كاملة مع الشريط العلوي البسيط",
     isDark: false,
-    canvas: "#F5F5F7",
-    headerBg: "rgba(245,245,247,0.88)",
+    canvas: "#FAF8F5",
+    headerBg: "rgba(250,248,245,0.96)",
     surface: "#FFFFFF",
-    surfaceAlt: "#F5F5F7",
-    ink: "#1D1D1F",
-    muted: "#6E6E73",
+    surfaceAlt: "#F2EDE4",
+    ink: "#1A1718",
+    muted: "#6B6566",
     accent: "#C23862",
-    eyebrow: "#BF4800",
-    border: "#E8E8ED",
+    eyebrow: "#6B6566",
+    border: "#E5DFD6",
   },
   {
     id: "story",
     label: "Full Story",
     subtitle: "عرض عمودي ضخم يملأ الشاشة لكل صنف",
     isDark: false,
-    canvas: "#F5F5F7",
-    headerBg: "rgba(245,245,247,0.88)",
+    canvas: "#FAF8F5",
+    headerBg: "rgba(250,248,245,0.96)",
     surface: "#FFFFFF",
-    surfaceAlt: "#F5F5F7",
-    ink: "#1D1D1F",
-    muted: "#6E6E73",
+    surfaceAlt: "#F2EDE4",
+    ink: "#1A1718",
+    muted: "#6B6566",
     accent: "#C23862",
-    eyebrow: "#BF4800",
-    border: "#E8E8ED",
+    eyebrow: "#6B6566",
+    border: "#E5DFD6",
   },
   {
     id: "atelier",
@@ -276,7 +276,7 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
       <article
         onClick={() => onOpen(item)}
         className={cn(
-          "cursor-pointer overflow-hidden bg-[#F5F5F7] pt-9 text-center",
+          "cursor-pointer overflow-hidden bg-[#FAF8F5] pt-9 text-center",
           isOutOfStock && "opacity-55"
         )}
         style={{ contentVisibility: "auto", containIntrinsicSize: "auto 480px" }}
@@ -326,7 +326,7 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-16"
             style={{
-              background: "linear-gradient(to bottom, #F5F5F7 0%, rgba(245,245,247,0) 100%)",
+              background: "linear-gradient(to bottom, #FAF8F5 0%, rgba(250,248,245,0) 100%)",
             }}
           />
         </div>
@@ -859,90 +859,81 @@ export function ThemedEditorialSpotlight({
 }
 
 /**
- * Variation 1: Apple.com Flagship Launch Hero
- * Full-bleed bilingual headline ("AMAL SNACKS") + calm subtitle
- * + full-bleed frameless real menu photo with zero card frame and zero price.
+ * Hero & Hero 2: right-aligned copy, both CTAs, then one framed product photo.
+ * The CTAs lead to the menu and catering; the photo opens the product named in its caption.
  */
 export function AppleFlagshipHeroStage({
   heroItem,
   theme,
   onOpenItem,
+  onBrowse,
+  onOpenCatering,
 }: {
   heroItem?: MenuItem
   theme: AppleVariationTheme
   onOpenItem: (item: MenuItem) => void
+  onBrowse: () => void
+  onOpenCatering: () => void
 }) {
   return (
-    <div className="mb-2">
-      <section
-        className="overflow-hidden pt-8 text-center sm:pt-11"
-        style={{ background: theme.canvas }}
-      >
-        <div className="mx-auto max-w-3xl px-5">
-          {theme.id !== "hero" ? (
-            <h1
-              dir="ltr"
-              className="m-0 text-[20px] font-semibold uppercase tracking-[0.2em] sm:text-[26px]"
-              style={{ color: theme.ink }}
-            >
-              AMAL SNACKS
-            </h1>
-          ) : null}
-          <p
-            className={cn(
-              "mx-auto max-w-[26ch] text-[18px] font-normal leading-[1.45] sm:text-[22px]",
-              theme.id === "hero" ? "font-medium" : "mt-2.5"
-            )}
+    <section className="mx-auto max-w-5xl px-4 pb-2 pt-6 text-start sm:pt-10" style={{ background: theme.canvas }}>
+      <p className="m-0 text-[13px] font-medium leading-[1.4]" style={{ color: theme.muted }}>
+        توصيل في الدمام والخبر والظهران
+      </p>
+      <h1 className="m-0 mt-2 max-w-[14ch] text-[30px] font-bold leading-[1.3] sm:max-w-none sm:text-[40px]" style={{ color: theme.ink }}>
+        ضيافتك جاهزة، طازجة كل يوم
+      </h1>
+      <p className="m-0 mt-2 text-[16px] leading-[1.5] sm:text-[18px]" style={{ color: theme.muted }}>
+        صواني يومية وبوفيهات لمناسباتك
+      </p>
+
+      <div className="mt-4 flex gap-3">
+        <button
+          type="button"
+          onClick={onBrowse}
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-[14px] border-none px-5 text-[16px] font-bold text-white transition-transform active:scale-95 sm:flex-none sm:px-8"
+          style={{ background: theme.accent }}
+        >
+          <span>اطلب الآن</span>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onOpenCatering}
+          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[14px] border bg-white px-5 text-[15px] font-medium transition-transform active:scale-95 sm:flex-none sm:px-8"
+          style={{ borderColor: theme.border, color: theme.ink }}
+        >
+          باقات المناسبات
+        </button>
+      </div>
+
+      {heroItem?.image ? (
+        <button
+          type="button"
+          onClick={() => onOpenItem(heroItem)}
+          className="relative mt-5 block aspect-[16/10] w-full overflow-hidden rounded-[20px] border-none p-0 sm:aspect-[21/9]"
+          style={{ background: theme.surfaceAlt }}
+        >
+          <Image
+            src={heroItem.image}
+            alt=""
+            fill
+            preload
+            sizes="(min-width: 1024px) 992px, calc(100vw - 32px)"
+            className="object-cover object-center"
+          />
+          <span
+            className="absolute inset-x-0 bottom-0 flex min-h-11 items-center justify-between gap-3 bg-white px-4 py-2 text-start"
             style={{ color: theme.ink }}
           >
-            ضيافة يومية وبوفيهات فاخرة تُحضّر طازجة كل يوم.
-          </p>
-          {heroItem && heroItem.inStock !== false ? (
-            <button
-              type="button"
-              onClick={() => onOpenItem(heroItem)}
-              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-[14px] border-none px-6 text-[15px] font-bold text-white transition-transform active:scale-95"
-              style={{ background: theme.accent }}
-            >
-              <span>اطلب الآن</span>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-
-        {heroItem?.image ? (
-          <button
-            type="button"
-            onClick={() => onOpenItem(heroItem)}
-            aria-label={heroItem.name}
-            className="relative mt-6 block aspect-[4/3.1] w-full overflow-hidden border-none bg-transparent p-0 sm:mx-auto sm:mt-8 sm:aspect-[16/9] sm:max-w-5xl"
-          >
-            <Image
-              src={heroItem.image}
-              alt={heroItem.name}
-              fill
-              preload
-              sizes="(min-width: 1024px) 1024px, 100vw"
-              className="object-cover object-center transition-transform duration-500 active:scale-[1.015]"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-14"
-              style={{
-                background: `linear-gradient(to bottom, ${theme.canvas} 0%, rgba(245,245,247,0) 100%)`,
-              }}
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
-              style={{
-                background: `linear-gradient(to top, ${theme.canvas} 0%, rgba(245,245,247,0) 100%)`,
-              }}
-            />
-          </button>
-        ) : null}
-      </section>
-    </div>
+            <span className="min-w-0 truncate text-[15px] font-bold">{heroItem.name}</span>
+            <span className="flex-shrink-0 text-[15px] font-bold">
+              <PriceWithRiyalLogo value={heroItem.price} />
+            </span>
+          </span>
+        </button>
+      ) : null}
+    </section>
   )
 }
 
@@ -982,15 +973,15 @@ export function AppleHeroFullBleedStage({
           style={{
             background:
               theme.id === "hero-full-bar"
-                ? "linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.14) 26%, rgba(0,0,0,0.08) 44%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.28) 88%, rgba(245,245,247,0) 100%)"
-                : "linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.28) 88%, rgba(245,245,247,0) 100%)",
+                ? "linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.14) 26%, rgba(0,0,0,0.08) 44%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.28) 88%, rgba(250,248,245,0) 100%)"
+                : "linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.28) 88%, rgba(250,248,245,0) 100%)",
           }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
           style={{
-            background: `linear-gradient(to top, ${theme.canvas} 0%, rgba(245,245,247,0.72) 42%, rgba(245,245,247,0) 100%)`,
+            background: `linear-gradient(to top, ${theme.canvas} 0%, rgba(250,248,245,0.72) 42%, rgba(250,248,245,0) 100%)`,
           }}
         />
 

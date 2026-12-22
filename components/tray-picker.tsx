@@ -29,7 +29,7 @@ import {
   extractPieceCount,
 } from "@/lib/tray-configurator"
 
-const APPLE_FONT = 'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
+const APPLE_FONT = 'var(--app-font-body, var(--font-tajawal), var(--font-thmanyah-sans), system-ui, sans-serif)'
 
 type TrayStyleId = "apple" | "berry"
 

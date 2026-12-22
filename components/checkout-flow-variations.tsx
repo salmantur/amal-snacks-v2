@@ -25,7 +25,7 @@ import type { DeliveryFlowEditorialProps } from "@/components/checkout-flow-edit
 export type CheckoutVariationId = "hero" | "hero-bar" | "hero-full" | "hero-full-bar" | "story" | "atelier"
 
 const FONT_APPLE =
-  'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
+  'var(--app-font-body, var(--font-tajawal), var(--font-thmanyah-sans), system-ui, sans-serif)'
 const FONT_SERIF =
   'var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif)'
 

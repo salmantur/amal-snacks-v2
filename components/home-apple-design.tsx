@@ -34,7 +34,10 @@ import { FeaturedBanner } from "@/components/featured-banner"
 import { useCategories, type Category } from "@/hooks/use-categories"
 import { useCategoryIcons } from "@/hooks/use-category-icons"
 import { useCateringPhotosConfig } from "@/hooks/use-catering-photos-config"
+import { useDeliveryAreas } from "@/hooks/use-delivery-areas"
 import { useMenu } from "@/hooks/use-menu"
+import { useOrderScheduleConfig } from "@/hooks/use-order-schedule-config"
+import { getEarliestDeliverySlotLabel } from "@/lib/checkout-schedule"
 import { getBestSellerCandidates } from "@/lib/best-sellers"
 import type { StorefrontHomeData } from "@/lib/storefront-home-data"
 import { CATERING_TIERS } from "@/lib/catering"
@@ -45,7 +48,7 @@ import { getSelectedTrayAddonTotal, getTrayAddonPrice } from "@/lib/tray-addons"
 import { isTraySizeVariantItem, parseVariantOption } from "@/lib/tray-configurator"
 
 // Base Apple Store Typography + Sheet Neutrals
-const APPLE_FONT = 'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
+const APPLE_FONT = 'var(--app-font-body, var(--font-tajawal), var(--font-thmanyah-sans), system-ui, sans-serif)'
 const APPLE_WHITE = "#FFFFFF"
 const APPLE_GRAY = "#F5F5F7"
 const APPLE_INK = "#1D1D1F"
@@ -129,6 +132,40 @@ function updateMenuUrl(query: string, category?: string) {
   if (query) url.searchParams.set("q", query)
   else url.searchParams.delete("q")
   window.history.replaceState(null, "", url)
+}
+
+/** Delivery fee, covered areas and the next bookable time, from the same settings checkout uses. */
+function DeliveryInfoStrip({ minMinutes, theme }: { minMinutes: number; theme: AppleVariationTheme }) {
+  const { areas, loading: loadingAreas, isUsingFallback } = useDeliveryAreas()
+  const { config, loading: loadingSchedule } = useOrderScheduleConfig()
+  const showAreas = !loadingAreas && !isUsingFallback && areas.length > 0
+  const slot = loadingSchedule ? null : getEarliestDeliverySlotLabel(minMinutes, config.closedDates, config.windows)
+
+  return (
+    <details className="group rounded-[20px] bg-[#F2EDE4] px-4 text-start" style={{ color: theme.ink }}>
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] leading-[1.5]" style={{ color: theme.muted }}>التوصيل</span>
+          <span className="flex items-center gap-1 text-[14px] font-bold leading-[1.5]">
+            {showAreas ? <>من <PriceWithRiyalLogo value={Math.min(...areas.map((area) => area.price))} /></> : "حسب المنطقة"}
+          </span>
+        </span>
+        <span className="min-w-0 flex-[1.6]">
+          <span className="block text-[12px] leading-[1.5]" style={{ color: theme.muted }}>أقرب موعد</span>
+          <span className="block text-[14px] font-bold leading-[1.5]">{slot ?? (loadingSchedule ? "…" : "يحدد عند الطلب")}</span>
+        </span>
+        <ChevronDown className="h-4 w-4 flex-shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <ul className="m-0 list-none space-y-2 border-t border-[#E5DFD6] p-0 py-3 text-[14px]">
+        {showAreas ? areas.map((area) => (
+          <li key={area.id} className="flex justify-between gap-3">
+            <span>{area.name}</span>
+            <PriceWithRiyalLogo value={area.price} />
+          </li>
+        )) : <li>الدمام والخبر والظهران، وتظهر الرسوم عند إتمام الطلب.</li>}
+      </ul>
+    </details>
+  )
 }
 
 function AppleCateringSection({
@@ -448,9 +485,21 @@ export function HomeAppleDesign({
     ? menuItems.find(item => item.id === banner.featured_product_id)
     : undefined
   const heroItem = !isSearching
-    ? (featuredItems.find((i) => Boolean(i.image)) ?? featuredItems[0])
+    ? (featuredItems.find((i) => Boolean(i.image) && i.inStock !== false) ?? featuredItems.find((i) => Boolean(i.image)) ?? featuredItems[0])
     : undefined
-  const remainingGridItems = gridItems
+  const isPosterDesign = variationId === "hero" || variationId === "hero-bar"
+  const heroShowsProduct = isPosterDesign && Boolean(heroItem?.image) && !(banner && hasCustomBanner(banner))
+  // Don't repeat the product the hero already shows.
+  const remainingGridItems =
+    isBestCategory && heroShowsProduct && gridItems.length > 1 ? gridItems.filter((i) => i.id !== heroItem?.id) : gridItems
+  const posterItems = isBestCategory && isPosterDesign ? remainingGridItems.slice(0, 2) : []
+  const listItems = remainingGridItems.slice(posterItems.length)
+  // The soonest any available product could be booked; checkout recalculates for the actual cart.
+  const fastestPrepMinutes = useMemo(() => {
+    // Same rules as app/checkout/page.tsx: a stored 24 means 24 hours, plus a 120-minute delivery buffer.
+    const times = menuItems.filter((i) => i.inStock !== false).map((i) => (i.makingTime === 24 ? 24 * 60 : i.makingTime || 0))
+    return (times.length > 0 ? Math.min(...times) : 0) + 120
+  }, [menuItems])
 
   const drawerGallery = useMemo(() => {
     if (!selectedProduct) return []
@@ -552,6 +601,30 @@ export function HomeAppleDesign({
     }
     showAddedToCartPopup(itemToAdd, drawerQty)
   }
+
+  const productsRef = useRef<HTMLDivElement | null>(null)
+  const scrollAfterSwitchRef = useRef(false)
+  const scrollToProducts = (behavior: ScrollBehavior) =>
+    requestAnimationFrame(() => productsRef.current?.scrollIntoView({ behavior, block: "start" }))
+  const browseBestSellers = () => {
+    if (!isBestCategory) selectCategory(BEST_ID)
+    scrollToProducts(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth")
+  }
+  // The strip stays pinned, so start the new category from its top when picked mid-list.
+  const pickChapter = (id: string) => {
+    const scrolledPastTop = (productsRef.current?.getBoundingClientRect().top ?? 0) < 0
+    if (id !== CATERING_ID && scrolledPastTop) {
+      if (id === selectedCategory) scrollToProducts("instant")
+      else scrollAfterSwitchRef.current = true
+    }
+    selectCategory(id)
+  }
+  // Wait for the new category to render; scrolling earlier lands off target.
+  useEffect(() => {
+    if (!scrollAfterSwitchRef.current) return
+    scrollAfterSwitchRef.current = false
+    productsRef.current?.scrollIntoView({ behavior: "instant", block: "start" })
+  }, [selectedCategory])
 
   const scrollChapters = (dir: 1 | -1) => {
     chapterStripRef.current?.scrollBy({ left: dir * 220, behavior: "smooth" })
@@ -964,12 +1037,20 @@ export function HomeAppleDesign({
               heroItem={heroItem}
               theme={theme}
               onOpenItem={openProduct}
+              onBrowse={browseBestSellers}
+              onOpenCatering={() => selectCategory(CATERING_ID)}
             />
           )
         ) : null}
 
-        {/* Variation-Specific Category Navigation Bar (Hero stays untouched) */}
-        <div>
+        {/* Variation-Specific Category Navigation Bar — pinned so the photos slide under the header and the labels stay visible */}
+        <div
+          className="sticky z-30"
+          style={{
+            top: (searchOpen ? 60 : 0) + (variationId === "hero" ? -36 : variationId === "hero-bar" ? -34 : -44),
+            background: theme.headerBg,
+          }}
+        >
           {!isSearching ? (
             variationId === "hero-full" || variationId === "hero-full-bar" || variationId === "story" || variationId === "atelier" ? (
               /* Hero Full: Large Clean Apple Squircle Photo Tiles (72x72 rounded-[22px]) */
@@ -1007,10 +1088,10 @@ export function HomeAppleDesign({
                         key={cat.id}
                         data-cat-id={cat.id}
                         type="button"
-                        onClick={() => selectCategory(cat.id)}
+                        onClick={() => pickChapter(cat.id)}
                         aria-label={cat.label}
                         aria-pressed={isActive}
-                        className="flex w-[80px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center outline-none transition-transform active:scale-95 focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                        className="flex w-[80px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center transition-transform active:scale-95 focus-visible:-outline-offset-2 [-webkit-tap-highlight-color:transparent]"
                       >
                         <span
                           className="relative block h-[72px] w-[72px] overflow-hidden rounded-[22px] transition-all"
@@ -1025,19 +1106,16 @@ export function HomeAppleDesign({
                           <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="72px" />
                         </span>
                         <span
-                          className="line-clamp-2 w-full text-[12px] leading-[1.3]"
+                          className="line-clamp-2 w-full rounded-xl border-[1.5px] px-1 py-0.5 text-[12px] leading-[1.3]"
                           style={{
-                            color: isActive ? theme.ink : theme.muted,
-                            fontWeight: isActive ? 600 : 400,
+                            background: isActive ? "#FDF1F4" : "transparent",
+                            color: isActive ? theme.accent : theme.muted,
+                            fontWeight: isActive ? 700 : 500,
+                            borderColor: isActive ? theme.accent : "transparent",
                           }}
                         >
                           {cat.label}
                         </span>
-                        <span
-                          aria-hidden="true"
-                          className="-mt-1 h-1 w-1 rounded-full transition-opacity"
-                          style={{ background: theme.ink, opacity: isActive ? 1 : 0 }}
-                        />
                       </button>
                     )
                   })}
@@ -1105,10 +1183,10 @@ export function HomeAppleDesign({
                           key={cat.id}
                           data-cat-id={cat.id}
                           type="button"
-                          onClick={() => selectCategory(cat.id)}
+                          onClick={() => pickChapter(cat.id)}
                           aria-label={cat.label}
                           aria-pressed={isActive}
-                          className="flex min-w-[74px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent px-1 py-0 text-center outline-none transition-transform active:scale-95 focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                          className="flex min-w-[74px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent px-1 py-0 text-center transition-transform active:scale-95 focus-visible:-outline-offset-2 [-webkit-tap-highlight-color:transparent]"
                         >
                           <span
                             className="relative block h-16 w-16 overflow-hidden rounded-[15px] transition-transform"
@@ -1120,11 +1198,12 @@ export function HomeAppleDesign({
                             <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
                           </span>
                           <span
-                            className="whitespace-nowrap pb-1 text-[12px] leading-[1.3]"
+                            className="whitespace-nowrap rounded-xl border-[1.5px] px-2 py-0.5 text-[12px] leading-[1.3]"
                             style={{
-                              color: isActive ? "#1D1D1F" : "#6E6E73",
-                              fontWeight: isActive ? 600 : 400,
-                              borderBottom: isActive ? "1.5px solid #1D1D1F" : "1.5px solid transparent",
+                              background: isActive ? "#FDF1F4" : "transparent",
+                              color: isActive ? theme.accent : theme.muted,
+                              fontWeight: isActive ? 700 : 500,
+                              borderColor: isActive ? theme.accent : "transparent",
                             }}
                           >
                             {cat.label}
@@ -1171,10 +1250,10 @@ export function HomeAppleDesign({
                         key={cat.id}
                         data-cat-id={cat.id}
                         type="button"
-                        onClick={() => selectCategory(cat.id)}
+                        onClick={() => pickChapter(cat.id)}
                         aria-label={cat.label}
                         aria-pressed={isActive}
-                        className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center outline-none transition-transform active:scale-95 focus:outline-none focus-visible:outline-none [-webkit-tap-highlight-color:transparent]"
+                        className="flex w-[76px] flex-shrink-0 flex-col items-center gap-2 border-none bg-transparent p-0 text-center transition-transform active:scale-95 focus-visible:-outline-offset-2 [-webkit-tap-highlight-color:transparent]"
                       >
                         <span
                           className="relative block h-16 w-16 overflow-hidden rounded-[14px] transition-transform"
@@ -1187,11 +1266,12 @@ export function HomeAppleDesign({
                           <ApplePhoto src={thumbSrc} alt="" className="h-full w-full" sizes="64px" />
                         </span>
                         <span
-                          className="line-clamp-2 w-full pb-1 text-[12px] leading-[1.3]"
+                          className="line-clamp-2 w-full rounded-xl border-[1.5px] px-1 py-0.5 text-[12px] leading-[1.3]"
                           style={{
-                            color: isActive ? theme.ink : theme.muted,
-                            fontWeight: isActive ? 600 : 400,
-                            borderBottom: isActive ? `2px solid ${theme.ink}` : "2px solid transparent",
+                            background: isActive ? "#FDF1F4" : "transparent",
+                            color: isActive ? theme.accent : theme.muted,
+                            fontWeight: isActive ? 700 : 500,
+                            borderColor: isActive ? theme.accent : "transparent",
                           }}
                         >
                           {cat.label}
@@ -1204,6 +1284,15 @@ export function HomeAppleDesign({
             )
           ) : null}
         </div>
+
+        {!isSearching && !isCateringMode ? (
+          <div ref={productsRef} className="mx-auto max-w-5xl scroll-mt-24 px-4 pt-4">
+            <DeliveryInfoStrip minMinutes={fastestPrepMinutes} theme={theme} />
+            <h2 className="m-0 mt-6 text-[22px] font-bold leading-[1.4]" style={{ color: theme.ink }}>
+              {activeCategory?.label}
+            </h2>
+          </div>
+        ) : null}
 
         {/* Main Content */}
         {isSearching ? (
@@ -1284,16 +1373,29 @@ export function HomeAppleDesign({
           </div>
         ) : (
           <div key={`${selectedCategory}-${variationId}`} className="mx-auto max-w-5xl space-y-3.5 px-4 pt-3.5 motion-safe:animate-fade-in">
-            {/* Big Featured Cards for الأكثر طلبًا; Smaller Compact 2-Column Cards for Remaining Categories */}
+            {posterItems.length > 0 ? (
+              <section className="-mx-4 grid grid-cols-1 gap-3 sm:mx-0 sm:grid-cols-2">
+                {posterItems.map((item) => (
+                  <ThemedAppleGridCard
+                    key={item.id}
+                    item={item}
+                    inCartQty={cartQtyById.get(item.id) ?? 0}
+                    isBestSeller={bestSellerIds.has(item.id)}
+                    theme={theme}
+                    onOpen={openProduct}
+                  />
+                ))}
+              </section>
+            ) : null}
+
+            {/* Big cards for الأكثر طلبًا (Hero designs: only the two above); compact 2-column cards otherwise */}
             <section
               className={
                 !isBestCategory
                   ? variationId === "atelier"
                     ? "-mx-4 grid grid-cols-2 gap-px border-y border-[#E6E2DC] bg-[#E6E2DC] sm:mx-0 sm:border-x"
                     : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-                  : variationId === "hero" || variationId === "hero-bar"
-                    ? "-mx-4 grid grid-cols-1 gap-2.5 bg-white sm:mx-0 sm:grid-cols-2"
-                    : variationId === "hero-full" || variationId === "hero-full-bar"
+                  : variationId === "hero-full" || variationId === "hero-full-bar"
                       ? "-mx-4 grid grid-cols-1 divide-y-[10px] divide-white sm:mx-0"
                       : variationId === "story"
                         ? "-mx-4 grid grid-cols-1 gap-2.5 bg-white sm:mx-0"
@@ -1302,7 +1404,7 @@ export function HomeAppleDesign({
                           : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
               }
             >
-              {remainingGridItems.slice(0, 4).map((item) => (
+              {listItems.slice(0, 4).map((item) => (
                 <ThemedAppleGridCard
                   key={item.id}
                   item={item}
@@ -1310,7 +1412,7 @@ export function HomeAppleDesign({
                   isBestSeller={bestSellerIds.has(item.id)}
                   theme={theme}
                   onOpen={openProduct}
-                  compact={!isBestCategory}
+                  compact={!isBestCategory || isPosterDesign}
                 />
               ))}
 
@@ -1322,7 +1424,7 @@ export function HomeAppleDesign({
                 />
               ) : null}
 
-              {remainingGridItems.slice(4).map((item) => (
+              {listItems.slice(4).map((item) => (
                 <ThemedAppleGridCard
                   key={item.id}
                   item={item}
@@ -1330,7 +1432,7 @@ export function HomeAppleDesign({
                   isBestSeller={bestSellerIds.has(item.id)}
                   theme={theme}
                   onOpen={openProduct}
-                  compact={!isBestCategory}
+                  compact={!isBestCategory || isPosterDesign}
                 />
               ))}
             </section>

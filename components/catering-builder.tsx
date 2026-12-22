@@ -30,7 +30,7 @@ import {
 import { generateCateringWhatsAppMessage } from "@/lib/data"
 import { buildCheckoutWhatsAppUrl } from "@/lib/checkout-confirmation"
 
-const APPLE_FONT = 'var(--app-font-body, -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif)'
+const APPLE_FONT = 'var(--app-font-body, var(--font-tajawal), var(--font-thmanyah-sans), system-ui, sans-serif)'
 const EXPRESS_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", var(--font-tajawal), var(--font-thmanyah-sans), sans-serif'
 
 type View = "step1" | "step2" | "step3" | "success"

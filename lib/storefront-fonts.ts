@@ -13,7 +13,7 @@ export interface StorefrontFontOption {
 }
 
 export const FONT_OPTIONS: StorefrontFontOption[] = [
-  { id: "default", label: "الأصلي (افتراضي)", labelEn: "Original", note: "النظام + ثمانية سانس للنص وثمانية سيريف للعناوين", stack: null, original: true },
+  { id: "default", label: "الأصلي (افتراضي)", labelEn: "Original", note: "تجوال للنص وثمانية سيريف للعناوين", stack: null, original: true },
   { id: "system", label: "خط النظام (Apple)", labelEn: "System / SF Pro", note: "الخط الأصلي في تصاميم Apple", stack: '-apple-system, BlinkMacSystemFont, "SF Pro Arabic", "SF Pro Display", "SF Pro Text", var(--font-thmanyah-sans), sans-serif', original: true },
   { id: "thmanyah-sans", label: "ثمانية سانس", labelEn: "Thmanyah Sans", note: "الخط الأصلي للنصوص", stack: "var(--font-thmanyah-sans), var(--font-tajawal), sans-serif", original: true },
   { id: "thmanyah-serif", label: "ثمانية سيريف", labelEn: "Thmanyah Serif", note: "الخط الأصلي للعناوين", stack: "var(--font-thmanyah-serif-text), var(--font-tajawal), serif", original: true },

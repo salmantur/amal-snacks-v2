@@ -102,7 +102,7 @@ function SharedAreaSelect({
         <button
           type="button"
           onClick={() => onSelectFulfillment("pickup")}
-          className={`mt-2 inline-flex min-h-11 items-center border-none bg-[#C14334] px-4 text-[13px] font-bold text-white ${radiusClass}`}
+          className={`mt-2 inline-flex min-h-11 items-center border-none bg-[#C23862] px-4 text-[13px] font-bold text-white ${radiusClass}`}
         >
           الاستلام من المحل
         </button>
@@ -360,11 +360,11 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
         <div className="flex items-center gap-1.5">
           <span
             className="h-1.5 w-6 rounded-full transition-colors"
-            style={{ background: "#C14334" }}
+            style={{ background: "#C23862" }}
           />
           <span
             className="h-1.5 w-6 rounded-full transition-colors"
-            style={{ background: localStep === 2 ? "#C14334" : "#D2D2D7" }}
+            style={{ background: localStep === 2 ? "#C23862" : "#D2D2D7" }}
           />
         </div>
       </header>
@@ -385,7 +385,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                         : { background: "transparent", color: "#6E6E73" }
                     }
                   >
-                    <Truck className="h-4 w-4" style={{ color: !props.isPickup ? "#C14334" : "#6E6E73" }} />
+                    <Truck className="h-4 w-4" style={{ color: !props.isPickup ? "#C23862" : "#6E6E73" }} />
                     <span>توصيل للمنزل</span>
                   </button>
                   <button
@@ -398,7 +398,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                         : { background: "transparent", color: "#6E6E73" }
                     }
                   >
-                    <ShoppingBag className="h-4 w-4" style={{ color: props.isPickup ? "#C14334" : "#6E6E73" }} />
+                    <ShoppingBag className="h-4 w-4" style={{ color: props.isPickup ? "#C23862" : "#6E6E73" }} />
                     <span>استلام من المحل</span>
                   </button>
                 </div>
@@ -406,14 +406,14 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                 {!props.isPickup ? (
                   <div ref={props.areaSectionRef} className="space-y-2">
                     <span className="flex items-center gap-1.5 text-[13.5px] font-bold text-[#1D1D1F]">
-                      <MapPin className="h-4 w-4 text-[#C14334]" aria-hidden="true" />
+                      <MapPin className="h-4 w-4 text-[#C23862]" aria-hidden="true" />
                       <span>منطقة التوصيل</span>
                     </span>
                     <SharedAreaSelect
                       props={props}
                       bg="#F5F5F7"
                       borderColor="#E8E8ED"
-                      activeBorderColor="#C14334"
+                      activeBorderColor="#C23862"
                       ink="#1D1D1F"
                       muted="#6E6E73"
                       radiusClass="rounded-[12px]"
@@ -423,7 +423,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
 
                 <div ref={props.scheduleSectionRef} className="space-y-2.5 border-t border-[#E8E8ED] pt-4">
                   <span className="flex items-center gap-1.5 text-[13.5px] font-bold text-[#1D1D1F]">
-                    <CalendarDays className="h-4 w-4 text-[#C14334]" aria-hidden="true" />
+                    <CalendarDays className="h-4 w-4 text-[#C23862]" aria-hidden="true" />
                     <span>{props.isPickup ? "موعد الاستلام" : "موعد التوصيل"}</span>
                   </span>
 
@@ -452,7 +452,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                       border: props.scheduleError
                         ? "1.5px solid #C93400"
                         : props.scheduledTime
-                          ? "1.5px solid #C14334"
+                          ? "1.5px solid #C23862"
                           : "1px solid #E8E8ED",
                     }}
                   >
@@ -512,7 +512,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                   <button
                     type="button"
                     onClick={() => setLocalStep(1)}
-                    className="border-none bg-transparent p-0 text-[13px] font-semibold text-[#C14334]"
+                    className="border-none bg-transparent p-0 text-[13px] font-semibold text-[#C23862]"
                   >
                     تعديل
                   </button>
@@ -540,7 +540,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                         <div className="min-w-0 flex-1 text-start">
                           <p className="m-0 text-[14.5px] font-semibold">
                             {item.name}{" "}
-                            {item.quantity > 1 ? <span className="text-[#C14334]">× {item.quantity}</span> : null}
+                            {item.quantity > 1 ? <span className="text-[#C23862]">× {item.quantity}</span> : null}
                           </p>
                           {sel ? <p className="m-0 mt-0.5 text-[12px] text-[#6E6E73]">{sel}</p> : null}
                         </div>
@@ -559,7 +559,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                   line="#E8E8ED"
                   ink="#1D1D1F"
                   muted="#6E6E73"
-                  accent="#C14334"
+                  accent="#C23862"
                   radiusClass="rounded-[12px]"
                 />
 
@@ -610,7 +610,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
                 }
                 setLocalStep(2)
               }}
-              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none bg-[#C14334] text-[16px] font-bold text-white"
+              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none bg-[#C23862] text-[16px] font-bold text-white"
             >
               <span>التالي · مراجعة الطلب</span>
               <ChevronLeft className="h-4 w-4" />
@@ -620,7 +620,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
               type="button"
               onClick={props.onConfirmOrder}
               disabled={props.isSubmitting}
-              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none bg-[#C14334] text-[16px] font-bold text-white disabled:opacity-55"
+              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none bg-[#C23862] text-[16px] font-bold text-white disabled:opacity-55"
             >
               {props.checkoutButtonLabel}
             </button>
@@ -634,7 +634,7 @@ export function CheckoutFlowStepped(props: DeliveryFlowEditorialProps) {
 }
 
 /* ============================================================================
-   VARIATION 3: ATELIER (Warm #F8F7F5 / #19181D / #C14334 Editorial Checkout)
+   VARIATION 3: ATELIER (Warm #F8F7F5 / #19181D / #C23862 Editorial Checkout)
    ============================================================================ */
 export function CheckoutFlowAtelier(props: DeliveryFlowEditorialProps) {
   const menuReturnHref = useMenuReturnHref()
@@ -701,7 +701,7 @@ export function CheckoutFlowAtelier(props: DeliveryFlowEditorialProps) {
                 props={props}
                 bg="#FFFFFF"
                 borderColor="#E6E2DC"
-                activeBorderColor="#C14334"
+                activeBorderColor="#C23862"
                 ink="#19181D"
                 muted="#6E6B69"
                 radiusClass="rounded-2xl"
@@ -716,14 +716,14 @@ export function CheckoutFlowAtelier(props: DeliveryFlowEditorialProps) {
             </span>
             {earliestSlotLabel ? (
               <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FFECE1] px-4 py-2.5">
-                <span className="text-[12.5px] font-semibold text-[#C14334]">
+                <span className="text-[12.5px] font-semibold text-[#C23862]">
                   أقرب موعد: {earliestSlotLabel}
                 </span>
                 <button
                   type="button"
                   onClick={() => props.onScheduleChange(earliestSlotLabel)}
                   className="min-h-9 rounded-full border-none px-4 text-[12px] font-bold text-white"
-                  style={{ background: isEarliestSelected ? "#19181D" : "#C14334" }}
+                  style={{ background: isEarliestSelected ? "#19181D" : "#C23862" }}
                 >
                   {isEarliestSelected ? "تم ✓" : "اختر"}
                 </button>
@@ -737,7 +737,7 @@ export function CheckoutFlowAtelier(props: DeliveryFlowEditorialProps) {
                 border: props.scheduleError
                   ? "1.5px solid #C93400"
                   : props.scheduledTime
-                    ? "1.5px solid #C14334"
+                    ? "1.5px solid #C23862"
                     : "1px solid #E6E2DC",
               }}
             >
@@ -796,7 +796,7 @@ export function CheckoutFlowAtelier(props: DeliveryFlowEditorialProps) {
               line="#E6E2DC"
               ink="#19181D"
               muted="#6E6B69"
-              accent="#C14334"
+              accent="#C23862"
               radiusClass="rounded-2xl"
             />
             <div className="space-y-1.5 text-[14px]">
@@ -834,7 +834,7 @@ export function CheckoutFlowAtelier(props: DeliveryFlowEditorialProps) {
             type="button"
             onClick={props.onConfirmOrder}
             disabled={props.isSubmitting}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-none bg-[#C14334] px-6 text-[14.5px] font-bold text-white disabled:opacity-55"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-none bg-[#C23862] px-6 text-[14.5px] font-bold text-white disabled:opacity-55"
           >
             {props.checkoutButtonLabel}
           </button>
@@ -881,7 +881,7 @@ export function CheckoutFlowCompact(
         line="#E8E8ED"
         ink="#1D1D1F"
         muted="#6E6E73"
-        accent="#C14334"
+        accent="#C23862"
         radiusClass="rounded-[10px]"
       />
       {summaryAtBottom ? (
@@ -933,7 +933,7 @@ export function CheckoutFlowCompact(
 
         {summaryAtBottom ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E8ED] bg-[#F5F5F7] px-3 py-1 text-[12px] font-semibold tabular-nums text-[#6E6E73]">
-            <ShoppingBag className="h-3.5 w-3.5 text-[#C14334]" aria-hidden="true" />
+            <ShoppingBag className="h-3.5 w-3.5 text-[#C23862]" aria-hidden="true" />
             <span>{totalQty} أصناف</span>
           </span>
         ) : (
@@ -959,7 +959,7 @@ export function CheckoutFlowCompact(
                 type="button"
                 onClick={() => props.onSelectFulfillment("delivery")}
                 className="flex h-10 items-center justify-center gap-1.5 rounded-[9px] border-none text-[13.5px] font-bold"
-                style={!props.isPickup ? { background: "#FFFFFF", color: "#C14334" } : { background: "transparent", color: "#6E6E73" }}
+                style={!props.isPickup ? { background: "#FFFFFF", color: "#C23862" } : { background: "transparent", color: "#6E6E73" }}
               >
                 <Truck className="h-4 w-4" />
                 <span>توصيل</span>
@@ -968,7 +968,7 @@ export function CheckoutFlowCompact(
                 type="button"
                 onClick={() => props.onSelectFulfillment("pickup")}
                 className="flex h-10 items-center justify-center gap-1.5 rounded-[9px] border-none text-[13.5px] font-bold"
-                style={props.isPickup ? { background: "#FFFFFF", color: "#C14334" } : { background: "transparent", color: "#6E6E73" }}
+                style={props.isPickup ? { background: "#FFFFFF", color: "#C23862" } : { background: "transparent", color: "#6E6E73" }}
               >
                 <ShoppingBag className="h-4 w-4" />
                 <span>استلام مجاني</span>
@@ -981,7 +981,7 @@ export function CheckoutFlowCompact(
                   props={props}
                   bg="#F5F5F7"
                   borderColor="#E8E8ED"
-                  activeBorderColor="#C14334"
+                  activeBorderColor="#C23862"
                   ink="#1D1D1F"
                   muted="#6E6E73"
                   radiusClass="rounded-[12px]"
@@ -998,7 +998,7 @@ export function CheckoutFlowCompact(
                   border: props.scheduleError
                     ? "1.5px solid #C93400"
                     : props.scheduledTime
-                      ? "1.5px solid #C14334"
+                      ? "1.5px solid #C23862"
                       : "1px solid #E8E8ED",
                 }}
               >
@@ -1065,7 +1065,7 @@ export function CheckoutFlowCompact(
             type="button"
             onClick={props.onConfirmOrder}
             disabled={props.isSubmitting}
-            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none bg-[#C14334] text-[16px] font-bold text-white disabled:opacity-55"
+            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-none bg-[#C23862] text-[16px] font-bold text-white disabled:opacity-55"
           >
             <span>{props.checkoutButtonLabel}</span>
             <span aria-hidden="true">·</span>
@@ -1118,7 +1118,7 @@ export function CheckoutFlowHero2(props: DeliveryFlowEditorialProps) {
         <div className="flex items-center gap-2">
           <PriceWithRiyalLogo
             value={props.isFinalTotalReady ? props.grandTotal : props.totalPrice}
-            className="text-[13px] font-bold text-[#C14334]"
+            className="text-[13px] font-bold text-[#C23862]"
             iconClassName="h-[0.9em] w-[0.9em]"
           />
           <span className="relative inline-flex items-center justify-center">
@@ -1135,7 +1135,7 @@ export function CheckoutFlowHero2(props: DeliveryFlowEditorialProps) {
               <rect x="4" y="10.5" width="16" height="10.5" />
               <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
             </svg>
-            <span className="absolute -bottom-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#C14334] px-1 text-[10px] font-semibold tabular-nums text-white">
+            <span className="absolute -bottom-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#C23862] px-1 text-[10px] font-semibold tabular-nums text-white">
               {totalQty}
             </span>
           </span>
@@ -1181,14 +1181,14 @@ export function CheckoutFlowHero2(props: DeliveryFlowEditorialProps) {
             {!props.isPickup ? (
               <div ref={props.areaSectionRef} className="space-y-2 pt-1">
                 <span className="flex items-center gap-1.5 text-[13.5px] font-bold">
-                  <MapPin className="h-4 w-4 text-[#C14334]" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-[#C23862]" aria-hidden="true" />
                   <span>منطقة التوصيل</span>
                 </span>
                 <SharedAreaSelect
                   props={props}
                   bg="#F5F5F7"
                   borderColor="#E8E8ED"
-                  activeBorderColor="#C14334"
+                  activeBorderColor="#C23862"
                   ink="#1D1D1F"
                   muted="#6E6E73"
                   radiusClass="rounded-[10px]"
@@ -1225,7 +1225,7 @@ export function CheckoutFlowHero2(props: DeliveryFlowEditorialProps) {
                 border: props.scheduleError
                   ? "1.5px solid #C93400"
                   : props.scheduledTime
-                    ? "1.5px solid #C14334"
+                    ? "1.5px solid #C23862"
                     : "1px solid #E8E8ED",
               }}
             >
@@ -1288,7 +1288,7 @@ export function CheckoutFlowHero2(props: DeliveryFlowEditorialProps) {
               line="#E8E8ED"
               ink="#1D1D1F"
               muted="#6E6E73"
-              accent="#C14334"
+              accent="#C23862"
               radiusClass="rounded-[10px]"
             />
             <div className="space-y-1.5 border-t border-[#E8E8ED] pt-3 text-[14px]">
@@ -1322,7 +1322,7 @@ export function CheckoutFlowHero2(props: DeliveryFlowEditorialProps) {
             type="button"
             onClick={props.onConfirmOrder}
             disabled={props.isSubmitting}
-            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] border-none bg-[#C14334] text-[16px] font-bold text-white disabled:opacity-55"
+            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] border-none bg-[#C23862] text-[16px] font-bold text-white disabled:opacity-55"
           >
             {props.checkoutButtonLabel}
           </button>

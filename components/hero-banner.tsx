@@ -112,7 +112,7 @@ export function HeroBanner({ config = DEFAULT_BANNER }: { config?: BannerConfig 
                 className="mt-4 flex min-h-11 self-start items-center gap-2 rounded-full bg-foreground px-4 text-sm font-bold text-background shadow-lg"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
-                {config.cta || "عرض المنتج"}
+                {(config.cta || "عرض المنتج").replaceAll("اطلب الان", "اطلب الآن")}
               </button>
             </div>
 

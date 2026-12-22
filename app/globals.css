@@ -13,13 +13,13 @@
     --checkout-green: #1e5631;
     --whatsapp-green: #25D366;
     --whatsapp-green-dark: #1f8f48;
-    --background: 0 0% 100%;
+    --background: 36 33% 97%; /* #FAF8F5 */
     --foreground: 0 0% 15%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 15%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 15%;
-    --primary: 350 89% 60%;
+    --primary: 342 55% 49%; /* #C23862 */
     --primary-foreground: 0 0% 100%;
     --secondary: 45 93% 80%;
     --secondary-foreground: 0 0% 15%;
@@ -31,7 +31,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 90%;
     --input: 0 0% 90%;
-    --ring: 350 89% 60%;
+    --ring: 342 55% 49%;
     --radius: 1rem;
     
     /* Custom Amal Snacks colors */
@@ -82,7 +82,9 @@
     /* Safe area insets for iPhone notch / Dynamic Island */
     padding-bottom: env(safe-area-inset-bottom);
     min-height: 100dvh;
+    /* Only on body: also setting it on html makes body a scroll container and breaks position: sticky */
     overflow-x: hidden;
+    line-height: 1.65;
     font-family: var(--app-font-body, var(--font-thmanyah-sans), var(--font-tajawal), system-ui, sans-serif);
   }
   h1,
@@ -95,10 +97,10 @@
   }
   :lang(ar) {
     letter-spacing: 0;
-    line-height: 1.65;
   }
   @media (max-width: 768px) {
-    :lang(ar) {
+    /* On body, not :lang(ar), which matches every element and blocks font-size inheritance */
+    body {
       font-size: 1.03rem;
     }
     input,
@@ -130,7 +132,6 @@
   html {
     scroll-behavior: smooth;
     min-height: 100%;
-    overflow-x: hidden;
   }
   @media (prefers-reduced-motion: reduce) {
     html {

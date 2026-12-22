@@ -11,6 +11,24 @@ import { isAppleVariationId, type AppleVariationId } from "@/lib/preview-design"
 
 export { isAppleVariationId, type AppleVariationId }
 
+function normalizeArabicDisplay(text: string): string {
+  return text
+    .replaceAll("محشى", "محشي")
+    .replace(/(^|[\s\d(])قطعه(?=$|[\s).,،؛:])/g, "$1قطعة")
+    .replaceAll("اطلب الان", "اطلب الآن")
+}
+
+function splitTrayExclusion(raw: string): { body: string; exclusion: string | null } {
+  const normalized = normalizeArabicDisplay(raw)
+  const match = normalized.match(/\s*\(?\s*(السعر لا يشمل الصينية)\s*\)?\s*/)
+  if (!match) return { body: normalized, exclusion: null }
+  const body = normalized
+    .replace(match[0], " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+  return { body, exclusion: match[1] }
+}
+
 export interface AppleVariationTheme {
   id: AppleVariationId
   label: string
@@ -40,7 +58,7 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#C14334",
+    accent: "#C23862",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
   },
@@ -55,7 +73,7 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#C14334",
+    accent: "#C23862",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
     headingFont: "var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif)",
@@ -71,7 +89,7 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#C14334",
+    accent: "#C23862",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
   },
@@ -86,7 +104,7 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#C14334",
+    accent: "#C23862",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
   },
@@ -101,7 +119,7 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     surfaceAlt: "#F5F5F7",
     ink: "#1D1D1F",
     muted: "#6E6E73",
-    accent: "#C14334",
+    accent: "#C23862",
     eyebrow: "#BF4800",
     border: "#E8E8ED",
   },
@@ -116,8 +134,8 @@ export const APPLE_VARIATIONS: AppleVariationTheme[] = [
     surfaceAlt: "#F2EFEA",
     ink: "#19181D",
     muted: "#6E6B69",
-    accent: "#C14334",
-    eyebrow: "#C14334",
+    accent: "#C23862",
+    eyebrow: "#C23862",
     border: "#E6E2DC",
   },
 ]
@@ -431,13 +449,25 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
         </div>
 
         <h3 className="m-0 mt-5 text-[22px] font-bold leading-snug" style={{ color: theme.ink }}>
-          {item.name}
+          {normalizeArabicDisplay(item.name)}
         </h3>
-        {item.description ? (
-          <p className="m-0 mt-2 line-clamp-4 px-1 text-[15px] leading-[1.9]" style={{ color: theme.muted }}>
-            {item.description}
-          </p>
-        ) : null}
+        {item.description ? (() => {
+          const { body, exclusion } = splitTrayExclusion(item.description)
+          return (
+            <>
+              {body ? (
+                <p className="m-0 mt-2 line-clamp-4 px-1 text-[15px] leading-[1.9]" style={{ color: theme.muted }}>
+                  {body}
+                </p>
+              ) : null}
+              {exclusion ? (
+                <p className="m-0 mt-2 px-1 text-[14px] font-medium leading-relaxed" style={{ color: theme.ink }}>
+                  {exclusion}
+                </p>
+              ) : null}
+            </>
+          )
+        })() : null}
 
         {!isOutOfStock ? (
           <span
@@ -453,7 +483,7 @@ export const ThemedAppleGridCard = memo(function ThemedAppleGridCard({
 
   /* Compact 2-Column Cards tailored per Design (used for non-featured categories) */
   if (compact) {
-    /* Compact · Hero 2: Sharp 10px border card + Thmanyah Serif title + #C14334 pill */
+    /* Compact · Hero 2: Sharp 10px border card + Thmanyah Serif title + #C23862 pill */
     if (theme.id === "hero-bar") {
       return (
         <article
@@ -861,12 +891,23 @@ export function AppleFlagshipHeroStage({
           <p
             className={cn(
               "mx-auto max-w-[26ch] text-[18px] font-normal leading-[1.45] sm:text-[22px]",
-              theme.id === "hero" ? "m-0 font-medium" : "mt-2.5"
+              theme.id === "hero" ? "font-medium" : "mt-2.5"
             )}
             style={{ color: theme.ink }}
           >
             ضيافة يومية وبوفيهات فاخرة تُحضّر طازجة كل يوم.
           </p>
+          {heroItem && heroItem.inStock !== false ? (
+            <button
+              type="button"
+              onClick={() => onOpenItem(heroItem)}
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-[14px] border-none px-6 text-[15px] font-bold text-white transition-transform active:scale-95"
+              style={{ background: theme.accent }}
+            >
+              <span>اطلب الآن</span>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
         {heroItem?.image ? (

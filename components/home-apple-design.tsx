@@ -644,7 +644,7 @@ export function HomeAppleDesign({
             <button
               type="button"
               onClick={() => selectCategory(BEST_ID)}
-              className="border-none bg-transparent p-0 text-[17px] font-semibold"
+              className="flex min-h-11 items-center border-none bg-transparent px-2 text-[17px] font-semibold"
               style={{ color: barOverHero ? "#FFFFFF" : "#1D1D1F" }}
             >
               أمل سناكس
@@ -709,7 +709,7 @@ export function HomeAppleDesign({
             <button
               type="button"
               onClick={() => selectCategory(BEST_ID)}
-              className="border-none bg-transparent p-0 text-[18px] font-bold leading-none"
+              className="flex min-h-11 items-center border-none bg-transparent px-2 text-[18px] font-bold leading-none"
               style={{
                 color: theme.ink,
                 fontFamily: "var(--app-font-heading, var(--font-thmanyah-serif-text), var(--font-tajawal), serif)",
@@ -741,7 +741,7 @@ export function HomeAppleDesign({
                 {totalItems > 0 ? (
                   <PriceWithRiyalLogo
                     value={totalPrice}
-                    className="text-[12.5px] font-semibold text-[#C23B2B]"
+                    className="text-[12.5px] font-semibold text-[#C23862]"
                     iconClassName="h-[0.9em] w-[0.9em]"
                   />
                 ) : null}
@@ -760,7 +760,7 @@ export function HomeAppleDesign({
                     <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
                   </svg>
                   {totalItems > 0 ? (
-                    <span className="absolute -bottom-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#C23B2B] px-1 text-[10px] font-semibold tabular-nums text-white">
+                    <span className="absolute -bottom-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#C23862] px-1 text-[10px] font-semibold tabular-nums text-white">
                       {totalItems}
                     </span>
                   ) : null}
@@ -797,7 +797,7 @@ export function HomeAppleDesign({
             <button
               type="button"
               onClick={() => selectCategory(BEST_ID)}
-              className="justify-self-center border-none bg-transparent p-0 text-[17px] font-semibold tracking-tight"
+              className="flex min-h-11 items-center justify-self-center border-none bg-transparent px-2 text-[17px] font-semibold tracking-tight"
               style={{ color: theme.ink, fontFamily: theme.headingFont }}
             >
               أمل سناكس
@@ -927,7 +927,7 @@ export function HomeAppleDesign({
         </div>
       ) : null}
 
-      <main className="pb-[max(3rem,env(safe-area-inset-bottom))]">
+      <main className={totalItems > 0 ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-[max(3rem,env(safe-area-inset-bottom))]"}>
         {error ? (
           <div className="mx-auto mt-3 max-w-5xl px-4">
             <div className="rounded-[14px] p-3.5 text-sm font-medium text-white" style={{ background: APPLE_INK }}>
@@ -996,7 +996,7 @@ export function HomeAppleDesign({
                 <div
                   ref={chapterStripRef}
                   data-category-strip
-                  className="flex gap-4 overflow-x-auto px-5 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="flex gap-2 overflow-x-auto px-4 pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {chapterCategories.map((cat) => {
                     const isCatering = cat.id === CATERING_ID
@@ -1338,8 +1338,8 @@ export function HomeAppleDesign({
         )}
       </main>
 
-      {/* Atelier Thumb-Reach Floating Checkout Bar */}
-      {variationId === "atelier" && totalItems > 0 ? (
+      {/* Thumb-Reach Floating Checkout Bar */}
+      {totalItems > 0 ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div
             className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full px-3 py-2 shadow-[0_12px_32px_rgba(26,23,24,0.22)]"

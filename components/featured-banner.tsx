@@ -38,7 +38,8 @@ export function FeaturedBanner({ item, config, theme, onOpen, onOpenCatering, pr
       sizes={full ? "100vw" : "(min-width: 1024px) 1024px, 100vw"}
       className="object-cover" style={cropStyle(c)} />
   )
-  const hasContent = headline || c.subtitle || c.cta || product
+  const ctaLabel = c.cta?.trim().replaceAll("اطلب الان", "اطلب الآن")
+  const hasContent = headline || c.subtitle || ctaLabel || product
   const button = "min-h-11 max-w-full rounded-full px-5 py-2 text-sm font-semibold [overflow-wrap:anywhere]"
   const buttonStyle = { background: overlay ? "white" : theme.ink, color: overlay ? "#1A1718" : theme.canvas }
 
@@ -62,10 +63,10 @@ export function FeaturedBanner({ item, config, theme, onOpen, onOpenCatering, pr
         </h1>}
         {c.subtitle && <p className="max-w-[26ch] whitespace-pre-line text-lg leading-relaxed [overflow-wrap:anywhere]">{c.subtitle}</p>}
         {product && c.show_price !== false && <PriceWithRiyalLogo value={product.price} />}
-        {c.cta?.trim() && <div className="flex max-w-full flex-wrap gap-2.5">
+        {ctaLabel && <div className="flex max-w-full flex-wrap gap-2.5">
           {href && !preview
-            ? <a className={button} style={buttonStyle} href={href}>{c.cta}</a>
-            : <button type="button" onClick={open} disabled={!onOpen} className={button} style={buttonStyle}>{c.cta}</button>}
+            ? <a className={button} style={buttonStyle} href={href}>{ctaLabel}</a>
+            : <button type="button" onClick={open} disabled={!onOpen} className={button} style={buttonStyle}>{ctaLabel}</button>}
           {full && !config.mode && product && (
             <button type="button" onClick={onOpenCatering} disabled={!onOpenCatering}
               className="min-h-11 rounded-full border border-current bg-white/15 px-5 py-2 text-sm font-medium">

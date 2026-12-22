@@ -21,20 +21,31 @@ export interface ThemeConfig {
 }
 
 export const DEFAULT_THEME: ThemeConfig = {
-  primary: "#f0526a",       // current pink
+  primary: "#c23862",       // brand berry (WCAG AA with white text)
   primary_foreground: "#ffffff",
   secondary: "#f0f0f0",
   secondary_foreground: "#262626",
   destructive: "#ef4444",
   destructive_foreground: "#ffffff",
   checkout_green: "#1e5631",
-  background: "#ffffff",    // default white
+  background: "#faf8f5",    // warm canvas
   bar_background: "#f5f5f5", // default light grey bars
   item_card_background: "#ffffff",
   item_card_title: "#1e293b",
   item_card_description: "#6b7280",
   item_card_price: "#1e293b",
   tray_variant_design: "design_c",
+}
+
+// Themes saved before the palette change contain the old defaults; treat those as "not customized".
+const LEGACY_DEFAULTS = { primary: "#f0526a", background: "#ffffff" } as const
+
+function upgradeLegacyDefaults(config: ThemeConfig): ThemeConfig {
+  const next = { ...config }
+  for (const key of ["primary", "background"] as const) {
+    if (next[key]?.toLowerCase() === LEGACY_DEFAULTS[key]) next[key] = DEFAULT_THEME[key]
+  }
+  return next
 }
 
 export const THEME_STORAGE_KEY = "amal_theme_colors"
@@ -60,7 +71,8 @@ export function hexToHsl(hex: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`
 }
 
-export function applyTheme(config: ThemeConfig) {
+export function applyTheme(savedConfig: ThemeConfig) {
+  const config = upgradeLegacyDefaults(savedConfig)
   const root = document.documentElement
   root.style.setProperty("--primary", hexToHsl(config.primary))
   root.style.setProperty("--primary-foreground", hexToHsl(config.primary_foreground))
@@ -74,7 +86,7 @@ export function applyTheme(config: ThemeConfig) {
   root.style.setProperty("--checkout-green", config.checkout_green)
   if (config.background) {
     root.style.setProperty("--background", hexToHsl(config.background))
-    root.style.setProperty("--card", hexToHsl(config.background))
+    root.style.setProperty("--card", hexToHsl(config.item_card_background || DEFAULT_THEME.item_card_background))
   }
   if (config.bar_background) {
     root.style.setProperty("--bar-background", config.bar_background)
@@ -102,7 +114,7 @@ export function loadCachedTheme(): ThemeConfig | null {
 export function saveCachedTheme(config: ThemeConfig) {
   if (typeof window === "undefined") return
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(config))
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(upgradeLegacyDefaults(config)))
   } catch {
     // Ignore storage failures.
   }
